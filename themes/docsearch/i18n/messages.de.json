@@ -25,6 +25,7 @@
   "result.cache": "Gecacht",
   "result.click_count": "{n} Aufrufe",
   "result.click_count_one": "{n} Aufruf",
+  "result.click_count_few": "{n} Aufrufe",
   "auth.login": "Anmelden",
   "auth.logout": "Abmelden",
   "auth.username": "Benutzername",

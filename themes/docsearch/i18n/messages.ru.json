@@ -25,6 +25,7 @@
   "result.cache": "Кэш",
   "result.click_count": "{n} просмотров",
   "result.click_count_one": "{n} просмотр",
+  "result.click_count_few": "{n} просмотра",
   "auth.login": "Войти",
   "auth.logout": "Выйти",
   "auth.username": "Имя пользователя",

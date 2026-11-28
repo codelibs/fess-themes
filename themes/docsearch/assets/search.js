@@ -92,10 +92,14 @@ function safeHref(url) {
 }
 
 /**
- * The message key for a view count. t() has no plural syntax, so the singular is its own message,
- * result.click_count_one, taken when the "one" plural category of the UI locale covers the count
- * (1 in English; also 21, 31, ... in Russian). The locales that do not distinguish the number
- * (ja, ko, zh, ...) never select it.
+ * The message key for a view count. t() has no plural syntax, so each plural form is its own
+ * message: result.click_count_<category> for the Intl.PluralRules category of the UI locale that
+ * covers the count, when the bundle has that message, and the plain result.click_count otherwise.
+ * result.click_count_one is the singular (1 in English; also 21, 31, ... in Russian);
+ * result.click_count_few is the form Russian and Polish use for 2-4, 22-24, ... ("2 просмотра",
+ * not "2 просмотров"). A category with no message of its own ("many", or "few" in a bundle without
+ * it) reads the plain one, which is the plural in every bundle. The locales that do not distinguish
+ * the number (ja, ko, zh, ...) only ever select "other".
  *
  * @param {number} n
  * @returns {string}
@@ -105,7 +109,9 @@ function viewCountKey(n) {
   try {
     category = new Intl.PluralRules(getLocale()).select(n);
   } catch { /* no Intl.PluralRules for the locale: the plain message */ }
-  return category === "one" ? "result.click_count_one" : "result.click_count";
+  const key = "result.click_count_" + category;
+  // t() returns the key itself for a message the bundle does not have.
+  return category !== "other" && t(key) !== key ? key : "result.click_count";
 }
 
 function el(tag, opts) {

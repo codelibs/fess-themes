@@ -35,8 +35,10 @@ const MUST_DIFFER = [
   "aria.language_filter", "aria.label_filter", "aria.home_search", "aria.search_results",
 ];
 // "Documents", "Suggestions", "Recent", "Pagination" are the same word in French or Dutch; every other locale must differ.
+// "Label" (the label field of the advanced search page) is the word German, Indonesian and Dutch use, as Fess does.
 const SAME_WORD_OK = {
   "palette.suggestions": ["fr"], "palette.documents": ["fr"], "palette.recent": ["nl"], "aria.pagination": ["fr"],
+  "labels.advance_search_label": ["de", "id", "nl"],
 };
 const SAME_WORD_KEYS = Object.keys(SAME_WORD_OK);
 // Five sentences that only de, es, fr, ko, pt-BR and zh-CN still carried in English.

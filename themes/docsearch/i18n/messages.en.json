@@ -25,6 +25,7 @@
   "result.cache": "Cached",
   "result.click_count": "{n} views",
   "result.click_count_one": "{n} view",
+  "result.click_count_few": "{n} views",
   "auth.login": "Login",
   "auth.logout": "Logout",
   "auth.username": "Username",

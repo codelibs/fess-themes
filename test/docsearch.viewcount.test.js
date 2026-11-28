@@ -6,6 +6,8 @@
 // result.click_count_one with Intl.PluralRules of the UI locale: a locale whose "one" category covers the
 // count reads the singular message, every other count (and every locale without a singular, such as
 // ja or ko) the plain one.
+// Russian and Polish have a third form for 2-4, 22-24, ... (Intl's "few"): "2 просмотра", not
+// "2 просмотров". It is result.click_count_few; a category the bundle has no message for reads the plain one.
 //
 // The theme's real bundles are loaded through the real i18n.js init.
 
@@ -22,11 +24,11 @@ const bundle = (loc) => JSON.parse(readFileSync(join(bundleDir, `messages.${loc}
 afterEach(() => vi.unstubAllGlobals());
 
 /** The text of the view count on a card built in `locale`, or null when the card shows none. */
-async function viewCount(locale, clickCount) {
+async function viewCount(locale, clickCount, messages = bundle(locale)) {
   const cfg = { features: { search_log_enabled: true } };
   const mod = await loadSearch(THEME, cfg);
   const i18n = await import(`../themes/${THEME}/assets/i18n.js`);
-  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => bundle(locale) }));
+  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => messages }));
   await i18n.init(locale);
   vi.unstubAllGlobals();
   const li = mod.buildResultCard({ doc_id: "d1", title: "T", url: "https://ex.com/a", click_count: clickCount }, "q1", 1);
@@ -61,16 +63,34 @@ describe(`${THEME}: the view count of a result`, () => {
     expect(text).toMatch(new RegExp(expected + "(?![\\p{L}])", "u"));
   });
 
+  it.each([
+    ["ru", 2, "2 просмотра"], ["ru", 4, "4 просмотра"], ["ru", 22, "22 просмотра"],
+    ["ru", 5, "5 просмотров"], ["ru", 11, "11 просмотров"], ["ru", 12, "12 просмотров"], ["ru", 21, "21 просмотр"],
+    ["pl", 2, "2 wyświetlenia"], ["pl", 22, "22 wyświetlenia"],
+    ["pl", 5, "5 wyświetleń"], ["pl", 12, "12 wyświetleń"],
+  ])("%s: %i reads %s", async (locale, n, expected) => {
+    const { text } = await viewCount(locale, n);
+    expect(text).toMatch(new RegExp(expected + "(?![\\p{L}])", "u"));
+  });
+
+  it("reads the plain message for a plural category the bundle has no message for", async () => {
+    const { ["result.click_count_few"]: _few, ...withoutFew } = bundle("ru");
+    const { text } = await viewCount("ru", 2, withoutFew);
+    expect(text).toContain("2 просмотров");
+    expect(text).not.toContain("result.click_count");
+  });
+
   it.each(["ja", "ko", "zh-CN", "zh-TW", "id", "tr", "hi"])("%s: has no plural distinction, so 1 and 2 use the same message", async (locale) => {
     const one = await viewCount(locale, 1);
     const two = await viewCount(locale, 2);
     expect(one.text.replace("1", "#")).toBe(two.text.replace("2", "#"));
   });
 
-  it("ships result.click_count_one in all 16 bundles, with the {n} placeholder", () => {
+  it("ships result.click_count_one and result.click_count_few in all 16 bundles, with the {n} placeholder", () => {
     const locales = ["de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"];
     for (const loc of locales) {
       expect(bundle(loc)["result.click_count_one"], loc).toMatch(/\{n\}/);
+      expect(bundle(loc)["result.click_count_few"], loc).toMatch(/\{n\}/);
     }
   });
 });

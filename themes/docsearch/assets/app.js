@@ -15,6 +15,14 @@ import * as cache from "./cache.js";
 import { initThemeToggle } from "./docsearch.js";
 import * as palette from "./palette.js";
 
+/**
+ * False until the route of the address the page was opened with has run. That first render is a
+ * page load, not a client-side navigation: the browser leaves the focus at the top of the document,
+ * and the first Tab has to reach the skip link and the header, not whatever follows the view's
+ * heading. main() sets it after the first dispatch.
+ */
+let initialRouteDone = false;
+
 /** Show one SPA view section and hide the rest. H.2: focus management on route change. */
 function showView(id) {
   const viewIds = ["home-view", "results-view", "advance-view", "error-view", "profile-view", "help-view", "chat-view", "cache-view"];
@@ -25,6 +33,8 @@ function showView(id) {
       el.removeAttribute("hidden");
       // H.2: move keyboard focus to the first heading or the section root so
       // screen readers announce the new view after a client-side navigation.
+      // Not on the page load itself (see initialRouteDone).
+      if (!initialRouteDone) continue;
       const heading = el.querySelector("h1, h2, h3");
       const target = heading || el;
       if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
@@ -796,6 +806,7 @@ async function main() {
   registerRoutes();
   router.attach();
   dispatchOrGate();
+  initialRouteDone = true;
 }
 
 if (document.readyState === "loading") {

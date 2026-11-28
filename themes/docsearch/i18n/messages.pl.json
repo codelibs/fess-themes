@@ -25,6 +25,7 @@
   "result.cache": "Pamięć podręczna",
   "result.click_count": "{n} wyświetleń",
   "result.click_count_one": "{n} wyświetlenie",
+  "result.click_count_few": "{n} wyświetlenia",
   "auth.login": "Zaloguj się",
   "auth.logout": "Wyloguj się",
   "auth.username": "Nazwa użytkownika",
