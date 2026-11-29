@@ -9,12 +9,21 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const css = (t) => readFileSync(join(root, "themes", t, "assets", "styles.css"), "utf8");
 
-describe.each(["rawblock", "voicebox"])("%s: a full-width button wraps its label", (t) => {
+// docsearch, like rawblock and voicebox, gives .btn white-space: nowrap.
+describe.each(["docsearch", "rawblock", "voicebox"])("%s: a full-width button wraps its label", (t) => {
   it("keeps .btn on one line but lets .btn.w-100 wrap, after the .btn rule", () => {
     const s = css(t);
     const btn = s.search(/\n\.btn \{[^}]*white-space: nowrap;/);
     const wrap = s.search(/\n\.btn\.w-100 \{ white-space: normal; text-align: center; \}/);
     expect(btn).toBeGreaterThanOrEqual(0);
     expect(wrap).toBeGreaterThan(btn);
+  });
+});
+
+// docsearch had no .w-100 rule at all, so the passkey button of the sign-in dialog (class w-100) was only as
+// wide as its label (226 px in the 480 px dialog).
+describe("docsearch: .w-100 makes an element full width", () => {
+  it("defines .w-100 as width: 100%", () => {
+    expect(css("docsearch")).toMatch(/\n\.w-100 \{ width: 100% !important; \}/);
   });
 });

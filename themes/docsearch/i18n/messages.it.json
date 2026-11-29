@@ -25,6 +25,7 @@
   "result.cache": "Cache",
   "result.click_count": "{n} visualizzazioni",
   "result.click_count_one": "{n} visualizzazione",
+  "result.click_count_few": "{n} visualizzazioni",
   "auth.login": "Accedi",
   "auth.logout": "Esci",
   "auth.username": "Nome utente",

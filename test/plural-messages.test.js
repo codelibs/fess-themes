@@ -38,7 +38,10 @@ describe.each(themes)("%s: plural messages in every locale", (theme) => {
     for (const { plain, one, param } of MESSAGES) {
       if (!bundle[one]) continue;   // a theme that shows no view count has no result.click_count_one
       for (const n of COUNTS) {
-        const key = new Intl.PluralRules(locale).select(n) === "one" ? one : plain;
+        // docsearch also has a "few" message (result.click_count_few) for Russian and Polish.
+        const category = new Intl.PluralRules(locale).select(n);
+        const own = `${plain}_${category}`;
+        const key = category === "one" ? one : category !== "other" && bundle[own] ? own : plain;
         const text = i18n.t(key, { [param]: n });
         const where = `${theme} ${locale} ${key} n=${n}: "${text}"`;
         expect(text.trim(), where).not.toBe("");
