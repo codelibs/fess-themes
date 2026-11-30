@@ -1008,6 +1008,8 @@ async function runSearch() {
 }
 
 let suggestTimer = null;
+/** Bumped whenever a suggest answer still to come must not open the list (see cancelPendingSuggest). */
+let suggestSeq = 0;
 let suggestIndex = -1;
 /** Guard: prevent duplicate fess:route:change listener registration. */
 let routeListenerAttached = false;
@@ -1027,7 +1029,11 @@ function renderSuggestItems(items) {
   });
 }
 
-async function showSuggest(q) {
+/**
+ * @param {string} q - the trimmed query
+ * @param {() => boolean} [isCurrent] - asked once the response is in; false drops the response
+ */
+async function showSuggest(q, isCurrent = () => true) {
   const dropdown = document.getElementById("suggest-dropdown");
   const inp = document.getElementById("query");
   if (!q || q.length < 1) {
@@ -1042,6 +1048,7 @@ async function showSuggest(q) {
     const labelFilters = (state.fields && state.fields.label) || [];
     if (labelFilters.length > 0) suggestParams.label = labelFilters;
     const env = await api.get("/suggest-words", suggestParams);
+    if (!isCurrent()) return;
     const items = env.suggest_words || [];
     if (items.length === 0) {
       dropdown.classList.add("d-none");
@@ -1061,6 +1068,15 @@ function hideSuggest() {
   dropdown.classList.add("d-none");
   if (inp) { inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); }
   suggestIndex = -1;
+}
+
+/**
+ * Drop the fetch that typing scheduled and make the answer of one already sent stale, so that
+ * neither opens the list after Escape, after the box lost focus or after a newer keystroke.
+ */
+function cancelPendingSuggest() {
+  if (suggestTimer) { clearTimeout(suggestTimer); suggestTimer = null; }
+  suggestSeq++;
 }
 
 /** How long after a header search the same search submitted again counts as a double submit. */
@@ -1098,7 +1114,13 @@ export function isRepeatedSubmit(query) {
 export function attachSuggest(input, dropdown, opts = {}) {
   if (!input || !dropdown) return;
   let timer = null;
+  let seq = 0; // bumped whenever an answer still to come must not open the list
   let active = -1;
+  // Drop the fetch that typing scheduled and make the answer of one already sent stale.
+  const cancelPending = () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    seq++;
+  };
   const clear = () => {
     while (dropdown.firstChild) dropdown.removeChild(dropdown.firstChild);
     dropdown.classList.add("d-none");
@@ -1119,13 +1141,14 @@ export function attachSuggest(input, dropdown, opts = {}) {
     }
     input.focus();
   };
-  const render = async (q) => {
+  const render = async (q, isCurrent) => {
     if (!q || q.length < 1) { clear(); return; }
     try {
       const params = { q, num: 10, fn: ["_default", "content", "title"] };
       const lang = typeof opts.lang === "function" ? opts.lang() : opts.lang;
       if (Array.isArray(lang) && lang.length > 0) params.lang = lang;
       const env = await api.get("/suggest-words", params);
+      if (!isCurrent()) return;
       const items = env.suggest_words || [];
       while (dropdown.firstChild) dropdown.removeChild(dropdown.firstChild);
       if (items.length === 0) { clear(); return; }
@@ -1145,23 +1168,29 @@ export function attachSuggest(input, dropdown, opts = {}) {
     } catch { /* best-effort */ }
   };
   input.addEventListener("input", () => {
-    if (timer) clearTimeout(timer);
+    // An answer for the text before this keystroke must not replace the list of this one.
+    cancelPending();
     const v = input.value.trim();
-    timer = setTimeout(() => render(v), 150);
+    const mine = seq;
+    timer = setTimeout(() => render(v, () => mine === seq), 150);
   });
   // ArrowDown/ArrowUp walk the list (aria-selected + aria-activedescendant), Enter takes the
   // highlighted entry and Escape closes the list; without a highlighted entry Enter submits as usual.
   input.addEventListener("keydown", ev => {
     if (ev.isComposing || ev.keyCode === 229) return;
     const items = dropdown.querySelectorAll(".list-group-item");
-    if (!items.length || dropdown.classList.contains("d-none")) return;
+    const listShown = items.length > 0 && !dropdown.classList.contains("d-none");
     if (ev.key === "Escape") {
+      // A fetch that typing scheduled, or one already on the wire, would open the list after
+      // Escape, also when no list is shown yet.
+      cancelPending();
+      if (!listShown) return;
+      // type=search clears the box on Escape unless the key is prevented.
       ev.preventDefault();
-      // A fetch that typing scheduled would reopen the list that is being closed.
-      if (timer) { clearTimeout(timer); timer = null; }
       clear();
       return;
     }
+    if (!listShown) return;
     if (ev.key === "Enter" && active >= 0) { ev.preventDefault(); choose(items[active].textContent); return; }
     if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
     ev.preventDefault();
@@ -1172,7 +1201,8 @@ export function attachSuggest(input, dropdown, opts = {}) {
     });
     input.setAttribute("aria-activedescendant", items[active].id);
   });
-  input.addEventListener("blur", () => setTimeout(clear, 120));
+  // Leaving the box drops what is still to come at once; the list itself closes after a delay.
+  input.addEventListener("blur", () => { cancelPending(); setTimeout(clear, 120); });
 }
 
 /**
@@ -1189,7 +1219,7 @@ function ensureRouteListener() {
     const path = (e.detail?.path || "").replace(/\/+$/, "") || "/";
     const inSearch = path === "/" || path === "/search" || path === "/index";
     if (!inSearch) {
-      if (suggestTimer) { clearTimeout(suggestTimer); suggestTimer = null; }
+      cancelPendingSuggest();
       const dropdown = document.getElementById("suggest-dropdown");
       if (dropdown) dropdown.classList.add("d-none");
     }
@@ -1708,15 +1738,29 @@ export function attach() {
   }
   if (input) {
     input.addEventListener("input", () => {
-      if (suggestTimer) clearTimeout(suggestTimer);
+      // An answer for the text before this keystroke must not replace the list of this one.
+      cancelPendingSuggest();
       const v = input.value.trim();
-      suggestTimer = setTimeout(() => showSuggest(v), 150);
+      const seq = suggestSeq;
+      suggestTimer = setTimeout(() => showSuggest(v, () => seq === suggestSeq), 150);
     });
     input.addEventListener("keydown", ev => {
       // An IME conversion owns Enter, Tab and the arrows until it is confirmed.
       if (ev.isComposing || ev.keyCode === 229) return;
       const items = dropdown.querySelectorAll(".list-group-item");
-      if (!items.length || dropdown.classList.contains("d-none")) return;
+      const listShown = items.length > 0 && !dropdown.classList.contains("d-none");
+      if (ev.key === "Escape") {
+        // A fetch that typing scheduled, or one already on the wire, would open the list after
+        // Escape, also when no list is shown yet.
+        cancelPendingSuggest();
+        if (!listShown) return;
+        // type=search clears the box on Escape unless the key is prevented. Closing the list is
+        // what this Escape does; with no list shown the browser's own Escape goes on.
+        ev.preventDefault();
+        hideSuggest();
+        return;
+      }
+      if (!listShown) return;
       if (ev.key === "ArrowDown") {
         ev.preventDefault();
         suggestIndex = suggestIndex >= items.length - 1 ? 0 : suggestIndex + 1;
@@ -1737,11 +1781,6 @@ export function attach() {
         hideSuggest();
         form.dispatchEvent(new Event("submit"));
         return;
-      } else if (ev.key === "Escape") {
-        // A fetch that typing scheduled would reopen the list that is being closed.
-        if (suggestTimer) { clearTimeout(suggestTimer); suggestTimer = null; }
-        hideSuggest();
-        return;
       }
       items.forEach((it, i) => {
         const active = i === suggestIndex;
@@ -1754,7 +1793,8 @@ export function attach() {
         input.removeAttribute("aria-activedescendant");
       }
     });
-    input.addEventListener("blur", () => setTimeout(hideSuggest, 150));
+    // Leaving the box drops what is still to come at once; the list itself closes after a delay.
+    input.addEventListener("blur", () => { cancelPendingSuggest(); setTimeout(hideSuggest, 150); });
   }
   if (dropdown) {
     dropdown.addEventListener("mousedown", ev => {

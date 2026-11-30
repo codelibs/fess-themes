@@ -1405,9 +1405,20 @@ export function attachSuggest(input, dropdown, opts = {}) {
     // builds its list with a permanent .d-none (display:none!important), so
     // rendered options there must stay unreachable rather than become an
     // invisible target for ArrowDown/Enter.
-    if (!items.length
-      || dropdown.classList.contains("visually-hidden")
-      || dropdown.classList.contains("d-none")) return;
+    const listShown = items.length > 0
+      && !dropdown.classList.contains("visually-hidden")
+      && !dropdown.classList.contains("d-none");
+    if (ev.key === "Escape") {
+      // A fetch that typing scheduled, or one already on the wire, would open the
+      // list after Escape, also when no list is shown yet.
+      cancel();
+      // type=search clears the box on Escape unless the key is prevented. Closing
+      // the list is what this Escape does; with no list shown the browser's own
+      // Escape goes on.
+      if (listShown) ev.preventDefault();
+      return;
+    }
+    if (!listShown) return;
     if (ev.key === "ArrowDown") {
       ev.preventDefault();
       index = index >= items.length - 1 ? 0 : index + 1;
@@ -1419,9 +1430,6 @@ export function attachSuggest(input, dropdown, opts = {}) {
       // instead of moving focus out of the box.
       ev.preventDefault();
       choose(items[index].textContent || "");
-      return;
-    } else if (ev.key === "Escape") {
-      cancel();
       return;
     } else {
       return;
