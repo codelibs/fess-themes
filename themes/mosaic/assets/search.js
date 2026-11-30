@@ -2200,6 +2200,8 @@ export function attach() {
       state.facets = {};
       state.fields = {};
       state.facetQueries = [];
+      // A fetch that typing scheduled just before Enter would open the list over the results.
+      cancelPendingSuggest();
       hideSuggest();
       // C.16: keep home-search-input in sync when submitting from the header
       syncSearchInputs(q);

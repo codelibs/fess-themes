@@ -73,6 +73,19 @@ describe.each(themes)("%s: a pending suggest fetch does not open a stale list", 
     },
   };
 
+  it("submitting the header form right after typing: no fetch runs and no list opens", async () => {
+    const { mod, held } = await flow();
+    const { input, dd } = await boxes["the header box"](mod);
+    type(input, "su");
+    input.form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.advanceTimersByTimeAsync(400);
+    held.forEach((h) => h.answer());
+    await vi.advanceTimersByTimeAsync(300);
+    expect(held).toHaveLength(0);
+    expect(input.getAttribute("aria-expanded")).not.toBe("true");
+    expect(dd.classList.contains(hiddenClass(theme))).toBe(true);
+  });
+
   describe.each(Object.keys(boxes))("in %s", (box) => {
     it("Escape while a request is on the wire: its answer does not reopen the list", async () => {
       const { mod, held } = await flow();
