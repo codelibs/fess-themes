@@ -1722,7 +1722,13 @@ export function attachSuggest(input, dropdown, opts = {}) {
     if (ev.isComposing || ev.keyCode === 229) return;
     const items = dropdown.querySelectorAll(".list-group-item");
     if (!items.length || dropdown.classList.contains("d-none")) return;
-    if (ev.key === "Escape") { ev.preventDefault(); clear(); return; }
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      // A fetch that typing scheduled would reopen the list that is being closed.
+      if (timer) { clearTimeout(timer); timer = null; }
+      clear();
+      return;
+    }
     if (ev.key === "Enter" && active >= 0) { ev.preventDefault(); choose(items[active].textContent); return; }
     if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
     ev.preventDefault();
@@ -2302,7 +2308,12 @@ export function attach() {
         hideSuggest();
         form.dispatchEvent(new Event("submit"));
         return;
-      } else if (ev.key === "Escape") { hideSuggest(); return; }
+      } else if (ev.key === "Escape") {
+        // A fetch that typing scheduled would reopen the list that is being closed.
+        if (suggestTimer) { clearTimeout(suggestTimer); suggestTimer = null; }
+        hideSuggest();
+        return;
+      }
       items.forEach((it, i) => {
         const active = i === suggestIndex;
         it.classList.toggle("active", active);
