@@ -3,6 +3,11 @@
 // fetch 150 ms later, and Escape closed the list but left that fetch scheduled, so the list
 // it had just closed opened again. Escape now drops the scheduled fetch, in the header box
 // (attach()) and in attachSuggest (the home box and the advanced-search "all words" box).
+//
+// It drops it also when no list is shown yet (WebKit keeps the text on Escape, so nothing
+// else would), and it is prevented while a list is shown: a type=search box clears its text
+// on an Escape that is not prevented (Chromium, Firefox), as the bundled theme of Fess notes.
+// With no list shown there is nothing for Escape to close and the browser's own Escape goes on.
 
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { themes, mountIndexBody } from "./helpers/themes.js";
@@ -68,5 +73,64 @@ describe.each(themes)("%s: Escape drops the scheduled suggest fetch", (theme) =>
     mountBody(`<form><input id="sg" type="search"><ul id="sgd" class="${hiddenClass(theme)}"></ul></form>`);
     mod.attachSuggest(document.getElementById("sg"), document.getElementById("sgd"));
     await expectStaysClosed(get, document.getElementById("sg"), document.getElementById("sgd"));
+  });
+});
+
+describe.each(themes)("%s: Escape keeps the typed text while it closes a list", (theme) => {
+  async function flow() {
+    vi.useFakeTimers();
+    const f = await loadSearchFlow(theme, FULL_CFG);
+    installDispatch(f.get, { suggestWords: [{ text: "sug1" }, { text: "sug2" }] });
+    return f;
+  }
+
+  async function expectPreventedOnlyWithList(get, input, dd) {
+    type(input, "su");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    // dispatchEvent answers false when a listener called preventDefault().
+    expect(key(input, "Escape")).toBe(false);
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(dd.classList.contains(hiddenClass(theme))).toBe(true);
+    // The list is gone now: a second Escape is the browser's.
+    expect(key(input, "Escape")).toBe(true);
+  }
+
+  async function expectDroppedBeforeList(get, input) {
+    type(input, "su");
+    // No list yet: Escape is not prevented, but the scheduled fetch is dropped all the same.
+    expect(key(input, "Escape")).toBe(true);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(suggestCalls(get)).toBe(0);
+    expect(input.getAttribute("aria-expanded")).not.toBe("true");
+  }
+
+  it("in the header box", async () => {
+    const { get, mod } = await flow();
+    mountIndexBody(theme);
+    mod.attach();
+    const { input, dropdown } = boxOf(theme);
+    await expectPreventedOnlyWithList(get, document.getElementById(input), document.getElementById(dropdown));
+  });
+
+  it("in a box wired with attachSuggest", async () => {
+    const { get, mod } = await flow();
+    mountBody(`<form><input id="sg" type="search"><ul id="sgd" class="${hiddenClass(theme)}"></ul></form>`);
+    mod.attachSuggest(document.getElementById("sg"), document.getElementById("sgd"));
+    await expectPreventedOnlyWithList(get, document.getElementById("sg"), document.getElementById("sgd"));
+  });
+
+  it("drops the scheduled fetch before any list is shown, in the header box", async () => {
+    const { get, mod } = await flow();
+    mountIndexBody(theme);
+    mod.attach();
+    await expectDroppedBeforeList(get, document.getElementById(boxOf(theme).input));
+  });
+
+  it("drops the scheduled fetch before any list is shown, in a box wired with attachSuggest", async () => {
+    const { get, mod } = await flow();
+    mountBody(`<form><input id="sg" type="search"><ul id="sgd" class="${hiddenClass(theme)}"></ul></form>`);
+    mod.attachSuggest(document.getElementById("sg"), document.getElementById("sgd"));
+    await expectDroppedBeforeList(get, document.getElementById("sg"));
   });
 });
