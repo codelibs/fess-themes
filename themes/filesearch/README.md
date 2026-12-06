@@ -7,7 +7,7 @@ look at the file before opening it. It follows the usual conventions of file man
 file-search tools; see [`DESIGN.md`](DESIGN.md) for the reasoning.
 
 It is **self-contained** (no Bootstrap, no web fonts) and talks only to `/api/v2/*`, `go/`
-and `thumbnail/`. Requires Fess 15.10+.
+and `thumbnail/`. Requires Fess 15.11+.
 
 ## The screen
 
@@ -49,7 +49,7 @@ backslash-escaped (`smb://srv/share/` is `url:smb\:\/\/srv\/share\/*`).
 ## Install and activate
 
 ```bash
-./scripts/package.sh filesearch          # → dist/filesearch-15.10.16.zip
+./scripts/package.sh filesearch          # → dist/filesearch-15.11.0.zip
 ```
 
 Upload the ZIP at **Admin → Theme** (`/admin/theme/`) and set it as the default theme, or
@@ -85,7 +85,7 @@ By default the folder tree starts at the sources (hosts). On a file server that 
 people want to start: they want `Main Repository/Documents`, not `\\server`. An administrator
 can name the folders the tree starts at.
 
-**Requires Fess 15.10 or later** (the `theme_settings` field of `GET /api/v2/ui/config`,
+**Requires Fess 15.11 or later** (the `theme_settings` field of `GET /api/v2/ui/config`,
 codelibs/fess#3730). Fess 15.9 and earlier send no such field and the theme behaves exactly as
 without the setting.
 
