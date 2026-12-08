@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// URLs made by the JSP pages (sdh, as.*), facet clicks that narrow the search, and the
+// URLs made by the JSP pages (collapse_group, as.*), facet clicks that narrow the search, and the
 // header search form, for the nine themes with the bootstrap search contract.
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -31,12 +31,12 @@ describe.each(DNONE_THEMES)("JSP URL conditions [%s]", (theme) => {
     return flow;
   }
 
-  it("passes sdh and as.* from the URL to the search API", async () => {
+  it("passes collapse_group and as.* from the URL to the search API", async () => {
     const { mod, get } = await boot();
-    setLocation("/search?q=foo&sdh=abc&as.q=bar&as.filetype=pdf&as.filetype=html&as.nq=");
+    setLocation("/search?q=foo&collapse_group=abc&as.q=bar&as.filetype=pdf&as.filetype=html&as.nq=");
     mod.runFromUrl();
     await settle();
-    expect(searchParams(get).sdh).toBe("abc");
+    expect(searchParams(get).collapse_group).toBe("abc");
     expect(searchParams(get)["as.q"]).toEqual(["bar"]);
     expect(searchParams(get)["as.filetype"]).toEqual(["pdf", "html"]);
     expect(Object.keys(searchParams(get))).not.toContain("as.nq");
@@ -60,16 +60,16 @@ describe.each(DNONE_THEMES)("JSP URL conditions [%s]", (theme) => {
     expect(get.mock.calls.some((c) => c[0] === "/search")).toBe(false);
   });
 
-  it("drops sdh and as.* once the URL has none", async () => {
+  it("drops collapse_group and as.* once the URL has none", async () => {
     const { mod, get } = await boot();
-    setLocation("/search?q=foo&sdh=abc&as.q=bar");
+    setLocation("/search?q=foo&collapse_group=abc&as.q=bar");
     mod.runFromUrl();
     await settle();
     get.mockClear();
     setLocation("/search?q=next");
     mod.runFromUrl();
     await settle();
-    expect(Object.keys(searchParams(get))).not.toContain("sdh");
+    expect(Object.keys(searchParams(get))).not.toContain("collapse_group");
     expect(Object.keys(searchParams(get)).filter((k) => k.startsWith("as."))).toEqual([]);
   });
 
@@ -80,13 +80,13 @@ describe.each(DNONE_THEMES)("JSP URL conditions [%s]", (theme) => {
     expect(mod._state.as).toEqual({});
   });
 
-  it("the header search carries the drawer's labels and drops sdh and as.*", async () => {
+  it("the header search carries the drawer's labels and drops collapse_group and as.*", async () => {
     // The shipped markup, so the header form, its input and the drawer are the real ones.
     const { mod, get, navigate } = await loadSearchFlow(theme, FULL_CFG);
     installDispatch(get);
     mountIndexBody(theme);
     mod.attach();
-    setLocation("/search?q=old&sdh=h1&as.q=legacy&fields.label=lblB");
+    setLocation("/search?q=old&collapse_group=h1&as.q=legacy&fields.label=lblB");
     // Picked by the user: a click on the select fires change.
     document.getElementById("labelSearchOption").value = "lblA";
     document.getElementById("labelSearchOption").dispatchEvent(new Event("change", { bubbles: true }));
@@ -96,7 +96,7 @@ describe.each(DNONE_THEMES)("JSP URL conditions [%s]", (theme) => {
     const params = new URLSearchParams(target.slice(target.indexOf("?") + 1));
     expect(params.get("q")).toBe("hello");
     expect(params.getAll("fields.label")).toEqual(["lblA"]);
-    expect(params.has("sdh")).toBe(false);
+    expect(params.has("collapse_group")).toBe(false);
     expect(params.has("as.q")).toBe(false);
   });
 });

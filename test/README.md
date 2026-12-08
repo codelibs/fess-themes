@@ -198,7 +198,7 @@ The suites:
   page size remembered per tab (`initialNum`/`forgetNum`), for the nine
   themes with the bootstrap search contract, plus codesearch's own
   default-sort-only case.
-- `search-conditions.test.js` — `sdh` and `as.*` carried by JSP-made
+- `search-conditions.test.js` — `collapse_group` and `as.*` carried by JSP-made
   `/search` URLs, a facet click narrowing the search with an `ex_q` clause,
   and the header search form dropping both while carrying the labels picked
   in the drawer — for the same nine themes.
@@ -254,7 +254,7 @@ The suites:
   intact in every value, and every key `index.html` names present in all 16 bundles.
 - `docsearch.filters.test.js` — docsearch's active-filter chip names a label by its
   `label_options` name (value kept in the URL and the request), and the "Similar Results"
-  view is written to the URL as `sdh` (a new history entry; shown again from a URL that
+  view is written to the URL as `collapse_group` (a new history entry; shown again from a URL that
   carries it).
 - `docsearch.results.test.js` — docsearch's result page: the status line reading `exec_time` sent as
   a decimal string, a title that keeps `$&` / `$$` in the query literal, a pager of real links

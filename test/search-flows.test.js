@@ -757,12 +757,12 @@ describe.each(STD_THEMES)("runSearch favorites & similar docs [%s]", (theme) => 
     else expect(call).toBeTruthy();
   });
 
-  it("shows the similar-doc banner when state.sdh is set and clears it on close", async () => {
+  it("shows the similar-doc banner when state.collapseGroup is set and clears it on close", async () => {
     const flow = await loadSearchFlow(theme, FULL_CFG);
     installDispatch(flow.get, { search: makeSearchEnv([{ doc_id: "d1", title: "T", url: "https://e.com/1" }]) });
     mountBody(SEARCH_FIXTURE);
     flow.mod._state.q = "foo";
-    flow.mod._state.sdh = "hash-1";
+    flow.mod._state.collapseGroup = "hash-1";
     await flow.mod.runSearch();
     await settle();
     const banner = document.getElementById("similar-doc-banner");
@@ -770,8 +770,21 @@ describe.each(STD_THEMES)("runSearch favorites & similar docs [%s]", (theme) => 
     const before = searchCalls(flow.get);
     banner.querySelector("button.btn-close").click();
     await settle();
-    expect(flow.mod._state.sdh).toBe("");
+    expect(flow.mod._state.collapseGroup).toBe("");
     expect(searchCalls(flow.get)).toBe(before + 1);
+  });
+
+  it("words the banner by what the results are collapsed by", async () => {
+    for (const [type, key] of [["host", "labels.same_host_result_status"], ["site", "labels.same_site_result_status"]]) {
+      const flow = await loadSearchFlow(theme, { ...FULL_CFG, features: { ...FULL_CFG.features, collapse_type: type } });
+      installDispatch(flow.get, { search: makeSearchEnv([{ doc_id: "d1", title: "T", url: "https://e.com/1" }]) });
+      mountBody(SEARCH_FIXTURE);
+      flow.mod._state.q = "foo";
+      flow.mod._state.collapseGroup = "example.com";
+      await flow.mod.runSearch();
+      await settle();
+      expect(document.getElementById("similar-doc-banner").textContent).toContain(key);
+    }
   });
 });
 
