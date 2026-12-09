@@ -163,6 +163,68 @@ helper needs a `<template>`.)
 
 ---
 
+## The AI summary card
+
+Shown above the result list when `features.ai_summary_enabled` is true (the server sets it
+when `rag.summary.enabled` is on and an LLM is available). `assets/summary.js` is helpdesk's
+own module (not a shared core file); `search.js` calls `summary.cancel()` when a search starts
+and `summary.start(...)` after the results are rendered, so the results never wait for it.
+
+### Contract
+
+`POST api/v2/search/summary` through `api.sseStream`, body
+`{q, fields: {label: [...]}, extra_queries: [...]}` (the same `q`, label fields and ex_q
+clauses as the visible search). Events:
+
+| Event | Data | Effect |
+|---|---|---|
+| `sources` | `{sources: [{rank, doc_id, title, url, url_link, go_url, snippet}]}` | sent first; shows the card (skeleton) and tags the result cards whose `doc_id` is a source |
+| `chunk` | `{content}` | appended to the answer; the whole text is re-rendered, so a `[1` split over two chunks resolves when `]` arrives |
+| `done` | `{cached}` | final: source cards, notice, buttons, chat link appear; the live region is released |
+| `no_answer`, `error` | `{}` / `{error_code}` | final: the card and the badges are removed |
+
+**The card disappears on any failure.** Besides `no_answer` and `error`, it is removed on a
+transport/HTTP error (`RATE_LIMITED`, a network drop), when the stream ends without `done`,
+when no first `chunk` arrives within 8 s of the request (`FIRST_CHUNK_MS`; `sources` does not
+stop this clock, since it is sent before the model is called), and when a started answer is
+silent for 20 s (`STALL_MS`). A new search, `clearResultsView()` and every `fess:route:change`
+abort the stream, remove the card, and ignore events already read from it (a generation
+counter, not only `abort()`).
+
+No summary is requested when the visible list is not the plain search the server would
+reproduce: a blank query, no hits, a page after the first, a sort, a language filter, a
+collapse group, advanced-search or geo conditions, or a field filter other than `label`
+(`requestBody()` returns null). Otherwise the cited sources could differ from the cards on screen.
+
+### Rendering and safety
+
+Model output is never an HTML string. Text is set with `textContent`, paragraphs split on blank
+lines, and each `[n]` marker (also `[1, 2]`) whose rank is a known source becomes an
+`<a class="hd-ai-cite" href="#ai-summary-src-n">` built with `createElement`; any other
+bracket text stays literal. Source cards link to `go_url` (the click-logging redirect), else
+`url_link`, each only if `format.js isSafeHref()` accepts it; otherwise the card is not a link.
+Source titles are raw strings, shown as text. The helpful / not-helpful buttons are `aria-pressed` toggles only:
+no feedback endpoint exists, nothing is sent. "Continue in AI chat" is shown only when
+`features.rag_chat_enabled` is on and links to `chat` **without** the query: the standalone chat
+has no way to take a first message.
+
+### Tokens and accessibility
+
+The `--hd-ai-*` tokens (`accent`, `ink`, `tint`, `chip-bg`, `border`) are a second `:root`
+block at the end of `styles.css`, next to the card's rules, so the line numbers cited above
+for the main token block stay valid; their hex values (`#5B21B6`, `#EDE9FE`, `#DDD6FE`) are
+additional literals beyond the count given in "Design tokens". Chip and badge text is 7.6:1 or
+better, notice and URL text (`--hd-zinc-600`) 7.0:1 or better.
+
+- `#ai-summary` is an `aria-live="polite"` slot present in `index.html` from the start, and
+  carries `aria-busy="true"` while the answer streams, so a screen reader hears the finished
+  answer once instead of every chunk.
+- The icon buttons, the source cards and the chat link are at least 44px tall; the `[n]` chips
+  inside a sentence are smaller by design (the WCAG 2.5.8 inline exception) and their
+  `aria-label` carries the source title.
+- The caret blink and the skeleton pulse stop under `prefers-reduced-motion: reduce`.
+- Below 576px the card has a single column of source cards and tighter padding.
+
 ## Accessibility (general)
 
 Following the same pattern documented in this repository's `mosaic` theme
@@ -174,7 +236,7 @@ Following the same pattern documented in this repository's `mosaic` theme
   which pair a 2px outline with `outline-offset`, never a color change alone.
 - **`aria-live="polite"`** regions announce asynchronous state without
   interrupting the user: `#results-status`, `#results-notification`,
-  `#related-queries`, `#similar-doc-banner`, and the featured-answer section
+  `#related-queries`, `#similar-doc-banner`, `#ai-summary`, and the featured-answer section
   (`#related-content[aria-live="polite"]`) all update this way after a search.
 - **Keyboard and focus.** The search-options drawer is `visibility: hidden` while closed (the
   hide is delayed until the slide-out ends), so its controls are neither Tab stops nor read by

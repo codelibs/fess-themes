@@ -376,5 +376,15 @@
   "labels.facet_filetype_shell": "シェルスクリプト",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "リセット",
-  "aria.close": "閉じる"
+  "aria.close": "閉じる",
+  "summary.title": "AI による要約",
+  "summary.subtitle": "上位の検索結果から作成",
+  "summary.generating": "生成中… 検索結果は下にすでに表示されています",
+  "summary.notice": "AI が生成した要約です。誤りを含む場合があります。参照元でご確認ください。",
+  "summary.helpful": "役に立った",
+  "summary.not_helpful": "役に立たなかった",
+  "summary.copy": "要約をコピー",
+  "summary.copied": "コピーしました",
+  "summary.continue_chat": "この内容について AI チャットで質問を続ける",
+  "summary.source_badge": "要約の参照元"
 }

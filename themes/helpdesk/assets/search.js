@@ -4,6 +4,7 @@ import { t, languageLabel, getLocale } from "./i18n.js";
 import { formatFileSize, formatDate, sanitizeAdminHtml } from "./format.js";
 import { navigate } from "./router.js";
 import { answerHtml, titleHtml, cacheHref, bestBets, plainTitle } from "./helpdesk.js";
+import * as summary from "./summary.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload. */
 let attached = false;
@@ -768,6 +769,7 @@ function renderResults(env) {
  * answer, pager, facet sidebar or related searches. The error banner is the caller's.
  */
 function clearResultsView() {
+  summary.cancel();
   ["results", "results-status", "results-popular-words", "pagination",
     "facet-body", "facet-body-mobile", "active-chips"].forEach(id => {
     const node = document.getElementById(id);
@@ -877,6 +879,8 @@ async function runSearch() {
   if (currentSearchAbort) currentSearchAbort.abort();
   currentSearchAbort = new AbortController();
   const signal = currentSearchAbort.signal;
+  // The previous search's AI summary describes a query that is no longer on screen.
+  summary.cancel();
   // Record the request time before the call so /go/ URLs embedded in result
   // cards carry the correct rt parameter (mirrors JSP #rt hidden field).
   state.requestedTime = Date.now();
@@ -968,6 +972,19 @@ async function runSearch() {
       }
     }
     renderResults(env);
+    // The AI summary starts only now, so the results never wait for it. It is a no-op unless
+    // features.ai_summary_enabled is on, and it asks for nothing the visible list is not
+    // made of: no later page, language filter, sort, collapse group, advanced or geo condition.
+    summary.start({
+      q: state.q,
+      hits: (env.data || []).length,
+      firstPage: state.start === 0,
+      plain: !state.collapseGroup && !state.sort && !(Array.isArray(state.lang) && state.lang.length > 0)
+        && Object.keys(state.as).length === 0
+        && !(state.geo && (state.geo.lat !== "" || state.geo.lon !== "" || state.geo.distance !== "")),
+      fields: state.fields,
+      extraQueries: exQClauses()
+    });
     renderPagination(env);
     const labels = await loadLabels();
     renderFacets(env, labels);

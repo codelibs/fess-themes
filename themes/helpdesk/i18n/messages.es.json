@@ -376,5 +376,15 @@
   "labels.facet_filetype_shell": "Shell script",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Restablecer",
-  "aria.close": "Cerrar"
+  "aria.close": "Cerrar",
+  "summary.title": "Resumen de IA",
+  "summary.subtitle": "Creado a partir de los primeros resultados de búsqueda",
+  "summary.generating": "Generando… los resultados de búsqueda ya se muestran abajo",
+  "summary.notice": "Generado por IA; puede contener errores. Compruebe las fuentes.",
+  "summary.helpful": "Útil",
+  "summary.not_helpful": "No útil",
+  "summary.copy": "Copiar resumen",
+  "summary.copied": "Copiado",
+  "summary.continue_chat": "Continuar esta pregunta en el chat de IA",
+  "summary.source_badge": "Fuente del resumen"
 }

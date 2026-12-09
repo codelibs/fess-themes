@@ -376,5 +376,15 @@
   "labels.facet_filetype_shell": "Shell स्क्रिप्ट",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "रीसेट",
-  "aria.close": "बंद करें"
+  "aria.close": "बंद करें",
+  "summary.title": "AI सारांश",
+  "summary.subtitle": "शीर्ष खोज परिणामों से तैयार किया गया",
+  "summary.generating": "तैयार किया जा रहा है… खोज परिणाम नीचे पहले से दिख रहे हैं",
+  "summary.notice": "यह AI द्वारा बनाया गया है और इसमें त्रुटियाँ हो सकती हैं। कृपया स्रोत जाँचें।",
+  "summary.helpful": "उपयोगी",
+  "summary.not_helpful": "उपयोगी नहीं",
+  "summary.copy": "सारांश कॉपी करें",
+  "summary.copied": "कॉपी किया गया",
+  "summary.continue_chat": "इस प्रश्न को AI चैट में जारी रखें",
+  "summary.source_badge": "सारांश का स्रोत"
 }

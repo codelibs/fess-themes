@@ -257,6 +257,12 @@
         <div class="d-none mb-2" id="active-chips" aria-live="polite" aria-atomic="true" aria-label="Active filters"></div>
         <div id="results-warning" class="alert alert-warning d-none mb-2" role="status" aria-live="polite"></div>
 
+        <!-- AI summary slot. assets/summary.js fills it above the results when
+             features.ai_summary_enabled is on, and empties it again when the summary fails
+             or has no answer. The live region exists from the start so its updates are
+             announced; summary.js marks it aria-busy while the answer streams. -->
+        <div id="ai-summary" class="hd-ai-slot" aria-live="polite"></div>
+
         <!-- Results grid (parity searchResults.jsp div#result.row).
              HelpDesk: facet aside is the LEFT sidebar, results to its right. -->
         <div id="result" class="row">
