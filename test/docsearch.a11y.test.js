@@ -107,7 +107,7 @@ describe("docsearch: what runSearch() leaves on the page", () => {
 
   describe("the similar-results banner", () => {
     it("closes with 'Close', not with its own sentence", async () => {
-      const docs = SAMPLE_DOCS.map((d, i) => ({ ...d, similar_docs_count: 3, similar_docs_hash: "h" + i }));
+      const docs = SAMPLE_DOCS.map((d, i) => ({ ...d, collapsed_docs_count: 3, collapsed_docs_group: "h" + i }));
       await boot(docs);
       document.querySelector("#results a.similar").click();
       await settle();

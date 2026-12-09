@@ -45,7 +45,7 @@ const state = {
   sort: "",
   sortDirty: false,     // the user chose a sort: syncUrlParams writes it to the address bar
   lang: [],             // string[] — zero or more language codes; serialised as repeated lang= params
-  sdh: "",              // similar_docs_hash for similarity search
+  collapseGroup: "",    // collapsed_docs_group of a hit: lists the documents of that collapse group
   as: {},               // advanced-search conditions from JSP URLs: name -> [values], sent as as.<name>
   scope: null,          // the folder the list is narrowed to: {type:"host",host} | {type:"url",prefix}
   facets: {},           // field -> [values]: label and filetype selections, sent as ex_q
@@ -55,6 +55,14 @@ const state = {
   geo: { lat: "", lon: "", distance: "" }, // GEO-1: geo search state
   requestedTime: 0,     // epoch ms of the most-recent search; used in /go/ click-log URL
   highlightParams: ""   // server-supplied highlight_params string (e.g. "&hl.q=...&hl.fragsize=...")
+};
+
+// What the collapsed hits of a search stand for (features.collapse_type): the banner shown while
+// one group is listed.
+const COLLAPSE_STATUS_LABELS = {
+  minhash: "labels.similar_doc_result_status",
+  host: "labels.same_host_result_status",
+  site: "labels.same_site_result_status"
 };
 
 // XSS-safety: this module builds every result-card DOM node with
@@ -270,20 +278,21 @@ function renderSimilarDocBanner() {
   if (!banner) return;
   // Clear previous content
   while (banner.firstChild) banner.removeChild(banner.firstChild);
-  if (!state.sdh) {
+  if (!state.collapseGroup) {
     banner.classList.add("d-none");
     banner.classList.remove("d-flex");
     return;
   }
   banner.classList.remove("d-none");
   banner.classList.add("d-flex");
-  banner.appendChild(el("span", { text: t("labels.similar_doc_result_status") }));
+  const statusKey = COLLAPSE_STATUS_LABELS[((api.getConfig() || {}).features || {}).collapse_type] || COLLAPSE_STATUS_LABELS.minhash;
+  banner.appendChild(el("span", { text: t(statusKey) }));
   const closeBtn = el("button", {
     className: "btn-close ms-2",
-    attrs: { type: "button", "aria-label": t("labels.similar_doc_result_status") }
+    attrs: { type: "button", "aria-label": t(statusKey) }
   });
   closeBtn.addEventListener("click", () => {
-    state.sdh = "";
+    state.collapseGroup = "";
     state.start = 0;
     state.offset = 0;
     runSearch();
@@ -300,7 +309,7 @@ function renderResults(env) {
   const empty = document.getElementById("empty-state");
   const data = env.data || [];
   ui.queryId = env.query_id || "";
-  // C.2: always refresh similar-doc banner (hides when state.sdh is cleared)
+  // C.2: always refresh similar-doc banner (hides when state.collapseGroup is cleared)
   renderSimilarDocBanner();
   if (data.length === 0) {
     if (ui.list) ui.list.render([], rowContext(env.query_id));
@@ -547,7 +556,7 @@ async function runSearch(opts = {}) {
     // Relevance for a keyword, name order when browsing; an explicit choice always wins.
     const sort = effectiveSort(state.sort, hasKeyword());
     if (sort) params.sort = sort;
-    if (state.sdh) params.sdh = state.sdh;
+    if (state.collapseGroup) params.collapse_group = state.collapseGroup;
     // The file-type facet, and a count for every modified-date and size preset.
     params["facet.field"] = ["filetype", "label"];
     params["facet.query"] = facetQueryClauses();
@@ -1472,10 +1481,10 @@ export function runFromUrl() {
   state.facets = {};
   state.facetQueries = [];
   state.scope = null;
-  // The similar-docs hash (sdh) is merged into the request. The SPA keeps it in memory,
+  // The collapse group (collapse_group) is merged into the request. The SPA keeps it in memory,
   // but JSP result and paging links carry it in the URL, so take it from there and clear
   // it when the URL has none.
-  state.sdh = params.get("sdh") || "";
+  state.collapseGroup = params.get("collapse_group") || "";
   state.fields = {};
   // Advanced-search conditions (as.q, as.epq, ...) arrive in URLs made by the JSP pages;
   // pass them to the API unchanged.
@@ -1563,7 +1572,7 @@ export function resetSearchState() {
   state.num = initialNum();
   state.sort = (cfg && cfg.default_sort) || "";
   state.lang = [];
-  state.sdh = "";
+  state.collapseGroup = "";
   state.as = {};
   state.facets = {};
   state.fields = defaultLabels.length > 0 ? { label: [...defaultLabels] } : {};
@@ -1687,9 +1696,9 @@ export function attach() {
       params.delete("start");
       params.delete("offset");
       for (const key of [...params.keys()]) {
-        // JSP parity (header.jsp): the header form holds neither the similar-docs hash nor
+        // JSP parity (header.jsp): the header form holds neither the collapse group nor
         // advanced-search conditions, so a new query drops them.
-        if (key.startsWith("fields.") || key.startsWith("as.") || key === "ex_q" || key === "sdh") params.delete(key);
+        if (key.startsWith("fields.") || key.startsWith("as.") || key === "ex_q" || key === "collapse_group") params.delete(key);
       }
       // JSP parity: apply the current sort / num / lang drawer selections rather
       // than only carrying over the previous URL values, so a manual change to these

@@ -34,7 +34,7 @@ vanilla JS and CSS (no Bootstrap, no CDN).
 1. Package the theme:
    ```bash
    ./scripts/package.sh codesearch
-   # → dist/codesearch-15.11.0.zip
+   # → dist/codesearch-15.11.1.zip
    ```
 2. Open **Admin → Theme** (`/admin/theme/`) and upload the ZIP.
 3. Choose it under **Default Theme** on the same screen and click **Set**.
