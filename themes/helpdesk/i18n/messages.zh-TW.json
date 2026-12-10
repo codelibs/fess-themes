@@ -381,8 +381,6 @@
   "summary.subtitle": "根據排名靠前的搜尋結果產生",
   "summary.generating": "產生中… 搜尋結果已顯示在下方",
   "summary.notice": "由 AI 產生，可能包含錯誤。請核對來源。",
-  "summary.helpful": "有幫助",
-  "summary.not_helpful": "沒有幫助",
   "summary.copy": "複製摘要",
   "summary.copied": "已複製",
   "summary.continue_chat": "在 AI 聊天中繼續提問",

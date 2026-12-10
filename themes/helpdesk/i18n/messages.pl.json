@@ -381,8 +381,6 @@
   "summary.subtitle": "Utworzone na podstawie najwyższych wyników wyszukiwania",
   "summary.generating": "Trwa generowanie… wyniki wyszukiwania są już widoczne poniżej",
   "summary.notice": "Wygenerowane przez AI, może zawierać błędy. Sprawdź źródła.",
-  "summary.helpful": "Pomocne",
-  "summary.not_helpful": "Niepomocne",
   "summary.copy": "Kopiuj podsumowanie",
   "summary.copied": "Skopiowano",
   "summary.continue_chat": "Kontynuuj to pytanie w czacie AI",

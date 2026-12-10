@@ -259,8 +259,8 @@ describe("helpdesk summary: the card in the page", () => {
 
     expect(card.querySelector(".hd-ai-notice").textContent).toBe(ENGLISH["summary.notice"]);
     const labels = [...card.querySelectorAll("button.hd-ai-iconbtn")].map((x) => x.getAttribute("aria-label"));
-    expect(labels).toContain("Helpful");
-    expect(labels).toContain("Not helpful");
+    expect(labels).not.toContain("Helpful");
+    expect(labels).not.toContain("Not helpful");
     const chat = card.querySelector("a.hd-ai-chatlink");
     expect(chat.getAttribute("href")).toBe("chat");
     expect(chat.hasAttribute("data-spa")).toBe(true);
@@ -272,19 +272,6 @@ describe("helpdesk summary: the card in the page", () => {
     answer(b.streams[0]);
     expect(cardOf()).not.toBeNull();
     expect(cardOf().querySelector(".hd-ai-chatlink")).toBeNull();
-  });
-
-  it("thumbs buttons are exclusive aria-pressed toggles", async () => {
-    const b = await boot();
-    await search(b);
-    answer(b.streams[0]);
-    const [up, down] = cardOf().querySelectorAll("button.hd-ai-iconbtn");
-    up.click();
-    expect([up, down].map((x) => x.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
-    down.click();
-    expect([up, down].map((x) => x.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
-    down.click();
-    expect(down.getAttribute("aria-pressed")).toBe("false");
   });
 
   it("tags the result cards whose document is a source, with its rank", async () => {

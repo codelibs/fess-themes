@@ -381,8 +381,6 @@
   "summary.subtitle": "Dibuat dari hasil pencarian teratas",
   "summary.generating": "Sedang dibuat… hasil pencarian sudah tampil di bawah",
   "summary.notice": "Dibuat oleh AI dan mungkin mengandung kesalahan. Periksa sumbernya.",
-  "summary.helpful": "Membantu",
-  "summary.not_helpful": "Tidak membantu",
   "summary.copy": "Salin ringkasan",
   "summary.copied": "Disalin",
   "summary.continue_chat": "Lanjutkan pertanyaan ini di chat AI",

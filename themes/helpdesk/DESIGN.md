@@ -203,8 +203,8 @@ lines, and each `[n]` marker (also `[1, 2]`) whose rank is a known source become
 `<a class="hd-ai-cite" href="#ai-summary-src-n">` built with `createElement`; any other
 bracket text stays literal. Source cards link to `go_url` (the click-logging redirect), else
 `url_link`, each only if `format.js isSafeHref()` accepts it; otherwise the card is not a link.
-Source titles are raw strings, shown as text. The helpful / not-helpful buttons are `aria-pressed` toggles only:
-no feedback endpoint exists, nothing is sent. "Continue in AI chat" is shown only when
+Source titles are raw strings, shown as text. The card has no feedback buttons: no endpoint accepts
+one, and a button that sends nothing would only look like it did. "Continue in AI chat" is shown only when
 `features.rag_chat_enabled` is on and links to `chat` **without** the query: the standalone chat
 has no way to take a first message.
 

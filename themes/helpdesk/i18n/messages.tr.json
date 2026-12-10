@@ -381,8 +381,6 @@
   "summary.subtitle": "İlk arama sonuçlarından oluşturuldu",
   "summary.generating": "Oluşturuluyor… arama sonuçları aşağıda zaten görünüyor",
   "summary.notice": "Yapay zekâ tarafından oluşturuldu ve hata içerebilir. Lütfen kaynakları kontrol edin.",
-  "summary.helpful": "Yararlı",
-  "summary.not_helpful": "Yararlı değil",
   "summary.copy": "Özeti kopyala",
   "summary.copied": "Kopyalandı",
   "summary.continue_chat": "Bu soruyu yapay zekâ sohbetinde sürdür",

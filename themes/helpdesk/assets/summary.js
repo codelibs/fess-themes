@@ -276,27 +276,6 @@ function buildFooter(run) {
   const status = h("span", "visually-hidden");
   status.setAttribute("role", "status");
 
-  const toggle = (up, label) => {
-    const b = h("button", "hd-ai-iconbtn");
-    b.type = "button";
-    b.setAttribute("aria-label", label);
-    b.setAttribute("aria-pressed", "false");
-    b.appendChild(icon(up ? "thumbs-up" : "thumbs-down"));
-    return b;
-  };
-  const up = toggle(true, t("summary.helpful"));
-  const down = toggle(false, t("summary.not_helpful"));
-  // There is no feedback endpoint: the choice only marks the button, nothing is sent.
-  const press = (on, off) => {
-    const next = on.getAttribute("aria-pressed") !== "true";
-    on.setAttribute("aria-pressed", String(next));
-    off.setAttribute("aria-pressed", "false");
-  };
-  up.addEventListener("click", () => press(up, down));
-  down.addEventListener("click", () => press(down, up));
-  actions.appendChild(up);
-  actions.appendChild(down);
-
   if (navigator.clipboard && navigator.clipboard.writeText) {
     const copy = h("button", "hd-ai-iconbtn");
     copy.type = "button";

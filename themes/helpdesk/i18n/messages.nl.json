@@ -381,8 +381,6 @@
   "summary.subtitle": "Gemaakt op basis van de bovenste zoekresultaten",
   "summary.generating": "Bezig met genereren… de zoekresultaten staan al hieronder",
   "summary.notice": "Door AI gegenereerd en kan fouten bevatten. Controleer de bronnen.",
-  "summary.helpful": "Nuttig",
-  "summary.not_helpful": "Niet nuttig",
   "summary.copy": "Samenvatting kopiëren",
   "summary.copied": "Gekopieerd",
   "summary.continue_chat": "Deze vraag voortzetten in de AI-chat",

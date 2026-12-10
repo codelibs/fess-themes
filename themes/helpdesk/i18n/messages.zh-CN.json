@@ -381,8 +381,6 @@
   "summary.subtitle": "根据排名靠前的搜索结果生成",
   "summary.generating": "正在生成… 搜索结果已显示在下方",
   "summary.notice": "由 AI 生成，可能包含错误。请核对来源。",
-  "summary.helpful": "有帮助",
-  "summary.not_helpful": "没有帮助",
   "summary.copy": "复制摘要",
   "summary.copied": "已复制",
   "summary.continue_chat": "在 AI 聊天中继续提问",

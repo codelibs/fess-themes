@@ -381,8 +381,6 @@
   "summary.subtitle": "상위 검색 결과를 바탕으로 작성",
   "summary.generating": "생성 중… 검색 결과는 아래에 이미 표시되어 있습니다",
   "summary.notice": "AI가 생성한 요약으로 오류가 있을 수 있습니다. 출처를 확인해 주세요.",
-  "summary.helpful": "도움이 됨",
-  "summary.not_helpful": "도움이 되지 않음",
   "summary.copy": "요약 복사",
   "summary.copied": "복사했습니다",
   "summary.continue_chat": "AI 채팅에서 이 질문 이어가기",

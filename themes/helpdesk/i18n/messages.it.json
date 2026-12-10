@@ -381,8 +381,6 @@
   "summary.subtitle": "Creato dai primi risultati di ricerca",
   "summary.generating": "Generazione in corso… i risultati di ricerca sono già visibili qui sotto",
   "summary.notice": "Generato da un'IA, può contenere errori. Controlla le fonti.",
-  "summary.helpful": "Utile",
-  "summary.not_helpful": "Non utile",
   "summary.copy": "Copia il riepilogo",
   "summary.copied": "Copiato",
   "summary.continue_chat": "Continua questa domanda nella chat IA",
