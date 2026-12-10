@@ -12,6 +12,7 @@ import * as profile from "./profile.js";
 import * as help from "./help.js";
 import * as advance from "./advance.js";
 import * as cache from "./cache.js";
+import * as textSize from "./textsize.js";
 
 /** True when el is rendered, and can therefore take focus. Views hide content
  *  several ways — .d-none, the hidden attribute, .collapse, the responsive
@@ -70,16 +71,14 @@ function showView(id) {
       if (vid === "profile-view") el.replaceChildren();
     }
   }
-  // One h1 per view: the home view's logo is its h1 (JSP parity: index.jsp h1.mainLogo);
-  // every other view uses the visually-hidden page heading.
+  // One h1 per view: the home and results views carry a visible h1 of their own; every other
+  // view uses the visually-hidden page heading.
   const pageHeading = document.getElementById("page-heading");
-  if (pageHeading) pageHeading.hidden = id === "home-view";
-  // JSP parity: home (index.jsp) shows an empty navbar-brand; other views show the logo.
-  setBrandVisible(id !== "home-view");
-  // JSP parity (REFERENCE §HEADER): the shared header (header.jsp) is identical on
-  // every view including home — brand logo + search box are always shown. The only
-  // exception is the chat page, where setSearchFormVisible(false) hides the search
-  // box. So no per-view brand/advanced toggling is done here.
+  if (pageHeading) pageHeading.hidden = id === "home-view" || id === "results-view";
+  // The view in force, for the stylesheet (the filters beside <main> belong to the results only).
+  document.body.dataset.view = id;
+  const aside = document.getElementById("facet-aside");
+  if (aside && id !== "results-view") aside.hidden = true;
 }
 
 /**
@@ -100,8 +99,11 @@ function attachErrorView() {
   setPageTitle(heading ? heading.textContent : "");
 }
 
-/** Toggle the header search form visibility (hides the whole input-group wrapper). */
+/** Toggle the search band under the header (the form and the band around it). */
 function setSearchFormVisible(visible) {
+  // The band around the form goes with it, or an empty gray bar would stay under the header.
+  const band = document.getElementById("search-band");
+  if (band) band.hidden = !visible;
   const wrap = document.getElementById("search-form-wrap") || document.getElementById("search-form");
   if (!wrap) return;
   if (visible) {
@@ -112,21 +114,6 @@ function setSearchFormVisible(visible) {
     wrap.setAttribute("hidden", "");
     wrap.classList.remove("d-flex");
     wrap.classList.add("d-none");
-  }
-}
-
-/** Toggle the header brand logo. JSP parity: home (index.jsp) has an empty
- *  navbar-brand; all other views show the logo. d-inline-flex is !important so
- *  swap it with d-none rather than relying on the hidden attribute. */
-function setBrandVisible(visible) {
-  const brand = document.getElementById("brand-link");
-  if (!brand) return;
-  if (visible) {
-    brand.classList.remove("d-none");
-    brand.classList.add("d-inline-flex");
-  } else {
-    brand.classList.remove("d-inline-flex");
-    brand.classList.add("d-none");
   }
 }
 
@@ -249,7 +236,7 @@ async function renderHomePopularWords() {
 }
 
 /**
- * Fetch labels from /api/v2/labels and render them as category tiles.
+ * Fetch labels from /api/v2/labels and render them as category tiles (a label name each; labels have no description).
  *
  * /labels rather than ui/config.label_options: the latter is built with a
  * hardcoded Locale.ROOT (UiConfigHandler.java:210) so its names never localize.
@@ -272,12 +259,14 @@ async function renderHomeCategories() {
       // data-spa: the router intercepts and runFromUrl() turns it into a real
       // search. No inline handler — that would double-fire alongside the router
       // (see the note on renderPopularWords).
+      const li = document.createElement("li");
       const a = document.createElement("a");
       a.className = "hd-category-tile";
       a.textContent = l.label || value;
       a.setAttribute("href", "search?q=&fields.label=" + encodeURIComponent(value));
       a.setAttribute("data-spa", "");
-      list.appendChild(a);
+      li.appendChild(a);
+      list.appendChild(li);
     }
     host.classList.toggle("d-none", list.childNodes.length === 0);
   } catch { /* categories are optional — fail silently */ }
@@ -365,6 +354,18 @@ function attachHomeView() {
 }
 
 /**
+ * The site name of the header: /api/v2/ui/config site_name (the administrator's own wording),
+ * else the bundle's brand name. The logo next to it is the replaceable assets/logo-head.png.
+ */
+function renderBrand() {
+  const name = document.getElementById("brand-name");
+  const siteName = api.getConfig()?.site_name;
+  if (!name || typeof siteName !== "string" || siteName.trim() === "") return;
+  name.removeAttribute("data-i18n");
+  name.textContent = siteName.trim();
+}
+
+/**
  * D.8: Render footer copyright via safe DOM construction (no innerHTML / no sanitizer needed
  * because every node is constructed directly — no user-supplied strings are rendered as HTML).
  * The release year and org name come from i18n keys so they can be updated without code changes.
@@ -383,6 +384,13 @@ function renderFooterCopyright() {
   const parts = rendered.split(SENTINEL);
 
   el.appendChild(document.createTextNode(parts[0] || ""));
+
+  // A site that names itself (site_name) is the holder of the page: plain text, no link out.
+  const siteName = api.getConfig()?.site_name;
+  if (typeof siteName === "string" && siteName.trim() !== "") {
+    el.appendChild(document.createTextNode(siteName.trim() + (parts[1] || "")));
+    return;
+  }
 
   const a = document.createElement("a");
   a.href = "https://github.com/codelibs";
@@ -438,17 +446,6 @@ function setChatNavSearchMode(onChat) {
   link.appendChild(icon);
   link.appendChild(document.createTextNode(" "));
   link.appendChild(span);
-}
-
-// GAP A: keep body top-padding equal to the fixed-top header height so content is never hidden beneath it.
-function syncHeaderOffset() {
-  const header = document.querySelector(".navbar.fixed-top");
-  if (!header) return;
-  // JSP parity (css/style.css: body { padding: 1em 0; margin: 56px 0 4em }): content
-  // clears the fixed-top navbar plus a 1em gap, so add that gap on top of the live
-  // navbar height instead of butting content right against the bar.
-  const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  document.body.style.paddingTop = (header.offsetHeight + gap) + "px";
 }
 
 /**
@@ -781,6 +778,8 @@ function registerRoutes() {
 }
 
 async function main() {
+  // The text-size buttons work from the first paint, before the config and the bundle arrive.
+  textSize.init();
   try {
     await api.init();
   } catch (e) {
@@ -788,6 +787,8 @@ async function main() {
   }
   // ui_locale honours ?browser_lang= and the session, as the JSP pages did.
   await i18n.init(api.getConfig()?.ui_locale);
+  // Render the site name next to the logo.
+  renderBrand();
   // Render warning indicators after config is loaded.
   renderWarnings();
   // Render notification banners from config.notifications.
@@ -839,14 +840,6 @@ async function main() {
 
   // Wire back-to-top button.
   attachBackToTop();
-
-  // GAP A: sync body offset to live header height; keep in sync on resize.
-  syncHeaderOffset();
-  window.addEventListener("resize", syncHeaderOffset);
-  if (window.ResizeObserver) {
-    const header = document.querySelector(".navbar.fixed-top");
-    if (header) new ResizeObserver(syncHeaderOffset).observe(header);
-  }
 
   // Keep the "Advanced" links carrying the current query (JSP parity).
   attachAdvanceLinkSync();
