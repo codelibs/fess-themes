@@ -23,6 +23,7 @@ Activate it by setting `theme.default=helpdesk` in the admin UI
 | **"View original page"** | Always shown when a cache exists, independent of whether there is an inline excerpt to expand — the only path back to the source for image-only or near-empty pages. |
 | **Featured answer** | An admin-authored "best bet" card (`/admin/relatedcontent/`) sourced from `related_contents` and sanitized before render. |
 | **Category tiles** | The home view renders one tile per label that `/api/v2/labels` returns, linking straight into `?q=&fields.label=<value>` category browsing. That endpoint filters by role, by virtual host, **and by the request's `Accept-Language`** — see "Known limitations". |
+| **AI summary card** | With `features.ai_summary_enabled` on, a card above the results summarizes the top hits with `[n]` citations that link to the cited pages, shows an "AI-generated, check the sources" notice, and tags each cited result with a "Summary source" badge. Results render first and never wait for it; on "no answer", an error, a timeout or a stream that ends early the card is removed and the badges with it. See `DESIGN.md` ("The AI summary card") for the contract. |
 | **Optional AI escalation** | The existing RAG chat view (gated by the `rag_chat_enabled` feature flag) is reused unmodified as an escalation path for questions the FAQ excerpts don't answer. |
 
 ⚠️ **This theme does not work correctly on stock Fess defaults.** See
@@ -43,6 +44,7 @@ helpdesk/
 │   ├── auth.js         # login, logout, /auth/me probe
 │   ├── search.js       # search, facets, pagination, sort, favorite, and the FAQ accordion
 │   ├── helpdesk.js     # FAQ-specific pure helpers (answer/title HTML, cache href, best bets) — DOM-free, unit tested
+│   ├── summary.js      # AI summary card (features.ai_summary_enabled): POST /api/v2/search/summary over SSE, citation chips, source badges
 │   ├── advance.js      # advanced-search form
 │   ├── chat.js         # optional RAG chat (rag_chat_enabled feature flag) — the AI-escalation path
 │   ├── cache.js        # document cache viewer (sandboxed iframe) — the "View original page" target
@@ -278,7 +280,8 @@ verbatim, why Google Fonts are not used, why the facet sidebar is kept).
 ## API endpoints consumed
 
 All under `/api/v2` — identical to the reference theme, plus `/labels` for
-the home-view category tiles. See `api.js` (the single source of truth) and
+the home-view category tiles and, when `features.ai_summary_enabled` is on,
+`POST /search/summary` (SSE; see `DESIGN.md`). See `api.js` (the single source of truth) and
 the Fess theme API reference doc.
 
 ## CSP

@@ -376,5 +376,13 @@
   "labels.facet_filetype_shell": "Script shell",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Reimposta",
-  "aria.close": "Chiudi"
+  "aria.close": "Chiudi",
+  "summary.title": "Riepilogo IA",
+  "summary.subtitle": "Creato dai primi risultati di ricerca",
+  "summary.generating": "Generazione in corso… i risultati di ricerca sono già visibili qui sotto",
+  "summary.notice": "Generato da un'IA, può contenere errori. Controlla le fonti.",
+  "summary.copy": "Copia il riepilogo",
+  "summary.copied": "Copiato",
+  "summary.continue_chat": "Continua questa domanda nella chat IA",
+  "summary.source_badge": "Fonte del riepilogo"
 }

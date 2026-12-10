@@ -376,5 +376,13 @@
   "labels.facet_filetype_shell": "Shell-Skript",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Zurücksetzen",
-  "aria.close": "Schließen"
+  "aria.close": "Schließen",
+  "summary.title": "KI-Zusammenfassung",
+  "summary.subtitle": "Aus den besten Suchergebnissen erstellt",
+  "summary.generating": "Wird erstellt … die Suchergebnisse sind unten bereits sichtbar",
+  "summary.notice": "Von einer KI erstellt und möglicherweise fehlerhaft. Bitte prüfen Sie die Quellen.",
+  "summary.copy": "Zusammenfassung kopieren",
+  "summary.copied": "Kopiert",
+  "summary.continue_chat": "Diese Frage im KI-Chat fortsetzen",
+  "summary.source_badge": "Quelle der Zusammenfassung"
 }

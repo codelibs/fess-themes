@@ -376,5 +376,13 @@
   "labels.facet_filetype_shell": "셸 스크립트",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "리셋",
-  "aria.close": "닫기"
+  "aria.close": "닫기",
+  "summary.title": "AI 요약",
+  "summary.subtitle": "상위 검색 결과를 바탕으로 작성",
+  "summary.generating": "생성 중… 검색 결과는 아래에 이미 표시되어 있습니다",
+  "summary.notice": "AI가 생성한 요약으로 오류가 있을 수 있습니다. 출처를 확인해 주세요.",
+  "summary.copy": "요약 복사",
+  "summary.copied": "복사했습니다",
+  "summary.continue_chat": "AI 채팅에서 이 질문 이어가기",
+  "summary.source_badge": "요약의 출처"
 }

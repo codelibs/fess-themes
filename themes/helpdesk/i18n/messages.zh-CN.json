@@ -376,5 +376,13 @@
   "labels.facet_filetype_shell": "Shell脚本",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "重置",
-  "aria.close": "关闭"
+  "aria.close": "关闭",
+  "summary.title": "AI 摘要",
+  "summary.subtitle": "根据排名靠前的搜索结果生成",
+  "summary.generating": "正在生成… 搜索结果已显示在下方",
+  "summary.notice": "由 AI 生成，可能包含错误。请核对来源。",
+  "summary.copy": "复制摘要",
+  "summary.copied": "已复制",
+  "summary.continue_chat": "在 AI 聊天中继续提问",
+  "summary.source_badge": "摘要来源"
 }

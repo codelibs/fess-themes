@@ -376,5 +376,13 @@
   "labels.facet_filetype_shell": "Skrypt shell",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Resetuj",
-  "aria.close": "Zamknij"
+  "aria.close": "Zamknij",
+  "summary.title": "Podsumowanie AI",
+  "summary.subtitle": "Utworzone na podstawie najwyższych wyników wyszukiwania",
+  "summary.generating": "Trwa generowanie… wyniki wyszukiwania są już widoczne poniżej",
+  "summary.notice": "Wygenerowane przez AI, może zawierać błędy. Sprawdź źródła.",
+  "summary.copy": "Kopiuj podsumowanie",
+  "summary.copied": "Skopiowano",
+  "summary.continue_chat": "Kontynuuj to pytanie w czacie AI",
+  "summary.source_badge": "Źródło podsumowania"
 }

@@ -376,5 +376,13 @@
   "labels.facet_filetype_shell": "Скрипт оболочки",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Сброс",
-  "aria.close": "Закрыть"
+  "aria.close": "Закрыть",
+  "summary.title": "Сводка от ИИ",
+  "summary.subtitle": "Составлена по первым результатам поиска",
+  "summary.generating": "Идёт генерация… результаты поиска уже показаны ниже",
+  "summary.notice": "Создано ИИ и может содержать ошибки. Проверьте источники.",
+  "summary.copy": "Копировать сводку",
+  "summary.copied": "Скопировано",
+  "summary.continue_chat": "Продолжить этот вопрос в чате с ИИ",
+  "summary.source_badge": "Источник сводки"
 }

@@ -376,5 +376,13 @@
   "labels.facet_filetype_shell": "Shell Script",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Atur Ulang",
-  "aria.close": "Tutup"
+  "aria.close": "Tutup",
+  "summary.title": "Ringkasan AI",
+  "summary.subtitle": "Dibuat dari hasil pencarian teratas",
+  "summary.generating": "Sedang dibuat… hasil pencarian sudah tampil di bawah",
+  "summary.notice": "Dibuat oleh AI dan mungkin mengandung kesalahan. Periksa sumbernya.",
+  "summary.copy": "Salin ringkasan",
+  "summary.copied": "Disalin",
+  "summary.continue_chat": "Lanjutkan pertanyaan ini di chat AI",
+  "summary.source_badge": "Sumber ringkasan"
 }
