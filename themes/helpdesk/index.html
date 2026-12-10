@@ -23,293 +23,232 @@
   <link rel="stylesheet" href="themes/helpdesk/assets/vendor/fontawesome/css/v4-shims.min.css">
   <link rel="stylesheet" href="themes/helpdesk/assets/styles.css">
   <link rel="icon" href="favicon.ico">
+  <!-- Applies the saved text size before the first paint (classic script: no inline script under the CSP). -->
+  <script src="themes/helpdesk/assets/textsize-init.js"></script>
 
 </head>
 <body>
-  <a href="#page-root" class="visually-hidden-focusable position-absolute top-0 start-0 m-2" data-i18n="aria.skip_to_main">Skip to main content</a>
-  <!-- Visually-hidden h1 for screen readers and SEO; text is updated by i18n.js. app.js hides
-       it on the home view, whose logo (h1.mainLogo) is the page's h1, as on index.jsp. -->
-  <h1 class="visually-hidden" id="page-heading" data-i18n="page.heading">Fess Search</h1>
+  <a href="#page-root" class="hd-skip" data-i18n="aria.skip_to_main">Skip to main content</a>
+  <!-- A visually-hidden h1 names every view that has no heading of its own (help, advanced
+       search, ...). app.js hides it on the home and results views, which carry a visible h1. -->
 
   <!-- ===================================================================
-       SHARED HEADER — tag-parity with WEB-INF/view/header.jsp.
-       header > nav.navbar… > div#content.container with the brand logo,
-       the search input-group (#query / #searchButton / #searchOptionsButton),
-       and the right-side ul.nav.navbar-nav.collapse.d-md-flex of li.nav-item
-       entries (warnings + auth + chat + help).  The search box is shown on
-       EVERY view (only hidden on /chat — toggled by app.js setSearchFormVisible).
-       HelpDesk restyles this as a slim, dark docs top-bar (.df-header).
+       HEADER (banner landmark): the brand, the text-size control and the site menu.
+       The brand is the emblem (assets/emblem.svg, replaceable) plus the site name, which app.js
+       takes from /api/v2/ui/config site_name (a generic label while it is still the theme's own
+       default name). The header is not fixed: a fixed bar would cover the
+       viewport at the large text size and at 200% zoom.
        =================================================================== -->
-  <header>
-    <nav class="navbar navbar-expand-md fixed-top df-header d-print-none">
-      <div id="content" class="container">
-        <a class="navbar-brand d-inline-flex" href="./" id="brand-link" data-spa><img src="themes/helpdesk/assets/logo-head.png" alt="" data-i18n-alt="labels.header_brand_name" class="align-items-center"></a>
-        <div class="d-flex col-md-6 col-sm-8 col-7 me-auto p-0" role="search" id="search-form-wrap">
-          <form class="input-group" id="search-form" role="search" aria-label="Site search">
-            <input
-                id="query"
-                class="form-control"
-                type="search"
-                name="q"
-                maxlength="1000"
-                autocomplete="off"
-                aria-label="Search query"
-                data-i18n-placeholder="search.placeholder"
-                role="combobox"
-                aria-expanded="false"
-                aria-controls="suggest-dropdown"
-                aria-autocomplete="list"
-                aria-haspopup="listbox">
-            <button type="submit" name="search" id="searchButton" class="btn btn-primary"><i class="fa fa-search" aria-hidden="true"></i> <span class="visually-hidden" data-i18n="search.button">Search</span></button>
-            <button type="button" class="btn btn-light" id="searchOptionsButton" data-bs-toggle="collapse" data-bs-target="#searchOptions" aria-expanded="false" aria-controls="searchOptions"><i class="fa fa-cog" aria-hidden="true"></i> <span class="visually-hidden" data-i18n="search.options">Options</span></button>
-            <ul class="list-group position-absolute top-100 start-0 end-0 mt-1 d-none shadow-sm" id="suggest-dropdown" role="listbox" aria-label="Search suggestions"></ul>
-          </form>
-        </div>
-        <!-- Below 768px the nav (sign-in, AI search, help) is a menu behind this button. -->
-        <button type="button" class="btn btn-light d-md-none ms-auto" id="headerNavToggle" data-bs-toggle="collapse" data-bs-target="#header-nav" aria-expanded="false" aria-controls="header-nav" aria-label="Menu" data-i18n-aria-label="nav.menu"><i class="fa fa-bars" aria-hidden="true"></i></button>
-        <ul class="nav navbar-nav collapse d-md-flex ms-auto" id="header-nav">
-          <!-- Warning indicators (EOL / dev-mode) rendered by app.js as li.nav-item -->
-          <!-- Auth entry (login nav-link OR user dropdown) rendered by auth.js -->
-          <li class="nav-item" id="auth-controls" data-i18n-aria-label="aria.auth_controls"></li>
-          <!-- Chat (AI mode) — shown by app.js when rag_chat_enabled -->
-          <li class="nav-item d-none" id="chat-nav-item"><a class="nav-link" href="chat" id="chat-nav-link" data-spa role="button"><i class="fa fa-fw fa-robot" aria-hidden="true"></i> <span data-i18n="nav.chat_ai_mode">AI Search</span></a></li>
-          <li class="nav-item"><a class="nav-link help-link" href="help" id="help-link" data-spa role="help"><i class="fa fa-fw fa-question-circle" aria-hidden="true"></i> <span data-i18n="nav.help">Help</span></a></li>
-        </ul>
+  <header class="hd-header d-print-none">
+    <div class="hd-wrap hd-header-row">
+      <a class="hd-brand" href="./" id="brand-link" data-spa>
+        <img class="hd-brand-logo" src="themes/helpdesk/assets/emblem.svg" alt="" width="36" height="36">
+        <span class="hd-brand-name" id="brand-name" data-i18n="brand.generic">Site search</span>
+      </a>
+      <div class="hd-header-tools">
+        <nav class="hd-nav" aria-label="Site menu" data-i18n-aria-label="aria.site_menu">
+          <!-- Below 768px the nav (sign-in, AI search, help) is a menu behind this button. -->
+          <button type="button" class="hd-menu-btn d-md-none" id="headerNavToggle" data-bs-toggle="collapse" data-bs-target="#header-nav" aria-expanded="false" aria-controls="header-nav" aria-label="Menu" data-i18n-aria-label="nav.menu"><i class="fa fa-bars" aria-hidden="true"></i> <span data-i18n="nav.menu">Menu</span></button>
+          <ul class="nav navbar-nav collapse d-md-flex" id="header-nav">
+            <li class="nav-item hd-textsize-item">
+              <div class="hd-textsize" id="textsize" role="group" aria-labelledby="textsize-label">
+                <span id="textsize-label" class="hd-textsize-label" data-i18n="textsize.label">Text size</span>
+                <button type="button" class="hd-textsize-btn" data-text-size="s" aria-pressed="false" data-i18n="textsize.small">Small</button>
+                <button type="button" class="hd-textsize-btn" data-text-size="m" aria-pressed="true" data-i18n="textsize.medium">Standard</button>
+                <button type="button" class="hd-textsize-btn" data-text-size="l" aria-pressed="false" data-i18n="textsize.large">Large</button>
+              </div>
+            </li>
+            <!-- Warning indicators (EOL / dev-mode) rendered by app.js as li.nav-item -->
+            <!-- Auth entry (login nav-link OR user dropdown) rendered by auth.js -->
+            <li class="nav-item" id="auth-controls" data-i18n-aria-label="aria.auth_controls"></li>
+            <!-- Chat (AI mode) - shown by app.js when rag_chat_enabled -->
+            <li class="nav-item d-none" id="chat-nav-item"><a class="nav-link" href="chat" id="chat-nav-link" data-spa><i class="fa fa-fw fa-robot" aria-hidden="true"></i> <span data-i18n="nav.chat_ai_mode">AI Search</span></a></li>
+            <li class="nav-item"><a class="nav-link help-link" href="help" id="help-link" data-spa><i class="fa fa-fw fa-question-circle" aria-hidden="true"></i> <span data-i18n="nav.help">Help</span></a></li>
+          </ul>
+        </nav>
       </div>
-    </nav>
+    </div>
   </header>
 
-  <!-- ===================================================================
-       SEARCH OPTIONS DRAWER — tag-parity with header.jsp #searchOptions +
-       searchOptions.jsp.  A fixed right-side slide-in panel toggled by the
-       header #searchOptionsButton (and the home #searchOptionsButton).
-       select#numSearchOption / #sortSearchOption / #langSearchOption are
-       populated by search.js renderSearchOptions().
-       =================================================================== -->
-  <div id="searchOptions" class="collapse">
-    <div class="container" tabindex="-1">
-      <h3 id="searchOptionsLabel" data-i18n="search.options_title">Search Options</h3>
-      <div>
-        <fieldset class="mb-3">
-          <legend data-i18n="search.num">Display Count</legend>
-          <label for="numSearchOption" data-i18n="search.num">Display Count</label>
-          <select name="num" id="numSearchOption" class="form-control" aria-label="Results per page"></select>
-        </fieldset>
-        <fieldset class="mb-3">
-          <legend data-i18n="search.sort">Sort</legend>
-          <label for="sortSearchOption" data-i18n="search.sort">Sort</label>
-          <select name="sort" id="sortSearchOption" class="form-control" aria-label="Sort order"></select>
-        </fieldset>
-        <fieldset class="mb-3">
-          <legend data-i18n="search.lang">Preferred Language</legend>
-          <label for="langSearchOption" data-i18n="search.lang">Preferred Language</label>
-          <select name="lang" multiple="multiple" id="langSearchOption" class="form-control" aria-label="Language filter"></select>
-        </fieldset>
-        <fieldset class="mb-3" id="labelSearchOptionFieldset">
-          <legend data-i18n="search.labels">Category</legend>
-          <label for="labelSearchOption" data-i18n="search.labels">Category</label>
-          <select name="fields.label" multiple="multiple" id="labelSearchOption" class="form-control" aria-label="Label filter"></select>
-        </fieldset>
-        <!-- Geo-location filter (theme extra, migrated from the former results-view
-             #search-options panel). Wired by search.js via #geo-lat / #geo-lon /
-             #geo-distance; applied/cleared by the drawer's main Search / Clear buttons. -->
-        <fieldset class="mb-3" id="geoSearchOptionFieldset">
-          <legend data-i18n="search.geo">Location</legend>
-          <label for="geo-lat" data-i18n="search.geo_lat">Latitude</label>
-          <input type="text" class="form-control mb-2" id="geo-lat" placeholder="e.g. 35.6895">
-          <label for="geo-lon" data-i18n="search.geo_lon">Longitude</label>
-          <input type="text" class="form-control mb-2" id="geo-lon" placeholder="e.g. 139.6917">
-          <label for="geo-distance" data-i18n="search.geo_distance">Distance (e.g. 1km)</label>
-          <input type="text" class="form-control mb-2" id="geo-distance" placeholder="e.g. 1km">
-        </fieldset>
-      </div>
-      <div>
-        <button type="button" class="btn btn-light" id="searchOptionsClearButton" data-i18n="facet.clear">Clear</button>
-        <button type="submit" class="btn btn-primary" form="search-form">
-          <i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="nav.search">Search</span>
-        </button>
-        <a href="search/advance" data-spa id="searchOptionsAdvanceLink" class="btn btn-secondary">
-          <i class="fa fa-cog" aria-hidden="true"></i> <span data-i18n="advance.link">Advanced Search</span>
-        </a>
+  <!-- Search band: the search form of every view but the home view (whose hero has its own)
+       and the chat page. app.js toggles #search-band through setSearchFormVisible(). -->
+  <div class="hd-band" id="search-band">
+    <div class="hd-wrap">
+      <div class="hd-searchwrap" id="search-form-wrap">
+        <form class="hd-searchform" id="search-form" role="search" aria-label="Site search" data-i18n-aria-label="aria.site_search">
+          <label for="query" class="visually-hidden" data-i18n="search.query_label">Search keywords</label>
+          <input
+              id="query"
+              class="form-control hd-searchinput"
+              type="search"
+              name="q"
+              maxlength="1000"
+              autocomplete="off"
+              data-i18n-placeholder="search.placeholder"
+              role="combobox"
+              aria-expanded="false"
+              aria-controls="suggest-dropdown"
+              aria-autocomplete="list"
+              aria-haspopup="listbox">
+          <button type="submit" name="search" id="searchButton" class="btn btn-primary hd-searchbtn"><i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="search.button">Search</span></button>
+          <ul class="list-group position-absolute top-100 start-0 end-0 mt-1 d-none shadow-sm" id="suggest-dropdown" role="listbox" aria-label="Search suggestions"></ul>
+          <p class="hd-advlink-row"><a class="hd-advlink" href="search/advance" id="advance-link" data-spa data-i18n="advance.title">Advanced Search</a></p>
+        </form>
       </div>
     </div>
   </div>
 
-  <!-- ===================================================================
-       HOME / TOP VIEW — tag-parity with WEB-INF/view/index.jsp <main>.
-       main.container > div.row > div.col.text-center.searchFormBox with the
-       big logo (h1.mainLogo), .notification, and a fieldset holding the
-       single-line query box (#contentQuery) + searchButtonBox button group.
-       =================================================================== -->
-  <main id="page-root" role="main">
+  <div class="hd-body">
+  <main id="page-root" tabindex="-1">
+    <h1 class="visually-hidden" id="page-heading" data-i18n="page.heading">Fess Search</h1>
+    <!-- ===================================================================
+         HOME / TOP VIEW: a hero with the search box, the popular words and the
+         category tiles. The h1 is the page's heading; #page-heading is hidden here.
+         =================================================================== -->
     <section id="home-view" hidden>
-      <form id="home-search-form" class="container" role="search" aria-label="Home search">
-        <div class="row">
-          <div class="col text-center searchFormBox">
-            <h1 class="mainLogo">
-              <img src="themes/helpdesk/assets/logo.png" alt="" data-i18n-alt="page.heading" class="home-logo">
-            </h1>
-            <!-- Notification banner (parity index.jsp .notification) — rendered by
-                 app.js renderNotifications() from config.notifications.search_top. -->
-            <div class="notification" id="home-notification" role="status" aria-live="polite"></div>
-            <!-- Flash / message region (parity index.jsp la:info / la:errors). -->
-            <div id="home-flash" class="d-none" role="alert" aria-live="assertive" aria-atomic="true"></div>
-            <fieldset>
-              <!-- Legend hidden via CSS (legend{display:none}); kept for semantics. -->
-              <legend data-i18n="nav.search">Search</legend>
-              <div class="clearfix">
-                <div class="mx-auto col-10 col-sm-8 col-md-8 col-lg-6 position-relative">
-                  <input id="contentQuery" type="search" class="query form-control"
-                         name="q" maxlength="1000" autocomplete="off"
-                         data-i18n-placeholder="search.placeholder"
-                         role="combobox" aria-expanded="false" aria-controls="home-suggest-dropdown"
-                         aria-autocomplete="list" aria-haspopup="listbox" aria-label="Search query">
-                  <ul class="list-group suggest-dropdown position-absolute top-100 start-0 end-0 mt-1 d-none shadow-sm"
-                      id="home-suggest-dropdown" role="listbox" aria-label="Search suggestions"></ul>
-                </div>
-              </div>
-              <!-- Popular words (parity index.jsp:140-156). -->
-              <div class="clearfix">
-                <p class="text-truncate" id="home-popular-words"></p>
-              </div>
-              <!-- Category tiles. Sourced from /api/v2/labels (which honours the request
-                   locale) rather than ui/config.label_options (built with a hardcoded
-                   Locale.ROOT at UiConfigHandler.java:210). Hidden when none exist. -->
-              <section id="home-categories" class="hd-categories d-none" aria-labelledby="home-categories-title">
-                <h2 id="home-categories-title" class="hd-categories-title" data-i18n="faq.browse_categories">Browse by category</h2>
-                <div id="home-categories-list" class="hd-categories-list"></div>
-              </section>
-              <div class="clearfix searchButtonBox btn-group">
-                <button type="submit" name="search" id="home-search-submit" class="btn btn-primary"><i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="search.button">Search</span></button>
-                <button type="button" class="btn btn-outline-secondary" id="home-options-toggle"
-                        data-bs-toggle="collapse" data-bs-target="#searchOptions"
-                        aria-expanded="false" aria-controls="searchOptions">
-                  <i class="fa fa-cog" aria-hidden="true"></i> <span data-i18n="search.options">Options</span>
-                </button>
-              </div>
-            </fieldset>
-          </div>
+      <div class="hd-hero">
+        <div class="hd-hero-inner">
+          <h1 class="hd-hero-title" data-i18n="home.heading">What would you like to know?</h1>
+          <p class="hd-hero-lead" data-i18n="home.lead">Search the site by keyword or by a whole sentence.</p>
+          <!-- Notification banner - rendered by app.js renderNotifications() from
+               config.notifications.search_top. -->
+          <div class="notification" id="home-notification" role="status"></div>
+          <!-- Flash / message region (parity index.jsp la:info / la:errors). -->
+          <div id="home-flash" class="d-none" role="alert" aria-atomic="true"></div>
+          <form id="home-search-form" class="hd-searchform hd-searchform--hero" role="search" aria-label="Site search" data-i18n-aria-label="aria.site_search">
+            <label for="contentQuery" class="visually-hidden" data-i18n="search.query_label">Search keywords</label>
+            <input id="contentQuery" type="search" class="query form-control hd-searchinput"
+                   name="q" maxlength="1000" autocomplete="off"
+                   data-i18n-placeholder="search.placeholder"
+                   role="combobox" aria-expanded="false" aria-controls="home-suggest-dropdown"
+                   aria-autocomplete="list" aria-haspopup="listbox">
+            <button type="submit" name="search" id="home-search-submit" class="btn btn-primary hd-searchbtn"><i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="search.button">Search</span></button>
+            <ul class="list-group suggest-dropdown position-absolute top-100 start-0 end-0 mt-1 d-none shadow-sm"
+                id="home-suggest-dropdown" role="listbox" aria-label="Search suggestions"></ul>
+          </form>
+          <p class="hd-advlink-row"><a class="hd-advlink" href="search/advance" id="home-advance-link" data-spa data-i18n="advance.title">Advanced Search</a></p>
+          <!-- Popular words (/api/v2/popular-words; hidden when the server has none). -->
+          <div id="home-popular-words" class="hd-popular d-none" role="group" aria-label="Popular searches" data-i18n-aria-label="labels.search_popular_word_word"></div>
         </div>
-      </form>
+      </div>
+      <!-- Category tiles: one per label of /api/v2/labels (honours the request locale), a label
+           name only. Hidden when none exist. -->
+      <section id="home-categories" class="hd-wrap hd-categories d-none" aria-labelledby="home-categories-title">
+        <h2 id="home-categories-title" class="hd-categories-title" data-i18n="faq.browse_categories">Browse by category</h2>
+        <ul id="home-categories-list" class="hd-categories-list"></ul>
+      </section>
     </section>
 
     <!-- ===================================================================
-         SEARCH RESULTS VIEW — tag-parity with searchResults.jsp.
-         main#content.container holds: ul.list-inline (options bar),
-         div#subheader.row (status), the mobile facet button + offcanvas,
-         div#result.row (aside.facet sidebar + ol.list-unstyled results), and
-         div.row > nav#subfooter (pagination).
-         HelpDesk places the facet aside as a persistent LEFT sidebar
-         (docs-style) ahead of the results column.
+         SEARCH RESULTS VIEW: the h1 (the query), the count in a status region, the
+         AI summary card and the plain list of results. The filters are the <aside>
+         that follows <main> (outside it, so it is a top-level landmark).
          =================================================================== -->
     <section id="results-view">
-      <div id="content-results" class="container">
-        <!-- Notification + error banners (theme runtime extras). -->
-        <div id="results-notification" class="d-none mb-2" role="status" aria-live="polite"></div>
-        <div id="search-error" class="alert alert-danger d-none mb-2" role="alert" aria-live="assertive"></div>
-
-        <!-- Loading indicator shown while a /search request is in flight, so sighted
-             users get visible feedback on slow queries (parity with cache/chat loading). -->
-        <div id="search-loading" class="d-none text-center text-muted my-4" role="status" aria-live="polite">
-          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-          <span data-i18n="labels.search_loading">Searching…</span>
-        </div>
-
-        <!-- Options bar (parity searchResults.jsp ul.list-inline). -->
-        <ul class="list-inline" id="options-bar"></ul>
-
-        <!-- Status line (parity searchResults.jsp div#subheader.row). -->
-        <div id="subheader" class="row">
-          <div class="col">
-            <p id="results-status" aria-live="polite" aria-atomic="true"></p>
-            <div id="results-popular-words" class="d-none text-muted small" aria-live="polite"></div>
+      <div id="content-results">
+        <h1 id="results-heading" class="hd-results-heading"></h1>
+        <!-- Count of results, announced when a search finishes. -->
+        <div id="subheader" class="hd-toolbar">
+          <p id="results-status" class="hd-results-status" role="status" aria-atomic="true"></p>
+          <div class="hd-sort">
+            <label for="sortSearchOption" class="hd-sort-label" data-i18n="search.sort_label">Sort by</label>
+            <select name="sort" id="sortSearchOption" class="form-control hd-sort-select"></select>
           </div>
         </div>
 
-        <!-- Mobile facet toggle (parity searchResults.jsp div.d-md-none.mb-2). -->
-        <div class="d-md-none mb-2" id="facet-toggle-wrap">
-          <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#facetOffcanvas" aria-controls="facetOffcanvas" data-i18n-aria-label="facet.filter_button">
+        <!-- Notification + error banners. -->
+        <div id="results-notification" class="d-none" role="status"></div>
+        <div id="search-error" class="alert alert-danger d-none" role="alert"></div>
+        <div id="results-warning" class="alert alert-warning d-none" role="status"></div>
+
+        <!-- Loading indicator shown while a /search request is in flight. -->
+        <div id="search-loading" class="d-none hd-loading" role="status">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          <span data-i18n="labels.search_loading">Searching...</span>
+        </div>
+
+        <!-- Mobile filter toggle: the filters are in an offcanvas panel below 768px. -->
+        <div class="d-md-none" id="facet-toggle-wrap">
+          <button class="btn btn-light hd-filterbtn" type="button" data-bs-toggle="offcanvas" data-bs-target="#facetOffcanvas" aria-controls="facetOffcanvas">
             <i class="fa fa-filter" aria-hidden="true"></i> <span data-i18n="facet.filter_button">Filter</span>
           </button>
         </div>
-        <!-- Mobile facet offcanvas (parity searchResults.jsp #facetOffcanvas).
-             facet-body-mobile is a mirror of the desktop facet body. -->
         <div class="offcanvas offcanvas-end d-md-none" tabindex="-1" id="facetOffcanvas" aria-labelledby="facetOffcanvasLabel" aria-hidden="true">
           <div class="offcanvas-header">
-            <h5 class="offcanvas-title" id="facetOffcanvasLabel" data-i18n="facet.title">Categories</h5>
+            <h2 class="offcanvas-title" id="facetOffcanvasLabel" data-i18n="facet.heading">Narrow down</h2>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close" data-i18n-aria-label="aria.close"></button>
           </div>
           <div class="offcanvas-body" id="facet-body-mobile"></div>
         </div>
 
-        <!-- Optional results-view widgets (theme extras; kept hidden unless used). -->
-        <div id="similar-doc-banner" class="alert alert-info d-none align-items-center mb-2" role="status" aria-live="polite"></div>
-        <ul id="current-filters" class="list-inline mb-2 d-none"></ul>
-        <div class="d-none mb-2" id="related-queries" aria-live="polite" aria-label="Related searches"></div>
-        <!-- Featured answer ("best bet"). Sourced from related_contents, which
-             ships with every search response. It is admin-authored RAW HTML from
-             /admin/relatedcontent/ and is NOT escaped by core — it MUST go
-             through sanitizeAdminHtml(). Hidden entirely when nothing survives. -->
-        <section id="related-content" class="hd-best-bet d-none" aria-live="polite" aria-labelledby="best-bet-title">
-          <h2 id="best-bet-title" class="hd-best-bet-title" data-i18n="faq.featured_answer">Featured answer</h2>
+        <!-- Optional widgets, hidden unless used. -->
+        <div id="similar-doc-banner" class="alert alert-info d-none align-items-center" role="status"></div>
+        <ul id="current-filters" class="list-inline d-none"></ul>
+        <div class="d-none hd-related" id="related-queries" aria-label="Related searches" data-i18n-aria-label="search.related_queries"></div>
+        <!-- Featured answer ("best bet"): related_contents is admin-authored RAW HTML from
+             /admin/relatedcontent/ and is NOT escaped by core - it MUST go through
+             sanitizeAdminHtml(). Hidden entirely when nothing survives. -->
+        <section id="related-content" class="hd-best-bet d-none" aria-labelledby="best-bet-title">
+          <h2 id="best-bet-title" class="hd-best-bet-title" data-i18n="faq.featured_answer">Featured</h2>
           <div id="best-bet-body" class="hd-best-bet-body"></div>
         </section>
-        <div class="d-none mb-2" id="active-chips" aria-live="polite" aria-atomic="true" aria-label="Active filters"></div>
-        <div id="results-warning" class="alert alert-warning d-none mb-2" role="status" aria-live="polite"></div>
+        <div class="d-none" id="active-chips" role="group" aria-label="Active filters" data-i18n-aria-label="facet.active_filters"></div>
 
         <!-- AI summary slot. assets/summary.js fills it above the results when
-             features.ai_summary_enabled is on, and empties it again when the summary fails
-             or has no answer. The live region exists from the start so its updates are
-             announced; summary.js marks it aria-busy while the answer streams. -->
-        <div id="ai-summary" class="hd-ai-slot" aria-live="polite"></div>
+             features.ai_summary_enabled is on, and empties it again when the summary fails or
+             has no answer. It is NOT a live region: the answer streams in, and a live region
+             would read every chunk. #ai-summary-status announces only "writing" and "done". -->
+        <div id="ai-summary" class="hd-ai-slot"></div>
+        <div id="ai-summary-status" class="visually-hidden" role="status"></div>
 
-        <!-- Results grid (parity searchResults.jsp div#result.row).
-             HelpDesk: facet aside is the LEFT sidebar, results to its right. -->
-        <div id="result" class="row">
+        <div id="result">
           <input type="hidden" id="queryId" value="">
           <input type="hidden" id="rt" value="">
-          <aside class="col-md-4 d-none d-md-block" id="facet-body"></aside>
-          <ol class="list-unstyled col-md-8" id="results" role="list"></ol>
+          <h2 class="visually-hidden" id="results-list-heading" data-i18n="search.results_heading_noquery">Search results</h2>
+          <ol class="list-unstyled hd-results" id="results"></ol>
         </div>
 
-        <!-- Pagination (parity searchResults.jsp div.row > nav#subfooter). -->
-        <div class="row">
-          <nav id="subfooter" class="mx-auto d-none" aria-label="Pagination">
-            <ul class="pagination justify-content-center" id="pagination"></ul>
-          </nav>
-        </div>
-
-        <!-- The inline "back to top" text link was removed per request; the floating
-             #back-to-top button covers this. -->
+        <!-- Pagination. -->
+        <nav id="subfooter" class="d-none" aria-label="Pagination" data-i18n-aria-label="aria.pagination">
+          <ul class="pagination" id="pagination"></ul>
+        </nav>
 
         <!-- Empty / no-result state (parity searchNoResult.jsp). -->
-        <div class="text-center text-muted my-5 d-none" id="empty-state">
-          <p class="mb-3"><i class="fa fa-search fa-3x" aria-hidden="true"></i></p>
-          <p class="mb-2" id="empty-did-not-match"></p>
-          <p class="mb-3" data-i18n="search.did_not_match_suggestion">Try different keywords or fewer keywords.</p>
-          <div id="popular-words"></div>
+        <div class="hd-empty d-none" id="empty-state">
+          <p class="hd-empty-title" id="empty-did-not-match"></p>
+          <p data-i18n="search.did_not_match_suggestion">Try different keywords or fewer keywords.</p>
+          <div id="popular-words" class="hd-popular"></div>
         </div>
 
-        <aside class="col-lg-3 d-none" id="chat-column" role="complementary" aria-label="Chat"></aside>
+        <div class="d-none" id="chat-column" aria-label="Chat"></div>
         <!-- results-meta retained as a hidden status sink for error paths. -->
-        <div id="results-meta" class="visually-hidden" aria-live="polite"></div>
+        <div id="results-meta" class="visually-hidden" role="status"></div>
       </div>
     </section>
 
-    <section id="advance-view" hidden class="container my-4">
-      <div id="advance-notification" class="d-none" role="status" aria-live="polite"></div>
+    <section id="advance-view" hidden class="hd-wrap hd-page">
+      <div id="advance-notification" class="d-none" role="status"></div>
     </section>
-    <section id="error-view" hidden class="container my-4"></section>
-    <section id="profile-view" hidden class="container my-4"></section>
-    <section id="help-view" hidden class="container my-4"></section>
-    <section id="chat-view" hidden class="container-fluid my-3"></section>
-    <section id="cache-view" hidden class="container my-3"></section>
+    <section id="error-view" hidden class="hd-wrap hd-page"></section>
+    <section id="profile-view" hidden class="hd-wrap hd-page"></section>
+    <section id="help-view" hidden class="hd-wrap hd-page"></section>
+    <section id="chat-view" hidden class="hd-wrap hd-page hd-page--wide"></section>
+    <section id="cache-view" hidden class="hd-wrap hd-page"></section>
   </main>
 
-  <!-- JSP parity (footer.jsp): <footer><div class="container text-center"><p class="text-muted">…</p></div></footer>. -->
-  <footer class="d-print-none" role="contentinfo" data-i18n-aria-label="aria.footer">
-    <div class="container text-center">
-      <p class="text-muted mb-0" id="footer-copyright"></p>
+  <!-- Filters: a complementary landmark beside <main>, shown on the results view only. -->
+  <aside id="facet-aside" class="hd-aside" aria-labelledby="facet-heading" hidden>
+    <h2 id="facet-heading" class="hd-aside-title" data-i18n="facet.heading">Narrow down</h2>
+    <div id="facet-body" class="d-none"></div>
+  </aside>
+  </div>
+
+  <footer class="hd-footer d-print-none">
+    <div class="hd-wrap hd-footer-row">
+      <ul class="hd-footer-links">
+        <li><a href="help" data-spa data-i18n="nav.help">Help</a></li>
+      </ul>
+      <p class="hd-footer-copy" id="footer-copyright"></p>
     </div>
   </footer>
 

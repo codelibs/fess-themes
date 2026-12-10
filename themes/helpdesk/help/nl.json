@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Inline antwoorden",
-      "html": "<p>Klik op een zoekresultaat en het antwoord klapt direct uit in de resultatenlijst &mdash; er wordt niet naar een andere pagina genavigeerd.</p><p>Lange antwoorden worden visueel ingekort zodat de lijst overzichtelijk blijft; een knop om uit te klappen verschijnt alleen als de tekst niet past. Het volledige antwoord staat altijd in de pagina, zodat de zoekfunctie van de browser (Ctrl+F / Cmd+F) en schermlezers het ook in ingeklapte toestand kunnen bereiken.</p><p>Het inline fragment is afkomstig uit de geïndexeerde inhoud van de pagina. Klik voor de volledige, volledig opgemaakte originele pagina op <strong>Originele pagina bekijken</strong>.</p>"
+      "id": "results",
+      "title": "Zoekresultaten lezen",
+      "html": "<p>Elk resultaat is een link: de paginatitel, de plek van de pagina op de site, een fragment met gemarkeerde woorden en de datum en het bestandstype. Kies de titel om de pagina te openen.</p><p>Gebruik <strong>Verfijnen</strong> (op kleine schermen de filterknop) om de resultaten per categorie te beperken. De knoppen voor tekstgrootte in de koptekst (Klein / Standaard / Groot) schalen de hele pagina; uw keuze wordt op dit apparaat onthouden.</p><p>Gebruik <strong>Sorteren op</strong> boven de resultaten om de volgorde te wijzigen. Het aantal resultaten per pagina, de taal en de locatie staan onder <strong>Geavanceerd zoeken</strong>, onder het zoekvak.</p><p>Als de AI-samenvatting is ingeschakeld, kan boven de resultaten een korte samenvatting met het label <strong>Experimenteel</strong> verschijnen. Die kan fouten bevatten, controleer dus de bronnen eronder. De resultaten worden altijd getoond, ook als er geen samenvatting komt.</p>"
     },
     {
       "id": "basic",

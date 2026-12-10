@@ -59,10 +59,10 @@ describe("result card [mosaic, list view]", () => {
 });
 
 describe("result card [helpdesk]", () => {
-  it("puts dir=auto on the title block and on the answer snippet", async () => {
+  it("puts dir=auto on the title block and on the excerpt", async () => {
     const card = await renderHit("helpdesk");
     expect(card.querySelector("h3.title").getAttribute("dir")).toBe("auto");
-    expect(card.querySelector(".hd-answer").getAttribute("dir")).toBe("auto");
+    expect(card.querySelector(".hd-excerpt").getAttribute("dir")).toBe("auto");
   });
 });
 

@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Réponses en ligne",
-      "html": "<p>Cliquez sur un résultat de recherche : la réponse se déplie directement dans la liste des résultats &mdash; sans changement de page.</p><p>Les réponses longues sont tronquées visuellement pour garder la liste lisible ; un bouton d'expansion n'apparaît que si le texte dépasse. Le texte complet reste toujours présent dans la page, ce qui permet à la recherche du navigateur (Ctrl+F / Cmd+F) et aux lecteurs d'écran d'y accéder même à l'état replié.</p><p>L'extrait affiché en ligne provient du contenu indexé de la page. Pour consulter l'original complet et mis en forme, cliquez sur <strong>Afficher la page d'origine</strong>.</p>"
+      "id": "results",
+      "title": "Lire les résultats",
+      "html": "<p>Chaque résultat est un lien : titre de la page, emplacement de la page sur le site, extrait avec mots surlignés, date et type de fichier. Sélectionnez le titre pour ouvrir la page.</p><p>Utilisez <strong>Affiner</strong> (sur petit écran, le bouton de filtres) pour limiter les résultats par catégorie. Les boutons de taille du texte dans l’en-tête (Petit / Standard / Grand) agrandissent ou réduisent toute la page ; votre choix est mémorisé sur cet appareil.</p><p>Utilisez <strong>Trier par</strong>, au-dessus des résultats, pour en changer l'ordre. Le nombre de résultats par page, la langue et le lieu se règlent dans <strong>Recherche avancée</strong>, sous le champ de recherche.</p><p>Lorsque le résumé par IA est activé, un court résumé marqué <strong>Expérimental</strong> peut apparaître au-dessus des résultats. Il peut contenir des erreurs : vérifiez les sources indiquées dessous. Les résultats s’affichent toujours, même si aucun résumé n’est produit.</p>"
     },
     {
       "id": "basic",

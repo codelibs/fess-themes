@@ -23,12 +23,14 @@ import * as api from "./api.js";
 import { t } from "./i18n.js";
 import { isSafeHref } from "./format.js";
 
-/** How long to wait for the first chunk before giving up on the card. */
-export const FIRST_CHUNK_MS = 8000;
+/** How long to wait for the first chunk before giving up on the card. A local model on a busy
+ *  machine can take well over ten seconds to start; a card that vanishes mid-wait reads as a bug. */
+export const FIRST_CHUNK_MS = 30000;
 /** How long a started answer may stay silent before the card is given up. */
-export const STALL_MS = 20000;
+export const STALL_MS = 30000;
 
 const SLOT_ID = "ai-summary";
+const STATUS_ID = "ai-summary-status";
 const SOURCE_ID_PREFIX = "ai-summary-src-";
 const BADGE_CLASS = "hd-ai-badge";
 
@@ -203,6 +205,16 @@ function slotEl() {
   return document.getElementById(SLOT_ID);
 }
 
+/**
+ * The status line a screen reader hears ("writing", then "done"): a role=status element beside the
+ * slot, never inside it. The answer streams in, so the card itself is not a live region (it would
+ * be read chunk by chunk); only these two short messages are announced.
+ */
+function announce(text) {
+  const status = document.getElementById(STATUS_ID);
+  if (status) status.textContent = text;
+}
+
 /** The href of a source: the click-logging /go/ URL the server sent, else its plain URL, else none. */
 function sourceHref(s) {
   if (s.goUrl && isSafeHref(s.goUrl)) return s.goUrl;
@@ -243,8 +255,10 @@ function renderText(box, model, streaming) {
 }
 
 function buildSources(sources) {
+  const wrap = h("div", "hd-ai-sources-wrap");
+  wrap.appendChild(h("h3", "hd-ai-sources-title", t("summary.sources_heading")));
   const list = h("ul", "hd-ai-sources");
-  list.setAttribute("role", "list");
+  list.setAttribute("role", "list"); // Safari drops the list role of an unstyled list
   for (const s of sources) {
     const li = h("li", "hd-ai-sources-item");
     const href = sourceHref(s);
@@ -261,7 +275,8 @@ function buildSources(sources) {
     li.appendChild(card);
     list.appendChild(li);
   }
-  return list;
+  wrap.appendChild(list);
+  return wrap;
 }
 
 function copyText(text) {
@@ -304,12 +319,10 @@ function buildCard() {
   card.setAttribute("aria-labelledby", "ai-summary-title");
 
   const head = h("div", "hd-ai-head");
-  const title = h("h2", "hd-ai-title");
+  const title = h("h2", "hd-ai-title", t("summary.title"));
   title.id = "ai-summary-title";
-  title.appendChild(icon("wand-magic-sparkles"));
-  title.appendChild(document.createTextNode(t("summary.title")));
   head.appendChild(title);
-  head.appendChild(h("span", "hd-ai-subtitle", t("summary.subtitle")));
+  head.appendChild(h("span", "hd-ai-experimental", t("summary.experimental")));
   card.appendChild(head);
 
   card.appendChild(h("div", "hd-ai-text"));
@@ -332,8 +345,12 @@ function tagResults(sources) {
     const badge = h("span", BADGE_CLASS);
     badge.appendChild(citeChip(src.rank));
     badge.appendChild(h("span", "hd-ai-badge-text", t("summary.source_badge")));
-    const title = li.querySelector(".title") || li;
-    title.appendChild(badge);
+    const meta = li.querySelector(".info");
+    if (meta) { meta.appendChild(badge); return; }
+    // A hit with no meta row: below the excerpt, in the text column.
+    const row = h("div", "info");
+    row.appendChild(badge);
+    (li.querySelector(".hd-hit-main") || li).appendChild(row);
   });
 }
 
@@ -356,6 +373,7 @@ function teardown(run) {
     slot.removeAttribute("aria-busy");
   }
   untagResults();
+  announce("");
   if (current === run) current = null;
 }
 
@@ -368,6 +386,7 @@ function render(run, prev) {
       run.card = buildCard();
       slot.appendChild(run.card);
       slot.setAttribute("aria-busy", "true");
+      announce(t("summary.status_writing"));
     }
     if (prev.sources !== model.sources) tagResults(model.sources);
     const box = run.card.querySelector(".hd-ai-text");
@@ -395,6 +414,7 @@ function finish(run) {
     card.appendChild(link);
   }
   if (slot) slot.setAttribute("aria-busy", "false");
+  announce(t("summary.status_done"));
 }
 
 function armTimer(run, ms) {

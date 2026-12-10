@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-hidden="true" focusable="false">
+  <!-- A neutral, generic mark for the site header: hills under a sun inside a ring, on a solid
+       white plate (the plate keeps it visible when forced colors replace the navy header).
+       Replace this file with your own emblem; keep it square, 40x40 is the design size. -->
+  <circle cx="20" cy="20" r="19" fill="#ffffff"/>
+  <circle cx="20" cy="20" r="15.5" fill="none" stroke="#0b2e66" stroke-width="2.5"/>
+  <circle cx="20" cy="13" r="3" fill="#0b2e66"/>
+  <path d="M8.6 27 C12 20.5 15.5 19.5 19 24 C22 19 26 18.5 31.4 27 Z" fill="#0b2e66"/>
+</svg>

@@ -12,6 +12,8 @@ import * as profile from "./profile.js";
 import * as help from "./help.js";
 import * as advance from "./advance.js";
 import * as cache from "./cache.js";
+import * as textSize from "./textsize.js";
+import { siteName as siteNameOf, pageTitle } from "./helpdesk.js";
 
 /** True when el is rendered, and can therefore take focus. Views hide content
  *  several ways — .d-none, the hidden attribute, .collapse, the responsive
@@ -30,6 +32,14 @@ function isRendered(el) {
 
 /** Show one SPA view section and hide the rest. H.2: focus management on route change. */
 function showView(id) {
+  // The filter drawer belongs to the results view. Left open when the view goes away (the last filter
+  // reset from inside it opens the home page; Back), its backdrop would sit over the new view.
+  if (id !== "results-view") {
+    const drawer = document.getElementById("facetOffcanvas");
+    if (drawer && drawer.classList.contains("show") && window.bootstrap && window.bootstrap.Offcanvas) {
+      window.bootstrap.Offcanvas.getOrCreateInstance(drawer).hide();
+    }
+  }
   const viewIds = ["home-view", "results-view", "advance-view", "error-view", "profile-view", "help-view", "chat-view", "cache-view"];
   for (const vid of viewIds) {
     const el = document.getElementById(vid);
@@ -70,16 +80,14 @@ function showView(id) {
       if (vid === "profile-view") el.replaceChildren();
     }
   }
-  // One h1 per view: the home view's logo is its h1 (JSP parity: index.jsp h1.mainLogo);
-  // every other view uses the visually-hidden page heading.
+  // One h1 per view: the home and results views carry a visible h1 of their own; every other
+  // view uses the visually-hidden page heading.
   const pageHeading = document.getElementById("page-heading");
-  if (pageHeading) pageHeading.hidden = id === "home-view";
-  // JSP parity: home (index.jsp) shows an empty navbar-brand; other views show the logo.
-  setBrandVisible(id !== "home-view");
-  // JSP parity (REFERENCE §HEADER): the shared header (header.jsp) is identical on
-  // every view including home — brand logo + search box are always shown. The only
-  // exception is the chat page, where setSearchFormVisible(false) hides the search
-  // box. So no per-view brand/advanced toggling is done here.
+  if (pageHeading) pageHeading.hidden = id === "home-view" || id === "results-view";
+  // The view in force, for the stylesheet (the filters beside <main> belong to the results only).
+  document.body.dataset.view = id;
+  const aside = document.getElementById("facet-aside");
+  if (aside && id !== "results-view") aside.hidden = true;
 }
 
 /**
@@ -90,7 +98,10 @@ function showView(id) {
  * @param {string} [name]
  */
 function setPageTitle(name) {
-  document.title = name ? t("page.search_title", [name]) : t("page.title");
+  document.title = pageTitle(name || "", siteName(), t);
+  // The visually-hidden h1 of the views without a heading of their own names the view, as the tab does.
+  const heading = document.getElementById("page-heading");
+  if (heading) heading.textContent = name || t("page.heading");
 }
 
 /** Render the error view and title the page with the error it shows ("Page Not Found." ...). */
@@ -100,8 +111,11 @@ function attachErrorView() {
   setPageTitle(heading ? heading.textContent : "");
 }
 
-/** Toggle the header search form visibility (hides the whole input-group wrapper). */
+/** Toggle the search band under the header (the form and the band around it). */
 function setSearchFormVisible(visible) {
+  // The band around the form goes with it, or an empty gray bar would stay under the header.
+  const band = document.getElementById("search-band");
+  if (band) band.hidden = !visible;
   const wrap = document.getElementById("search-form-wrap") || document.getElementById("search-form");
   if (!wrap) return;
   if (visible) {
@@ -112,21 +126,6 @@ function setSearchFormVisible(visible) {
     wrap.setAttribute("hidden", "");
     wrap.classList.remove("d-flex");
     wrap.classList.add("d-none");
-  }
-}
-
-/** Toggle the header brand logo. JSP parity: home (index.jsp) has an empty
- *  navbar-brand; all other views show the logo. d-inline-flex is !important so
- *  swap it with d-none rather than relying on the hidden attribute. */
-function setBrandVisible(visible) {
-  const brand = document.getElementById("brand-link");
-  if (!brand) return;
-  if (visible) {
-    brand.classList.remove("d-none");
-    brand.classList.add("d-inline-flex");
-  } else {
-    brand.classList.remove("d-inline-flex");
-    brand.classList.add("d-none");
   }
 }
 
@@ -249,7 +248,7 @@ async function renderHomePopularWords() {
 }
 
 /**
- * Fetch labels from /api/v2/labels and render them as category tiles.
+ * Fetch labels from /api/v2/labels and render them as category tiles (a label name each; labels have no description).
  *
  * /labels rather than ui/config.label_options: the latter is built with a
  * hardcoded Locale.ROOT (UiConfigHandler.java:210) so its names never localize.
@@ -272,12 +271,14 @@ async function renderHomeCategories() {
       // data-spa: the router intercepts and runFromUrl() turns it into a real
       // search. No inline handler — that would double-fire alongside the router
       // (see the note on renderPopularWords).
+      const li = document.createElement("li");
       const a = document.createElement("a");
       a.className = "hd-category-tile";
       a.textContent = l.label || value;
       a.setAttribute("href", "search?q=&fields.label=" + encodeURIComponent(value));
       a.setAttribute("data-spa", "");
-      list.appendChild(a);
+      li.appendChild(a);
+      list.appendChild(li);
     }
     host.classList.toggle("d-none", list.childNodes.length === 0);
   } catch { /* categories are optional — fail silently */ }
@@ -364,6 +365,24 @@ function attachHomeView() {
   renderHomeCategories();
 }
 
+/** The site's own name, or "" while it is still the theme's default (see helpdesk.js siteName). */
+function siteName() {
+  return siteNameOf(api.getConfig());
+}
+
+/**
+ * The site name of the header, else a generic label ("Site search"). The emblem next to it is
+ * the replaceable assets/emblem.svg.
+ */
+function renderBrand() {
+  const name = document.getElementById("brand-name");
+  if (!name) return;
+  const own = siteName();
+  if (own === "") return;   // keeps the bundle's generic label (data-i18n="brand.generic")
+  name.removeAttribute("data-i18n");
+  name.textContent = own;
+}
+
 /**
  * D.8: Render footer copyright via safe DOM construction (no innerHTML / no sanitizer needed
  * because every node is constructed directly — no user-supplied strings are rendered as HTML).
@@ -373,25 +392,11 @@ function renderFooterCopyright() {
   const el = document.getElementById("footer-copyright");
   if (!el) return;
   while (el.firstChild) el.removeChild(el.firstChild);
-
-  // Use a NUL sentinel as a placeholder for the org name so we can split the
-  // translated template into text segments and insert the <a> link in the middle.
-  const year = t("footer.copyright_year");
-  const org = t("footer.copyright_org");
-  const SENTINEL = "\x00";
-  const rendered = t("footer.copyright", [year, SENTINEL]);
-  const parts = rendered.split(SENTINEL);
-
-  el.appendChild(document.createTextNode(parts[0] || ""));
-
-  const a = document.createElement("a");
-  a.href = "https://github.com/codelibs";
-  a.rel = "noopener noreferrer";
-  a.target = "_blank";
-  a.textContent = org;
-  el.appendChild(a);
-
-  el.appendChild(document.createTextNode(parts[1] || ""));
+  // The holder of the page is the site that names itself; a site that has not named itself
+  // has no copyright line to print.
+  const own = siteName();
+  if (own === "") return;
+  el.appendChild(document.createTextNode(t("footer.copyright", [t("footer.copyright_year"), own])));
 }
 
 /**
@@ -440,17 +445,6 @@ function setChatNavSearchMode(onChat) {
   link.appendChild(span);
 }
 
-// GAP A: keep body top-padding equal to the fixed-top header height so content is never hidden beneath it.
-function syncHeaderOffset() {
-  const header = document.querySelector(".navbar.fixed-top");
-  if (!header) return;
-  // JSP parity (css/style.css: body { padding: 1em 0; margin: 56px 0 4em }): content
-  // clears the fixed-top navbar plus a 1em gap, so add that gap on top of the live
-  // navbar height instead of butting content right against the bar.
-  const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  document.body.style.paddingTop = (header.offsetHeight + gap) + "px";
-}
-
 /**
  * Below 768px the header nav (sign-in, AI search, help) is a menu behind #headerNavToggle.
  * It closes when a choice is made, on a route change and on Escape (focus goes back to the button;
@@ -472,6 +466,22 @@ function attachHeaderMenu() {
   });
 }
 
+/**
+ * The filter drawer (below 768px) closes by its X, its backdrop, Escape or a route change. Whichever
+ * closes it, the focus it held would be left on <body>: it goes back to the button that opened it.
+ */
+function attachFilterDrawer() {
+  const drawer = document.getElementById("facetOffcanvas");
+  if (!drawer || typeof MutationObserver !== "function") return;
+  new MutationObserver(() => {
+    if (drawer.classList.contains("show")) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !drawer.contains(active)) return;
+    const toggle = document.querySelector('[data-bs-target="#facetOffcanvas"]');
+    if (toggle && isRendered(toggle)) toggle.focus({ preventScroll: true });
+  }).observe(drawer, { attributes: true, attributeFilter: ["class"] });
+}
+
 /** Attach back-to-top button behaviour. */
 function attachBackToTop() {
   const btn = document.getElementById("back-to-top");
@@ -481,30 +491,6 @@ function attachBackToTop() {
   });
   btn.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-}
-
-/**
- * The search-options drawer is a panel over the page, so Escape closes it and the focus goes
- * back to the control that opened it. Opening it moves the focus into it: the drawer sits
- * ahead of <main> in the document, so Tab from the options bar would never reach it.
- */
-function attachOptionsDrawer() {
-  const drawer = document.getElementById("searchOptions");
-  const Collapse = window.bootstrap && window.bootstrap.Collapse;
-  if (!drawer || !Collapse) return;
-  let opener = null;
-  document.addEventListener("click", ev => {
-    const toggle = ev.target.closest('[data-bs-target="#searchOptions"], a[href="#searchOptions"]');
-    if (!toggle) return;
-    // compat.js has already toggled the drawer by the time this runs.
-    opener = toggle;
-    if (drawer.classList.contains("show")) drawer.querySelector(".container").focus({ preventScroll: true });
-  });
-  document.addEventListener("keydown", ev => {
-    if (ev.key !== "Escape" || ev.defaultPrevented || !drawer.classList.contains("show")) return;
-    Collapse.getOrCreateInstance(drawer, { toggle: false }).hide();
-    if (opener && opener.isConnected) opener.focus();
   });
 }
 
@@ -519,7 +505,7 @@ function attachSearchShortcut() {
     const target = ev.target;
     if (target instanceof Element
       && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
-    if (document.querySelector("#searchOptions.show, .modal.show, .offcanvas.show")) return;
+    if (document.querySelector(".modal.show, .offcanvas.show")) return;
     const input = ["query", "contentQuery"]
       .map(id => document.getElementById(id))
       .find(el => el && isRendered(el));
@@ -569,6 +555,11 @@ function updateAdvanceLinks() {
   urlParams.getAll("lang").filter(v => v !== "").forEach(v => advParams.append("lang", v));
   // fields.label — multi-valued; forward all
   urlParams.getAll("fields.label").filter(v => v !== "").forEach(v => advParams.append("fields.label", v));
+  // geo — the location filter lives in the advanced search
+  for (const key of ["geo.location.point", "geo.location.distance"]) {
+    const v = urlParams.get(key);
+    if (v) advParams.set(key, v);
+  }
 
   const href = "search/advance?" + advParams.toString();
   document.querySelectorAll('a[href^="search/advance"]').forEach(a => {
@@ -781,6 +772,8 @@ function registerRoutes() {
 }
 
 async function main() {
+  // The text-size buttons work from the first paint, before the config and the bundle arrive.
+  textSize.init();
   try {
     await api.init();
   } catch (e) {
@@ -788,6 +781,8 @@ async function main() {
   }
   // ui_locale honours ?browser_lang= and the session, as the JSP pages did.
   await i18n.init(api.getConfig()?.ui_locale);
+  // Render the site name next to the logo.
+  renderBrand();
   // Render warning indicators after config is loaded.
   renderWarnings();
   // Render notification banners from config.notifications.
@@ -833,20 +828,12 @@ async function main() {
     }
   });
 
-  attachOptionsDrawer();
   attachHeaderMenu();
+  attachFilterDrawer();
   attachSearchShortcut();
 
   // Wire back-to-top button.
   attachBackToTop();
-
-  // GAP A: sync body offset to live header height; keep in sync on resize.
-  syncHeaderOffset();
-  window.addEventListener("resize", syncHeaderOffset);
-  if (window.ResizeObserver) {
-    const header = document.querySelector(".navbar.fixed-top");
-    if (header) new ResizeObserver(syncHeaderOffset).observe(header);
-  }
 
   // Keep the "Advanced" links carrying the current query (JSP parity).
   attachAdvanceLinkSync();

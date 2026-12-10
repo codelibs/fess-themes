@@ -43,8 +43,8 @@ afterEach(() => {
   setLocation("/");
 });
 
-describe("helpdesk: the header search box and the drawer's categories", () => {
-  /** The category page a home tile opens, with the drawer filled from it as on screen. */
+describe("helpdesk: the header search box", () => {
+  /** The category page a home tile opens. */
   async function onCategoryPage() {
     const flow = await loadSearchFlow(THEME, FULL_CFG);
     installDispatch(flow.get);
@@ -64,17 +64,12 @@ describe("helpdesk: the header search box and the drawer's categories", () => {
     return new URLSearchParams(target.slice(target.indexOf("?") + 1));
   }
 
-  const drawerLabels = () => [...$("labelSearchOption").selectedOptions].map((o) => o.value);
-
-  /** What the user does in the drawer: select exactly `values` (a change event, as a click fires). */
-  function pickInDrawer(values) {
-    for (const o of $("labelSearchOption").options) o.selected = values.includes(o.value);
-    $("labelSearchOption").dispatchEvent(new Event("change", { bubbles: true }));
-  }
-
-  it("shows the tile's category in the drawer, which is why it used to ride along", async () => {
-    await onCategoryPage();
-    expect(drawerLabels()).toEqual(["lblA"]);
+  it("has no options drawer and no options button: the options live in the toolbar and the advanced search", async () => {
+    mountIndexBody(THEME);
+    expect($("searchOptions")).toBeNull();
+    expect($("searchOptionsButton")).toBeNull();
+    expect($("home-options-toggle")).toBeNull();
+    expect($("search-form").querySelector("button[type=submit]")).not.toBeNull();
   });
 
   it("does not carry a category that came with the URL into a new query", async () => {
@@ -82,38 +77,6 @@ describe("helpdesk: the header search box and the drawer's categories", () => {
     const params = searchFor(flow, "password reset");
     expect(params.get("q")).toBe("password reset");
     expect(params.has("fields.label")).toBe(false);
-  });
-
-  it("does not carry it into a second query either, after the drawer was filled again", async () => {
-    const flow = await onCategoryPage();
-    pickInDrawer(["lblB"]);
-    searchFor(flow, "first");
-    // The search for "first" arrives with the picked category in its URL; the drawer is
-    // filled from it again, and that is not a new pick.
-    setLocation("/search?q=first&fields.label=lblB");
-    flow.mod.runFromUrl();
-    await settle();
-    expect(drawerLabels()).toEqual(["lblB"]);
-    const params = searchFor(flow, "second");
-    expect(params.has("fields.label")).toBe(false);
-  });
-
-  it("carries the categories the user picked in the drawer", async () => {
-    const flow = await onCategoryPage();
-    pickInDrawer(["lblB"]);
-    expect(searchFor(flow, "password reset").getAll("fields.label")).toEqual(["lblB"]);
-  });
-
-  it("carries several picked categories, including the one the page already had", async () => {
-    const flow = await onCategoryPage();
-    pickInDrawer(["lblA", "lblB"]);
-    expect(searchFor(flow, "password reset").getAll("fields.label")).toEqual(["lblA", "lblB"]);
-  });
-
-  it("searches every category when the user unselected the page's category in the drawer", async () => {
-    const flow = await onCategoryPage();
-    pickInDrawer([]);
-    expect(searchFor(flow, "password reset").has("fields.label")).toBe(false);
   });
 
   it("does not carry a sidebar facet selection either (not a regression: it never did)", async () => {
@@ -127,6 +90,35 @@ describe("helpdesk: the header search box and the drawer's categories", () => {
     const params = searchFor(flow, "refund");
     expect(params.has("ex_q")).toBe(false);
     expect(params.has("fields.label")).toBe(false);
+  });
+
+  it("lists the default order once, whether the server sends it as an empty value or as score.desc", async () => {
+    const cfg = { ...FULL_CFG, sort_options: [
+      { value: "", label_key: "labels.search_result_sort_score_desc" },
+      { value: "score.desc", label_key: "labels.search_result_sort_score_desc" },
+      { value: "created.desc", label_key: "created.desc" },
+    ] };
+    const flow = await loadSearchFlow(THEME, cfg);
+    installDispatch(flow.get);
+    mountIndexBody(THEME);
+    flow.mod.attach();
+    setLocation("/search?q=password&sort=score.desc");
+    flow.mod.runFromUrl();
+    await settle();
+    expect([...$("sortSearchOption").options].map((o) => o.value)).toEqual(["", "created.desc"]);
+    expect($("sortSearchOption").value).toBe("");
+  });
+
+  it("keeps the sort chosen in the toolbar for the next query", async () => {
+    const flow = await loadSearchFlow(THEME, FULL_CFG);
+    installDispatch(flow.get);
+    mountIndexBody(THEME);
+    flow.mod.attach();
+    setLocation("/search?q=password&sort=last_modified.desc");
+    flow.mod.runFromUrl();
+    await settle();
+    expect($("sortSearchOption").value).toBe("last_modified.desc");
+    expect(searchFor(flow, "refund").get("sort")).toBe("last_modified.desc");
   });
 });
 
@@ -282,17 +274,32 @@ describe("helpdesk: a search the server rejects with HTTP 400", () => {
     expect($("facet-body").children.length).toBeGreaterThan(0);
   });
 
-  it("keeps the previous results when the failure is not the query's (a network error)", async () => {
+  it("clears the previous results on a network error or a server error too: the heading already names the new query", async () => {
     const flow = await loadSearchFlow(THEME, FULL_CFG);
     installDispatch(flow.get);
     mountIndexBody(THEME);
     flow.mod._state.q = "password";
     await flow.mod.runSearch();
     await settle();
-    flow.get.mockRejectedValueOnce(Object.assign(new Error("net"), { name: "NetworkError" }));
-    await flow.mod.runSearch();
-    await settle();
-    expect($("search-error").classList.contains("d-none")).toBe(false);
     expect($("results").children.length).toBe(2);
+    for (const err of [
+      Object.assign(new Error("net"), { name: "NetworkError" }),
+      Object.assign(new Error("boom"), { httpStatus: 500, code: "server_error" }),
+    ]) {
+      flow.mod._state.q = "refund";
+      flow.get.mockRejectedValueOnce(err);
+      await flow.mod.runSearch();
+      await settle();
+      expect($("search-error").classList.contains("d-none")).toBe(false);
+      expect($("results").children.length).toBe(0);
+      expect($("results-status").textContent).toBe("");
+      expect($("subfooter").classList.contains("d-none")).toBe(true);
+      // the next good search recovers
+      flow.mod._state.q = "password";
+      await flow.mod.runSearch();
+      await settle();
+      expect($("results").children.length).toBe(2);
+      expect($("search-error").classList.contains("d-none")).toBe(true);
+    }
   });
 });

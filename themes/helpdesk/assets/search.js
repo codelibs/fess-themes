@@ -3,7 +3,7 @@ import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { formatFileSize, formatDate, sanitizeAdminHtml } from "./format.js";
 import { navigate } from "./router.js";
-import { answerHtml, titleHtml, cacheHref, bestBets, plainTitle } from "./helpdesk.js";
+import { excerptHtml, titleHtml, cacheHref, bestBets, plainTitle, crumbParts, fileType, siteName as siteNameOf, pageTitle } from "./helpdesk.js";
 import * as summary from "./summary.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload. */
@@ -20,6 +20,9 @@ let currentSearchAbort = null;
  * next query typed in the header box.
  */
 let labelsPicked = false;
+
+/** label value -> display name, from the /api/v2/labels answer of the search on screen (see labelName()). */
+const labelNames = new Map();
 
 const state = {
   q: "",
@@ -204,23 +207,50 @@ function buildGoUrl(originalUrl, docId, queryId, order, rt) {
 // entities the server emits in content_title (so aria-label matches the
 // visible title) and is DOM-free, so it lives with the other pure helpers.
 
+/**
+ * The display name of a label value, for the place line of a result: /api/v2/labels (fetched
+ * with each search, so it honours the request locale), else ui/config label_options. "" when
+ * neither knows the value: a label code is never shown as a name.
+ */
+function labelName(value) {
+  const fromLabels = labelNames.get(value);
+  if (fromLabels) return fromLabels;
+  const opt = ((api.getConfig() || {}).label_options || []).find(o => o.value === value);
+  return opt ? (opt.name || "") : "";
+}
+
+/** The date of a result as the visitor's locale writes it ("December 3, 2026"), else the shared "YYYY-MM-DD hh:mm". */
+function formatResultDate(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { year: "numeric", month: "long", day: "numeric" }).format(d);
+  } catch {
+    return formatDate(iso);
+  }
+}
+
+/** The name of a file type for the meta row: the facet's own label when the bundle has one, else the upper-cased type. */
+function fileTypeText(type) {
+  if (!type) return "";
+  const key = "labels.facet_filetype_" + type;
+  const name = t(key);
+  return name !== key ? name : type.toUpperCase();
+}
+
 function buildResultCard(d, queryId, order) {
-  // Tag-parity with searchResults.jsp result item:
-  //   li#result{n}
-  //     h3.title.text-truncate > a.link[data-uri,data-id,data-order]
-  //     div.body > (div.me-3 > a.link.d-none.d-sm-flex > img.thumbnail)? + div.hd-answer-wrap
-  //     div.site.text-truncate > (button.url-copy-btn > i.far.fa-copy.url-copy)? + cite
-  //     div.more > a
-  //     div.info > date + (size) + (cache)
-  // Deliberate divergence on the copy control: the JSP still emits it as a bare
-  // <i aria-hidden="true">, which is absent from the accessibility tree and
-  // unreachable by keyboard. This theme wraps the glyph in a real <button>, so
-  // a11y wins over tag-parity for that one row.
+  // The result is a plain list item: place line, title link, excerpt, meta row.
+  //   li#result{n}[data-doc-id]
+  //     div.hd-crumb                       where the document is (labels, else its location)
+  //     h3.title > a.link[data-uri,data-id,data-order]
+  //     p.hd-excerpt                       the highlighted excerpt (server-escaped, <strong> only)
+  //     div.info                           date, file type, size, views, source badge, actions
   const cfg = api.getConfig() || {};
   const features = cfg.features || {};
   const idx0 = order - 1;
 
   const li = el("li", {
+    className: "hd-hit",
     attrs: { id: "result" + idx0 },
     dataset: { docId: d.doc_id || "", queryId: queryId || "" }
   });
@@ -229,16 +259,25 @@ function buildResultCard(d, queryId, order) {
   const originalUrl = d.url_link || d.url || "";
   const goHref = buildGoUrl(originalUrl, d.doc_id, queryId, idx0, state.requestedTime);
 
+  const body = el("div", { className: "hd-hit-main" });
+
+  // --- place line: the labels, else the location of the document. Nothing is invented. ---
+  const crumb = crumbParts(d, labelName);
+  if (crumb.parts.length > 0) {
+    const place = el("div", { className: "hd-crumb hd-crumb--" + crumb.kind });
+    crumb.parts.forEach(part => place.appendChild(el("span", { className: "hd-crumb-item", text: part })));
+    body.appendChild(place);
+  }
+
   // --- h3.title > a.link ---
-  const h3 = el("h3", { className: "title text-truncate", attrs: { dir: "auto" } });
+  const h3 = el("h3", { className: "title", attrs: { dir: "auto" } });
   const a = el("a", {
     className: "link",
     attrs: {
       href: goHref,
       "data-uri": safeHref(originalUrl) !== "#" ? originalUrl : "",
       "data-id": d.doc_id || "",
-      "data-order": String(idx0),
-      title: safeHref(originalUrl) !== "#" ? originalUrl : ""
+      "data-order": String(idx0)
     }
   });
   if (d.content_title) {
@@ -247,189 +286,50 @@ function buildResultCard(d, queryId, order) {
     a.textContent = d.title || d.url || "";
   }
   h3.appendChild(a);
-  li.appendChild(h3);
+  body.appendChild(h3);
 
-  // --- div.body > (thumbnail)? + div.hd-answer-wrap ---
-  const body = el("div", { className: "body" });
-  if (d.thumbnail && features.thumbnail_enabled) {
-    const thumbWrap = el("div", { className: "me-3" });
-    const thumbA = el("a", {
-      className: "link d-none d-sm-flex",
-      attrs: { href: goHref, "aria-hidden": "true", tabindex: "-1" }
-    });
-    const img = document.createElement("img");
-    img.className = "thumbnail";
-    img.setAttribute("loading", "lazy");
-    img.setAttribute("alt", "");
-    img.setAttribute("src",
-      "thumbnail/?docId=" + encodeURIComponent(d.doc_id || "") +
-      "&queryId=" + encodeURIComponent(queryId || ""));
-    img.addEventListener("error", () => { thumbWrap.classList.add("d-none"); });
-    thumbA.appendChild(img);
-    thumbWrap.appendChild(thumbA);
-    body.appendChild(thumbWrap);
-  }
-  // --- FAQ accordion -------------------------------------------------------
-  // The answer is already in hand: content_description ships with every hit, so
-  // expanding costs no request and no navigation — it only drops a CSS clamp.
-  // Assigned verbatim: it is escaped server-side with only <strong> restored.
-  const answerId = "answer" + idx0;
-  const html = answerHtml(d);
-
-  const wrap = el("div", { className: "hd-answer-wrap" });
-
-  // A doc with no extractable text yields "". Render neither an empty answer box
-  // nor a toggle that expands to nothing — but that rationale applies to the
-  // TOGGLE only. The "View original page" cache link below is independent of
-  // there being a teaser: an image-only PDF or a near-empty page can have a
-  // cache with no extractable text, and the link is its only path to the
-  // original, so it must not disappear along with the (absent) teaser.
-  let answer = null;
-  let toggle = null;
+  // --- excerpt: already in hand (content_description ships with every hit), escaped
+  // server-side with only <strong> restored. A document without extractable text has none. ---
+  const html = excerptHtml(d);
   if (html !== "") {
-    answer = el("div", { className: "hd-answer", attrs: { id: answerId, dir: "auto" } });
-    answer.innerHTML = html; // safe: escaped server-side, <strong> only
-    wrap.appendChild(answer);
-
-    // aria-label suffixes the title (JSP parity with the "more" link below, and
-    // with labels.search_result_more usage) so a screen-reader user tabbing
-    // through N cards' toggles hears distinct names instead of N copies of
-    // "Show answer". Visible text stays the plain label.
-    toggle = el("button", {
-      className: "hd-answer-toggle d-none",
-      text: t("faq.expand_answer"),
-      attrs: {
-        type: "button", "aria-expanded": "false", "aria-controls": answerId,
-        "aria-label": t("faq.expand_answer") + " - " + plainTitle(d)
-      }
-    });
-    toggle.addEventListener("click", () => {
-      const expanded = toggle.getAttribute("aria-expanded") === "true";
-      const nowLabel = expanded ? "faq.expand_answer" : "faq.collapse_answer";
-      toggle.setAttribute("aria-expanded", expanded ? "false" : "true");
-      toggle.textContent = t(nowLabel);
-      toggle.setAttribute("aria-label", t(nowLabel) + " - " + plainTitle(d));
-      answer.classList.toggle("hd-answer--clamped", expanded);
-    });
+    const excerpt = el("p", { className: "hd-excerpt", attrs: { dir: "auto" } });
+    excerpt.innerHTML = html; // safe: escaped server-side, <strong> only
+    body.appendChild(excerpt);
   }
 
-  // Full-fidelity fallback. Absent when the page has no cache (non-HTML, or
-  // over crawler.document.cache.max.size = 2.5MB) — the accordion still works.
-  const href = cacheHref(d, state.highlightParams, state.q);
-
-  // Render the actions container only when it would have something in it —
-  // neither an empty toggle-less, link-less div.
-  if (toggle || href) {
-    const actions = el("div", { className: "hd-answer-actions" });
-    if (toggle) actions.appendChild(toggle);
-    if (href) {
-      actions.appendChild(el("a", {
-        className: "hd-answer-original",
-        text: t("faq.view_original"),
-        attrs: { href, target: "_blank", rel: "noopener" }
-      }));
-    }
-    wrap.appendChild(actions);
-  }
-
-  // Clamp and offer the toggle ONLY when the text actually overflows. Without
-  // this every card — including one-line answers — shows a "Show answer"
-  // control that does nothing visible. Measured after layout. Only runs when
-  // there is an answer/toggle to measure at all.
-  if (answer && toggle) {
-    requestAnimationFrame(() => {
-      answer.classList.add("hd-answer--clamped");
-      if (answer.scrollHeight > answer.clientHeight + 1) {
-        toggle.classList.remove("d-none");
-      } else {
-        answer.classList.remove("hd-answer--clamped");
-      }
-    });
-  }
-  body.appendChild(wrap);
-  li.appendChild(body);
-
-  // --- div.site.text-truncate > (copy icon)? + cite ---
-  const site = el("div", { className: "site text-truncate" });
-  if (features.clipboard_copy_icon) {
-    const rawUrl = d.url_link || d.url || "";
-    // A real <button>, not an <i> carrying role="button": the element that takes
-    // focus has to be the one that carries the role and the accessible name, and
-    // only a button gets keyboard activation (Enter/Space) without hand-rolling a
-    // keydown handler. The previous markup also set aria-hidden="true" on the same
-    // element as role/aria-label, which removed the control from the accessibility
-    // tree entirely — so it was both invisible to assistive tech and unreachable by
-    // keyboard. The glyph inside stays aria-hidden and keeps the url-copy /
-    // url-copied classes, so each theme's existing colour rules apply unchanged.
-    const copyIcon = el("i", {
-      className: "far fa-copy url-copy",
-      attrs: { "aria-hidden": "true" }
-    });
-    const copyBtn = el("button", {
-      className: "url-copy-btn d-print-none",
-      attrs: { type: "button", "data-clipboard-text": rawUrl, "aria-label": t("result.copy_url") + ": " + rawUrl }
-    });
-    copyBtn.appendChild(copyIcon);
-    copyBtn.addEventListener("click", () => {
-      copyToClipboard(rawUrl).then(() => {
-        // JSP parity (js/search.js): swap the copy icon to a green checkmark for ~2s.
-        copyIcon.classList.remove("url-copy", "far", "fa-copy");
-        copyIcon.classList.add("url-copied", "fas", "fa-check");
-        copyBtn.setAttribute("aria-label", t("result.copied"));
-        setTimeout(() => {
-          copyIcon.classList.remove("url-copied", "fas", "fa-check");
-          copyIcon.classList.add("url-copy", "far", "fa-copy");
-          copyBtn.setAttribute("aria-label", t("result.copy_url") + ": " + rawUrl);
-        }, 2000);
-      }).catch(() => { /* clipboard not available */ });
-    });
-    site.appendChild(copyBtn);
-    // JSP has whitespace between the copy icon and the cite — keep them from touching.
-    site.appendChild(document.createTextNode(" "));
-  }
-  site.appendChild(el("cite", { text: d.site_path || d.site || d.url || "" }));
-  li.appendChild(site);
-
-  // --- div.more > a (hidden on desktop via #result .more{display:none}) ---
-  const more = el("div", { className: "more" });
-  more.appendChild(el("a", {
-    text: t("labels.search_result_more"),
-    attrs: { href: "#result" + idx0, "aria-label": t("labels.search_result_more") + " - " + plainTitle(d) }
-  }));
-  li.appendChild(more);
-
-  // --- div.info > date + (size) + (cache) + (similar) + (favorite) ---
+  // --- div.info: the meta row ---
   const info = el("div", { className: "info" });
-  const dateStr = formatDate(d.last_modified || d.created);
-  if (dateStr) info.appendChild(document.createTextNode(dateStr + " "));
+  const addItem = (node) => { info.appendChild(node); return node; };
+  const textItem = (text) => el("span", { className: "hd-meta-item", text });
 
-  const appendNbspSpacer = () => {
-    info.appendChild(el("div", { className: "d-sm-none" }));
-    const sp = el("span", { className: "d-none d-sm-inline-block" });
-    sp.appendChild(document.createTextNode(" "));
-    info.appendChild(sp);
-  };
-
-  const sizeStr = formatFileSize(d.content_length, getLocale());
-  if (sizeStr) {
-    appendNbspSpacer();
-    info.appendChild(document.createTextNode(sizeStr + " "));
+  const dateIso = d.last_modified || d.created;
+  const dateText = formatResultDate(dateIso);
+  if (dateText) {
+    const item = el("span", { className: "hd-meta-item" });
+    item.appendChild(document.createTextNode(t("result.updated") + " "));
+    const time = el("time", { text: dateText, attrs: { datetime: String(dateIso) } });
+    item.appendChild(time);
+    addItem(item);
   }
 
-  // view count (JSP parity, searchResults.jsp: between the size and the cache link,
-  // only while search logging is on)
+  const type = fileType(d);
+  if (type) addItem(textItem(fileTypeText(type)));
+
+  // The size says something about a file you would download; a web page's is its markup.
+  const sizeStr = type === "html" ? "" : formatFileSize(d.content_length, getLocale());
+  if (sizeStr) addItem(textItem(sizeStr));
+
+  // view count (only while search logging is on)
   const clickCount = Number(d.click_count);
   if (features.search_log_enabled && clickCount > 0) {
-    appendNbspSpacer();
-    info.appendChild(document.createTextNode(t(viewCountKey(clickCount), { n: clickCount }) + " "));
+    addItem(textItem(t(viewCountKey(clickCount), { n: clickCount })));
   }
 
-  // collapsed docs link (theme extra; same .info row): the documents the hit stands for
+  // collapsed docs link: the documents the hit stands for
   const collapsedCount = Number(d.collapsed_docs_count);
   if (collapsedCount > 1 && d.collapsed_docs_group) {
-    appendNbspSpacer();
     const simLink = el("a", {
-      className: "similar d-print-none",
+      className: "similar hd-meta-action d-print-none",
       text: t(COLLAPSE_LABELS[features.collapse_type] || COLLAPSE_LABELS.minhash, { count: collapsedCount }),
       attrs: { href: "#" }
     });
@@ -440,32 +340,92 @@ function buildResultCard(d, queryId, order) {
       state.offset = 0;
       runSearch();
     });
-    info.appendChild(simLink);
+    addItem(simLink);
   }
 
-  // favorite button (theme extra; same .info row). Config flag is features.user_favorite
-  // (searchResults.jsp favoriteSupport / FessConfig.isUserFavorite), not features.favorite.
-  // The star + favorite count are shown to EVERYONE (guests included) when the feature is on
-  // — matching the legacy searchResults.jsp, which renders the star purely on ${favoriteSupport}
-  // — so the count acts as a popularity / social-proof signal. Adding a favorite, however,
-  // requires login: a guest click hits FavoritePostHandler's AUTH_REQUIRED gate and
-  // addFavorite() opens the login modal. So gate display only on features.user_favorite; do
-  // NOT add an api.isAuthenticated() check here (that would hide the count from guests).
+  // The cached copy, when the page has one (absent for most non-HTML files and for pages over
+  // crawler.document.cache.max.size). The name carries the title: N identical "Cache" links would
+  // be N unnamed targets in a list of links.
+  const cacheLink = cacheHref(d, state.highlightParams, state.q);
+  if (cacheLink) {
+    const link = el("a", {
+      className: "hd-meta-action hd-cache-link d-print-none",
+      attrs: { href: cacheLink, target: "_blank", rel: "noopener" }
+    });
+    link.appendChild(document.createTextNode(t("result.cache")));
+    link.appendChild(el("span", { className: "visually-hidden", text: ": " + plainTitle(d) }));
+    addItem(link);
+  }
+
+  // The copy-URL control: a real <button> (a bare icon is out of the accessibility tree and the
+  // tab order), the glyph inside is decorative.
+  if (features.clipboard_copy_icon) {
+    const rawUrl = d.url_link || d.url || "";
+    const copyIcon = el("i", {
+      className: "far fa-copy url-copy",
+      attrs: { "aria-hidden": "true" }
+    });
+    const copyBtn = el("button", {
+      className: "url-copy-btn hd-meta-action d-print-none",
+      attrs: { type: "button", "data-clipboard-text": rawUrl, "aria-label": t("result.copy_url") + ": " + rawUrl }
+    });
+    copyBtn.appendChild(copyIcon);
+    const copyText = el("span", { className: "hd-copy-text", text: t("result.copy_url") });
+    copyText.setAttribute("aria-hidden", "true");
+    copyBtn.appendChild(copyText);
+    copyBtn.addEventListener("click", () => {
+      copyToClipboard(rawUrl).then(() => {
+        copyIcon.classList.remove("url-copy", "far", "fa-copy");
+        copyIcon.classList.add("url-copied", "fas", "fa-check");
+        copyText.textContent = t("result.copied");
+        copyBtn.setAttribute("aria-label", t("result.copied"));
+        setTimeout(() => {
+          copyIcon.classList.remove("url-copied", "fas", "fa-check");
+          copyIcon.classList.add("url-copy", "far", "fa-copy");
+          copyText.textContent = t("result.copy_url");
+          copyBtn.setAttribute("aria-label", t("result.copy_url") + ": " + rawUrl);
+        }, 2000);
+      }).catch(() => { /* clipboard not available */ });
+    });
+    addItem(copyBtn);
+  }
+
+  // favorite button. Config flag is features.user_favorite. The star + favorite count are shown
+  // to EVERYONE (guests included) when the feature is on, the count acting as a popularity signal;
+  // adding a favorite requires login (a guest click opens the login modal in addFavorite()). So
+  // gate display only on features.user_favorite, not on api.isAuthenticated().
   if (features.user_favorite) {
-    // Spacer before the star (searchResults.jsp puts an &nbsp; before the favorite).
-    appendNbspSpacer();
     const favBtn = el("button", {
-      className: "btn btn-link btn-sm favorite-btn p-0",
+      className: "btn btn-link btn-sm favorite-btn hd-meta-action",
       attrs: { type: "button", "aria-pressed": "false", "aria-label": t("result.favorite_add") }
     });
     const favIcon = el("i", { className: "far fa-star", attrs: { "aria-hidden": "true" } });
     favBtn.appendChild(favIcon);
     favBtn.dataset.count = String(d.favorite_count || 0);
     setFavoriteUi(favBtn, false, d.favorite_count || 0);
-    info.appendChild(favBtn);
+    addItem(favBtn);
   }
 
-  li.appendChild(info);
+  body.appendChild(info);   // always present: the AI summary badge lands in it; an empty row is hidden by CSS
+
+  // --- thumbnail (when the server makes them): beside the text, decorative ---
+  if (d.thumbnail && features.thumbnail_enabled) {
+    const thumbWrap = el("div", { className: "hd-thumb d-none d-sm-block" });
+    const img = document.createElement("img");
+    img.className = "thumbnail";
+    img.setAttribute("loading", "lazy");
+    img.setAttribute("alt", "");
+    img.setAttribute("src",
+      "thumbnail/?docId=" + encodeURIComponent(d.doc_id || "") +
+      "&queryId=" + encodeURIComponent(queryId || ""));
+    img.addEventListener("error", () => { thumbWrap.classList.add("d-none"); });
+    thumbWrap.appendChild(img);
+    li.appendChild(body);
+    li.appendChild(thumbWrap);
+    return li;
+  }
+
+  li.appendChild(body);
   return li;
 }
 
@@ -485,6 +445,16 @@ function resultsStatusSubject() {
     const opt = (cfg.label_options || []).find(o => o.value === val);
     return opt ? (opt.name || opt.value) : val;
   }).join(", ");
+}
+
+/**
+ * The visible h1 of the results view: "Results for X", X being the query or, for a blank-query
+ * category browse, the category names; the plain heading when there is neither.
+ */
+function renderResultsHeading(subject) {
+  const h1 = document.getElementById("results-heading");
+  if (!h1) return;
+  h1.textContent = subject ? t("search.results_heading", [subject]) : t("search.results_heading_noquery");
 }
 
 /**
@@ -514,19 +484,7 @@ function renderResultsStatus(env) {
       statusEl.appendChild(document.createTextNode(part));
     }
   });
-  if (env.exec_time != null) {
-    // The v2 API sends exec_time as a decimal string ("0.06"); a number is accepted too.
-    // Anything that does not parse falls back to query_time (milliseconds).
-    const execTime = typeof env.exec_time === "string" && env.exec_time.trim() !== ""
-      ? Number(env.exec_time)
-      : env.exec_time;
-    const execSec = Number.isFinite(execTime)
-      ? execTime.toFixed(2)
-      : (typeof env.query_time === "number" ? (env.query_time / 1000).toFixed(2) : null);
-    if (execSec !== null) {
-      statusEl.appendChild(document.createTextNode(" " + t("labels.search_result_time", [execSec])));
-    }
-  }
+
 }
 
 /**
@@ -620,81 +578,6 @@ function renderCurrentFilters() {
   });
 }
 
-/**
- * JSP parity (search.jsp always-visible options bar): populate #options-bar with
- * list-inline items showing current sort / num / lang / label (when enabled).
- * Each value badge is an <a> that toggles the #searchOptions drawer collapse
- * (JSP parity: searchResults.jsp options links open header.jsp #searchOptions).
- */
-function renderOptionsBar() {
-  const bar = document.getElementById("options-bar");
-  if (!bar) return;
-  while (bar.firstChild) bar.removeChild(bar.firstChild);
-
-  const cfg = api.getConfig() || {};
-
-  const makeItem = (labelText, valueText) => {
-    const li = el("li", { className: "list-inline-item" });
-    li.appendChild(document.createTextNode(labelText + " "));
-    const a = el("a", {
-      className: "badge text-bg-primary text-decoration-none",
-      text: valueText,
-      attrs: { href: "#searchOptions", "data-bs-toggle": "collapse" }
-    });
-    li.appendChild(a);
-    return li;
-  };
-
-  // Sort
-  const sortOpts = cfg.sort_options || [];
-  let sortLabel;
-  if (state.sort) {
-    const found = sortOpts.find(o => o.value === state.sort);
-    sortLabel = found ? t(found.label_key || found.value || "") : state.sort;
-  } else {
-    sortLabel = t("search.menu_score");
-  }
-  bar.appendChild(makeItem(t("search.menu_sort"), sortLabel));
-
-  // Num
-  const numNums = cfg.num_options && cfg.num_options.length > 0 ? cfg.num_options : [10, 20, 50];
-  const numText = t("search.menu_num_format", { num: state.num || (numNums[0] || 10) });
-  bar.appendChild(makeItem(t("search.menu_num"), numText));
-
-  // Lang
-  const selected = Array.isArray(state.lang) ? state.lang : (state.lang ? [state.lang] : []);
-  let langText;
-  if (selected.length === 0) {
-    langText = t("search.all");
-  } else {
-    langText = selected.map(langVal => {
-      const opt = (cfg.lang_options || []).find(o => o.value === langVal);
-      if (opt) {
-        const key = opt.label_key || ("labels.lang_" + langVal);
-        const resolved = t(key);
-        return (resolved !== key) ? resolved : (opt.label || langVal);
-      }
-      return langVal;
-    }).join(", ");
-  }
-  bar.appendChild(makeItem(t("search.menu_lang"), langText));
-
-  // Label (only when display_label_type is enabled)
-  if (cfg.features && cfg.features.display_label_type) {
-    const activeLabels = state.fields.label || [];
-    let labelText;
-    if (activeLabels.length === 0) {
-      labelText = t("search.all");
-    } else {
-      labelText = activeLabels.map(val => {
-        const opt = (cfg.label_options || []).find(o => o.value === val);
-        return opt ? (opt.name || opt.value) : val;
-      }).join(", ");
-    }
-    bar.appendChild(makeItem(t("search.menu_labels"), labelText));
-  }
-}
-
 function renderResults(env) {
   const list = document.getElementById("results");
   const meta = document.getElementById("results-meta");
@@ -715,16 +598,21 @@ function renderResults(env) {
   if (data.length === 0) {
     const dnm = document.getElementById("empty-did-not-match");
     if (dnm) {
-      dnm.textContent = t("search.did_not_match", [state.q || ""]);
+      // A filter-only search (a category tile, ?fields.label=x) has no keyword to quote: name its
+      // categories, or say plainly that nothing was found when there is nothing to name either.
+      const subject = resultsStatusSubject();
+      dnm.textContent = subject ? t("search.did_not_match", [subject]) : t("search.no_results");
     }
     // A partial result with no hit (e.g. the search engine could not be reached) says nothing about
     // whether a document matches: the warning above the results is shown alone, not "did not match".
     empty.classList.toggle("d-none", !!env.partial);
-    meta.textContent = "";
+    // Nothing to count and nothing to sort: the toolbar goes with the results.
+    const toolbar = document.getElementById("subheader");
+    if (toolbar) toolbar.classList.add("d-none");
+    // The hidden status region says what the visible empty state says, so it is announced.
+    meta.textContent = env.partial || !dnm ? "" : dnm.textContent;
     const statusEl = document.getElementById("results-status");
     if (statusEl) statusEl.textContent = "";
-    const rpw = document.getElementById("results-popular-words");
-    if (rpw) rpw.classList.add("d-none");
     // The popular words of the empty state are fetched here, when it is shown: the home view has
     // its own request, and the pages that never show this state need none. A partial result with no
     // hit does not show the state.
@@ -734,8 +622,8 @@ function renderResults(env) {
   empty.classList.add("d-none");
   // C.1: populate the result-status banner
   renderResultsStatus(env);
-  // Load popular words for the results header slot (JSP parity: #1).
-  loadResultsPopularWords();
+  const toolbarEl = document.getElementById("subheader");
+  if (toolbarEl) toolbarEl.classList.remove("d-none");
   // #results-meta is intentionally left empty on success; status line (#results-status)
   // is the canonical count display. Error/network paths below still write to it.
   meta.textContent = "";
@@ -770,18 +658,20 @@ function renderResults(env) {
  */
 function clearResultsView() {
   summary.cancel();
-  ["results", "results-status", "results-popular-words", "pagination",
+  ["results", "results-status", "pagination",
     "facet-body", "facet-body-mobile", "active-chips"].forEach(id => {
     const node = document.getElementById(id);
     if (node) while (node.firstChild) node.removeChild(node.firstChild);
   });
-  ["results-popular-words", "subfooter", "empty-state", "results-warning",
+  ["subfooter", "empty-state", "results-warning", "subheader",
     "facet-toggle-wrap", "active-chips"].forEach(id => {
     const node = document.getElementById(id);
     if (node) node.classList.add("d-none");
   });
   const facetBody = document.getElementById("facet-body");
   if (facetBody) facetBody.classList.remove("d-md-block");
+  const facetAside = document.getElementById("facet-aside");
+  if (facetAside) facetAside.hidden = true;
   renderRelatedQueries([]);
   renderBestBet({});
 }
@@ -794,6 +684,9 @@ function clearResultsView() {
 function showSearchLoading(show) {
   const el = document.getElementById("search-loading");
   if (el) el.classList.toggle("d-none", !show);
+  // What is on screen still answers the previous search until the response lands: the stylesheet
+  // dims it (after a short delay, so a quick search does not flicker) and keeps it from being clicked.
+  document.body.classList.toggle("hd-busy", show);
 }
 
 /**
@@ -838,9 +731,52 @@ function syncUrlParams(push) {
   const sameExQ = current.length === clauses.length && current.every((v, i) => v === clauses[i]);
   // offset= rides along with a deep start only: it is what makes that page exact.
   const urlOffset = state.start > 0 ? state.offset : 0;
-  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ) return;
+  // fields.* the URL names follow state.fields too: removing a category chip or resetting the filters
+  // clears state.fields, and a URL that still named the category would bring it back on reload,
+  // Back or a shared link. A default label that is only in state (not in the URL) is left out.
+  const urlFields = [...new Set([...params.keys()].filter(k => k.startsWith("fields.")))];
+  const wantFields = name => (state.fields[name] || []).filter(v => v !== "");
+  const sameFields = urlFields.every(key => {
+    const have = params.getAll(key).filter(v => v !== "");
+    const want = wantFields(key.slice("fields.".length));
+    return have.length === want.length && have.every((v, i) => v === want[i]);
+  });
+  // The similar-documents group is in the URL the same way (runFromUrl reads it back).
+  const sameGroup = (params.get("collapse_group") || "") === (state.collapseGroup || "");
+  // So are the language and location filters, which the filter chips can remove.
+  const wantLang = (Array.isArray(state.lang) ? state.lang : []).filter(v => v !== "");
+  const haveLang = params.getAll("lang").filter(v => v !== "");
+  const sameLang = haveLang.length === wantLang.length && haveLang.every((v, i) => v === wantLang[i]);
+  const wantPoint = state.geo.lat && state.geo.lon && state.geo.distance ? state.geo.lat + "," + state.geo.lon : "";
+  const havePoint = (params.get("geo.location.point") || "").split(",").map(v => v.trim()).join(",");
+  const sameGeo = havePoint === wantPoint
+    && (params.get("geo.location.distance") || "").trim() === (wantPoint ? state.geo.distance : "");
+  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset
+    && sameExQ && sameFields && sameGroup && sameLang && sameGeo) return;
+  if (!sameLang) {
+    params.delete("lang");
+    wantLang.forEach(v => params.append("lang", v));
+  }
+  if (!sameGeo) {
+    if (wantPoint) {
+      params.set("geo.location.point", wantPoint);
+      params.set("geo.location.distance", state.geo.distance);
+    } else {
+      params.delete("geo.location.point");
+      params.delete("geo.location.distance");
+    }
+  }
+  if (!sameGroup) {
+    if (state.collapseGroup) params.set("collapse_group", state.collapseGroup); else params.delete("collapse_group");
+  }
   if (state.start > 0) params.set("start", String(state.start)); else params.delete("start");
   if (urlOffset > 0) params.set("offset", String(urlOffset)); else params.delete("offset");
+  if (!sameFields) {
+    urlFields.forEach(key => {
+      params.delete(key);
+      wantFields(key.slice("fields.".length)).forEach(v => params.append(key, v));
+    });
+  }
   if (!sameExQ) {
     params.delete("ex_q");
     clauses.forEach(v => params.append("ex_q", v));
@@ -861,8 +797,18 @@ function syncUrlParams(push) {
  *
  * @param {Element|null} before the element that had the focus when the search started
  */
-function restoreLostFocus(before) {
+function restoreLostFocus(before, drawerIndex = -1) {
   if (!before || before.isConnected) return;
+  // Below 768px the filters are in the open drawer, which stays open for the next pick: the focus
+  // stays in it, on the entry now in the place of the one pressed, never on the page behind it.
+  const drawer = document.getElementById("facetOffcanvas");
+  if (drawerIndex >= 0 && drawer && drawer.classList.contains("show")) {
+    const entries = drawer.querySelectorAll("#facet-body-mobile a");
+    const target = entries[Math.min(drawerIndex, entries.length - 1)] || drawer;
+    if (!target.hasAttribute("href") && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+    return;
+  }
   const active = document.activeElement;
   if (active && active !== document.body && active !== document.documentElement) return;
   const status = document.getElementById("results-status");
@@ -872,8 +818,33 @@ function restoreLostFocus(before) {
   target.focus({ preventScroll: true });
 }
 
+/**
+ * True when the state holds something to search for: a keyword, a field filter, a geo
+ * circle, an ex_q clause or an advanced-search condition. sort/num/lang are query modifiers,
+ * not a search on their own.
+ */
+function hasSearchCondition() {
+  // Removing the last value of a field leaves an empty list under its name: no filter.
+  const hasFields = Object.values(state.fields).some(v => Array.isArray(v) && v.some(x => x !== ""));
+  const hasGeo = !!(state.geo.lat && state.geo.lon && state.geo.distance);
+  const hasExQ = exQClauses().length > 0;
+  // JSP parity (SearchRequestParams.hasConditionQuery): these advanced-search conditions
+  // are a search on their own; as.occt only narrows one.
+  const hasConditions = ["q", "epq", "oq", "nq", "timestamp", "sitesearch", "filetype"]
+    .some(name => (state.as[name] || []).length > 0);
+  return !!(state.q || hasFields || hasGeo || hasExQ || hasConditions);
+}
+
 async function runSearch() {
+  // Resetting or removing the last filter of a filter-only search leaves nothing to search for:
+  // go to the top page instead of asking the server for an empty query (which finds nothing
+  // and prints "no match for ''" under a URL that still names the old filter).
+  if (!hasSearchCondition()) {
+    navigate("./");
+    return;
+  }
   const focusBefore = document.activeElement;
+  const drawerIndex = [...document.querySelectorAll("#facet-body-mobile a")].indexOf(focusBefore);
   syncUrlParams(false);
   // Cancel any in-flight request before issuing a new one.
   if (currentSearchAbort) currentSearchAbort.abort();
@@ -887,7 +858,10 @@ async function runSearch() {
   // WCAG 2.4.2: the tab title names the search: the query or, for a blank-query category
   // browse (a home tile), the category names the status line also uses, else the site title.
   const titleSubject = resultsStatusSubject();
-  document.title = titleSubject ? t("page.search_title", [titleSubject]) : t("page.title");
+  document.title = pageTitle(titleSubject, siteNameOf(api.getConfig()), t);
+  // The h1 of the page names the search too. Set here, synchronously, so the focus that a route
+  // change moves to the first heading announces this search and not the previous one.
+  renderResultsHeading(titleSubject);
   // Clear any stale error banner from a previous attempt and show the loading indicator.
   const prevErr = document.getElementById("search-error");
   if (prevErr) prevErr.classList.add("d-none");
@@ -938,7 +912,14 @@ async function runSearch() {
       (v.queries || []).forEach(qy => { if (qy && qy.value) facetQueryValues.push(qy.value); }));
     if (facetQueryValues.length > 0) params["facet.query"] = facetQueryValues;
     const searchPath = location.pathname;
-    const env = await api.get("/search", params, { signal });
+    // The label names of the place line come with the search, not after it: the cards are built
+    // from the response, so the names are asked for in parallel (loadLabels() never rejects).
+    const searchPromise = api.get("/search", params, { signal });
+    const labelsPromise = loadLabels();
+    const env = await searchPromise;
+    const labels = await labelsPromise;
+    labelNames.clear();
+    labels.forEach(l => { if (l && l.value) labelNames.set(l.value, l.label || ""); });
     // The offset belongs to the query: the latest response is authoritative, and the address
     // bar and the page links below follow it.
     const prevOffset = state.offset;
@@ -986,12 +967,10 @@ async function runSearch() {
       extraQueries: exQClauses()
     });
     renderPagination(env);
-    const labels = await loadLabels();
     renderFacets(env, labels);
     renderActiveChips();
     renderCurrentFilters();
-    renderOptionsBar();
-    restoreLostFocus(focusBefore);
+    restoreLostFocus(focusBefore, drawerIndex);
     // Hide inline validation error box on successful results.
     const eb = document.getElementById("search-error");
     if (eb) eb.classList.add("d-none");
@@ -999,10 +978,12 @@ async function runSearch() {
   } catch (e) {
     if (e && e.name === "AbortError") return; // request superseded — newer request owns the UI
     const errBox = document.getElementById("search-error");
+    // A failed search has no results of its own, whatever the failure (rejected, server error, network):
+    // the previous search's would sit under the banner and the new heading as if they answered it.
+    clearResultsView();
+    // The facet entry or pager link the user pressed went with it: the focus goes to the view.
+    restoreLostFocus(focusBefore, drawerIndex);
     if (e && (e.code === "invalid_request" || e.code === "INVALID_REQUEST" || e.httpStatus === 400)) {
-      // The rejected search has no results of its own; the previous search's would sit
-      // under the banner as if they answered it.
-      clearResultsView();
       if (errBox) { errBox.textContent = e.message || t("error.invalid_request"); errBox.classList.remove("d-none"); }
       else { document.getElementById("results-meta").textContent = e.message || t("error.invalid_request"); }
       return;
@@ -1262,25 +1243,20 @@ function renderSortOptions() {
   const rawOpts = cfg.sort_options && cfg.sort_options.length > 0
     ? cfg.sort_options
     : [{ value: "score.desc", label_key: "labels.search_result_sort_score_desc" }];
-  // JSP parity (searchOptions.jsp): a single empty-value placeholder heads the
-  // sort list, followed by the real sort options. The server's sort_options
-  // already supplies a leading value="" entry (labelled "Score"); drop it before
-  // prepending the placeholder so the list does not show a duplicate empty
-  // option + "Score"/"スコア順" pair.
-  const body = (rawOpts.length > 0 && (rawOpts[0].value == null || rawOpts[0].value === ""))
-    ? rawOpts.slice(1)
-    : rawOpts;
-  const opts = [
-    { value: "", label_key: "labels.advance_search_sort_default" },
-    ...body,
-  ];
-  for (const o of opts) {
+  // The sort select of the results toolbar: the first entry is the default order, which the
+  // server's sort_options already supplies as a leading value="" entry (labelled "Score"); a
+  // list without one gets "Score" in front, so the select never reads "- Sort -".
+  const opts = (rawOpts.length > 0 && (rawOpts[0].value == null || rawOpts[0].value === ""))
+    ? rawOpts
+    : [{ value: "", label_key: "search.menu_score" }, ...rawOpts];
+  // "score.desc" is the default order under another name: one "Score" entry, not two.
+  for (const o of opts.filter(o => o.value !== "score.desc")) {
     const opt = document.createElement("option");
     opt.value = o.value != null ? o.value : "";
     opt.textContent = t(o.label_key || o.value || "");
     sel.appendChild(opt);
   }
-  sel.value = state.sort || "";
+  sel.value = state.sort === "score.desc" ? "" : (state.sort || "");
 }
 
 /**
@@ -1420,7 +1396,8 @@ function syncSearchInputs(q) {
 export function runFromUrl() {
   const params = new URLSearchParams(location.search);
   const q = params.get("q");
-  state.q = q || "";
+  // A keyword of spaces only is no keyword (the search box trims it before it navigates).
+  state.q = (q || "").trim();
   state.start = Number(params.get("start")) || 0;
   state.offset = nonNegativeInt(params.get("offset"));
   // JSP parity (SearchAction, session attribute resultsPerPage): an explicit num is
@@ -1493,14 +1470,7 @@ export function runFromUrl() {
   // on their own. Hydrating state above before this check also sets state.q to "" for
   // a filter-only URL, so a previous keyword can't leak into the next search:
   // runSearch() reads state.q, and the option-drawer Search button omits an empty q.
-  const hasFields = Object.keys(state.fields).length > 0;
-  const hasGeo = !!(state.geo.lat && state.geo.lon && state.geo.distance);
-  const hasExQ = exQClauses().length > 0;
-  // JSP parity (SearchRequestParams.hasConditionQuery): these advanced-search conditions
-  // are a search on their own; as.occt only narrows one.
-  const hasConditions = ["q", "epq", "oq", "nq", "timestamp", "sitesearch", "filetype"]
-    .some(name => (state.as[name] || []).length > 0);
-  if (!state.q && !hasFields && !hasGeo && !hasExQ && !hasConditions) {
+  if (!hasSearchCondition()) {
     // A blank query with no conditions (e.g. a sort/num/lang-only URL such as
     // /search?num=10) is not a search. JSP parity: SearchAction.doSearch() redirects
     // such requests to the top page via redirectToRoot(), so mirror that here. Without
@@ -1704,6 +1674,22 @@ export function attach() {
   }
   const labelSelect = document.getElementById("labelSearchOption");
   if (labelSelect) labelSelect.addEventListener("change", () => { labelsPicked = true; });
+  // The sort select of the results toolbar re-runs the search at once: the page the user is on is
+  // dropped (the order changed), everything else in the address stays.
+  const sortSelect = document.getElementById("sortSearchOption");
+  if (sortSelect && sortSelect.closest(".hd-sort")) {
+    sortSelect.addEventListener("change", () => {
+      const params = new URLSearchParams(location.search);
+      if (sortSelect.value) params.set("sort", sortSelect.value); else params.delete("sort");
+      params.delete("start");
+      params.delete("offset");
+      navigate("search?" + params.toString());
+      // The route change moved the focus to the view's heading. Where the arrow keys change the
+      // value of a closed select (Windows, Linux) each press runs a search; the focus stays on the
+      // select so that the next press goes on, and the status line announces the new count.
+      setTimeout(() => sortSelect.focus({ preventScroll: true }), 0);
+    });
+  }
   // Search-options "Clear" button (searchOptions.jsp #searchOptionsClearButton):
   // reset the drawer option controls (num/sort/lang/label + geo) to their defaults.
   // JSP parity: this is a purely visual reset — it does NOT re-run the search.
@@ -1877,6 +1863,13 @@ async function loadLabels() {
   } catch { return []; }
 }
 
+/** The title row of a facet group: an h3 inside the list's first item, so the group has a heading. */
+function facetTitleItem(title) {
+  const li = el("li", { className: "list-group-item hd-facet-title" });
+  li.appendChild(el("h3", { className: "hd-facet-heading", text: title }));
+  return li;
+}
+
 /**
  * Build a generic facet group for field-value facets (label, dynamic fields).
  * Each entry click toggles the value in state.facets[fieldKey].
@@ -1885,15 +1878,16 @@ function buildFacetGroup(title, entries, fieldKey) {
   // Tag-parity with searchResults.jsp facet group:
   //   ul.list-group.mb-2 > li.list-group-item.text-uppercase(title)
   //                      + li.list-group-item > a > span.badge.rounded-pill.text-bg-secondary.float-end
-  const ul = el("ul", { className: "list-group mb-2" });
-  ul.appendChild(el("li", { className: "list-group-item text-uppercase", text: title }));
+  const ul = el("ul", { className: "list-group hd-facet" });
+  ul.appendChild(facetTitleItem(title));
   entries.forEach(entry => {
     const active = (state.facets[fieldKey] || []).includes(entry.value);
     const li = el("li", { className: "list-group-item" + (active ? " active" : "") });
     const a = el("a", { attrs: { href: "#" } });
-    a.appendChild(document.createTextNode(entry.labelText + " "));
+    if (active) a.setAttribute("aria-current", "true");
+    a.appendChild(el("span", { className: "hd-facet-name", text: entry.labelText }));
     if (entry.count != null) {
-      a.appendChild(el("span", { className: "badge rounded-pill text-bg-secondary float-end", text: String(entry.count) }));
+      a.appendChild(el("span", { className: "hd-count", text: String(entry.count) }));
     }
     a.addEventListener("click", ev => {
       ev.preventDefault();
@@ -1955,16 +1949,17 @@ function renderFacetQueryViews(body, env) {
     // ul.list-group.mb-2 > li.list-group-item.text-uppercase(title) + entries.
     // A group with no matching results still renders its title li (JSP parity:
     // the sidebar keeps the group header even when empty).
-    const ul = el("ul", { className: "list-group mb-2" });
-    ul.appendChild(el("li", { className: "list-group-item text-uppercase", text: title }));
+    const ul = el("ul", { className: "list-group hd-facet" });
+    ul.appendChild(facetTitleItem(title));
     queries.forEach(qy => {
       const active = (state.facetQueries || []).includes(qy.value);
       const li = el("li", { className: "list-group-item" + (active ? " active" : "") });
       const a = el("a", { attrs: { href: "#" } });
+      if (active) a.setAttribute("aria-current", "true");
       const label = qy.label_key && qy.label_key.startsWith("labels.") ? t(qy.label_key) : (qy.label_key || qy.value);
-      a.appendChild(document.createTextNode(label + " "));
+      a.appendChild(el("span", { className: "hd-facet-name", text: label }));
       if (withCounts) {
-        a.appendChild(el("span", { className: "badge rounded-pill text-bg-secondary float-end", text: String(Number(countByValue[qy.value]) || 0) }));
+        a.appendChild(el("span", { className: "hd-count", text: String(Number(countByValue[qy.value]) || 0) }));
       }
       a.addEventListener("click", ev => {
         ev.preventDefault();
@@ -2006,6 +2001,9 @@ function renderFacets(env, labels) {
     (Array.isArray(state.facetQueries) && state.facetQueries.length > 0);
   const showFacets = hasResults || anyActive;
   body.classList.toggle("d-md-block", showFacets);
+  // The landmark around the sidebar (its "Narrow down" heading) goes with the sidebar.
+  const aside = document.getElementById("facet-aside");
+  if (aside) aside.hidden = !showFacets;
   if (toggleWrap) toggleWrap.classList.toggle("d-none", !showFacets);
   if (!showFacets) {
     if (mobileBody) while (mobileBody.firstChild) mobileBody.removeChild(mobileBody.firstChild);
@@ -2144,6 +2142,29 @@ function renderActiveChips() {
     }));
   }
 
+  // The language and location filters have no control of their own on this page (they come from the
+  // advanced search or a link): a chip shows each one, and removes it.
+  (Array.isArray(state.lang) ? state.lang : []).filter(v => v !== "" && v !== "all").forEach(v => chips.push({
+    label: t("advance.lang") + ": " + languageLabel(v),
+    remove: () => {
+      state.lang = state.lang.filter(x => x !== v);
+      state.start = 0;
+      state.offset = 0;
+      runSearch();
+    }
+  }));
+  if (state.geo.lat && state.geo.lon && state.geo.distance) {
+    chips.push({
+      label: t("search.geo") + ": " + state.geo.lat + "," + state.geo.lon + " (" + state.geo.distance + ")",
+      remove: () => {
+        state.geo = { lat: "", lon: "", distance: "" };
+        state.start = 0;
+        state.offset = 0;
+        runSearch();
+      }
+    });
+  }
+
   // Filetype chips from state.fields.filetype
   (state.fields.filetype || []).forEach(v => chips.push({
     label: t("labels.facet_filetype_title") + ": " + t("labels.facet_filetype_" + v),
@@ -2193,7 +2214,7 @@ function renderActiveChips() {
 
   container.classList.remove("d-none");
 
-  const label = el("span", { className: "active-chips-label text-muted small me-2", text: t("facet.active_filters") + ":" });
+  const label = el("span", { className: "hd-list-label", text: t("facet.active_filters") });
   container.appendChild(label);
 
   chips.forEach(chip => {
@@ -2229,7 +2250,7 @@ export function renderPopularWords(words, targetEl) {
     return;
   }
   targetEl.classList.remove("d-none");
-  const label = el("span", { className: "me-2", text: t("labels.search_popular_word_word") });
+  const label = el("span", { className: "hd-list-label", text: t("labels.search_popular_word_word") });
   targetEl.appendChild(label);
   words.forEach((w, i) => {
     // data-spa anchor: the router intercepts the click and navigates to
@@ -2237,7 +2258,7 @@ export function renderPopularWords(words, targetEl) {
     // resets start, pushes history). No inline click handler — parity-r3 review:
     // an inline runSearch() here double-fired the search alongside the router.
     const a = el("a", {
-      className: "me-1" + (i >= 3 ? " d-sm-inline-block d-none" : ""),
+      className: "hd-chip" + (i >= 3 ? " d-sm-inline-block d-none" : ""),
       text: w,
       attrs: {
         href: "search?q=" + encodeURIComponent(w),
@@ -2263,25 +2284,6 @@ async function loadPopularWords() {
 }
 
 /**
- * Load popular words and render them into #results-popular-words when
- * features.popular_word is enabled (JSP parity for non-empty results page).
- */
-async function loadResultsPopularWords() {
-  const target = document.getElementById("results-popular-words");
-  if (!target) return;
-  const cfg = api.getConfig() || {};
-  if (!cfg.features || !cfg.features.popular_word) {
-    target.classList.add("d-none");
-    return;
-  }
-  try {
-    const env = await api.get("/popular-words");
-    const words = env.popular_words || [];
-    renderPopularWords(words, target);
-  } catch { /* best-effort */ }
-}
-
-/**
  * Render related query buttons above the results list (Feature 1).
  * Queries come from /api/v2/related-query (key: `queries`).
  *
@@ -2296,7 +2298,7 @@ function renderRelatedQueries(queries) {
     return;
   }
   container.classList.remove("d-none");
-  const label = el("span", { className: "related-queries-label text-muted small me-2", text: t("search.related_queries") + ":" });
+  const label = el("span", { className: "hd-list-label", text: t("search.related_queries") });
   container.appendChild(label);
   queries.forEach(q => {
     // data-spa anchor, like the popular words: the router intercepts the click and
@@ -2304,7 +2306,7 @@ function renderRelatedQueries(queries) {
     // bar carries the query (reload, share and Back keep it) and the link opens in a new
     // tab. The href is relative to <base href>, so it needs the "search" path.
     const btn = el("a", {
-      className: "btn btn-sm btn-outline-secondary me-1 mb-1",
+      className: "hd-chip",
       text: q,
       attrs: { href: "search?q=" + encodeURIComponent(q), "data-spa": "" }
     });
@@ -2414,13 +2416,9 @@ function renderPagination(env) {
   // Prev
   {
     const li = makeLi("page-item" + (env.prev_page ? "" : " disabled"));
-    li.setAttribute("aria-label", t("pagination.prev"));
     const a = makeLink(env.prev_page ? state.start - state.num : null);
-    const s1 = el("span", { attrs: { "aria-hidden": "true" } });
-    s1.appendChild(document.createTextNode("«"));
-    a.appendChild(s1);
-    a.appendChild(document.createTextNode(" "));
-    a.appendChild(el("span", { className: "visually-hidden", text: t("pagination.prev") }));
+    a.appendChild(el("span", { attrs: { "aria-hidden": "true" }, text: "‹ " }));
+    a.appendChild(document.createTextNode(t("pagination.prev")));
     a.addEventListener("click", onPlainClick(() => { if (env.prev_page) goToPage(state.start - state.num); }));
     li.appendChild(a);
     ul.appendChild(li);
@@ -2445,13 +2443,9 @@ function renderPagination(env) {
   // Next
   {
     const li = makeLi("page-item" + (env.next_page ? "" : " disabled"));
-    li.setAttribute("aria-label", t("pagination.next"));
     const a = makeLink(env.next_page ? state.start + state.num : null);
-    a.appendChild(el("span", { className: "visually-hidden", text: t("pagination.next") }));
-    a.appendChild(document.createTextNode(" "));
-    const s2 = el("span", { attrs: { "aria-hidden": "true" } });
-    s2.appendChild(document.createTextNode("»"));
-    a.appendChild(s2);
+    a.appendChild(document.createTextNode(t("pagination.next")));
+    a.appendChild(el("span", { attrs: { "aria-hidden": "true" }, text: " ›" }));
     a.addEventListener("click", onPlainClick(() => { if (env.next_page) goToPage(state.start + state.num); }));
     li.appendChild(a);
     ul.appendChild(li);

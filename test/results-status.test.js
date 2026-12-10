@@ -75,8 +75,16 @@ describe.each(STATUS_THEMES)("results-status banner [%s]", (theme) => {
     expect(status.textContent).not.toContain("Fixture B pages");
   });
 
+  // helpdesk puts the subject (query, or the label names) in the page's h1 and keeps the
+  // status to the counts: no {bq} in its strings. helpdesk.results.test.js covers that heading.
+  const subjectInHeading = !messages["labels.search_result_status"].includes("{bq}");
+
   it("names the category label, not an empty query, for a blank query", async () => {
     const status = await render("/search?q=&fields.label=fb&fields.label=fc");
+    if (subjectInHeading) {
+      expect(status.textContent).toContain(expected(messages, "labels.search_result_status"));
+      return;
+    }
     expect(status.textContent).toContain(
       expected(messages, "labels.search_result_status", "Fixture B pages, fc"));
     const bold = [...status.querySelectorAll("b")].map((b) => b.textContent);
@@ -86,6 +94,10 @@ describe.each(STATUS_THEMES)("results-status banner [%s]", (theme) => {
 
   it("names a label facet carried in ex_q for a blank query", async () => {
     const status = await render("/search?q=&ex_q=label%3Afa");
+    if (subjectInHeading) {
+      expect(status.textContent).toContain(expected(messages, "labels.search_result_status"));
+      return;
+    }
     expect(status.textContent).toContain(
       expected(messages, "labels.search_result_status", "Fixture A pages"));
   });

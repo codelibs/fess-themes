@@ -108,7 +108,9 @@ describe.each(themes)("%s: app.js and login", (theme) => {
   });
 });
 
-describe.each(themes.filter((t) => t !== "codesearch"))("%s: home search", (theme) => {
+// helpdesk has no options drawer (its sort is a select in the results toolbar and the rest lives in
+// the advanced search), so there are no drawer labels to carry; helpdesk.redesign.test.js covers its home search.
+describe.each(themes.filter((t) => t !== "codesearch" && t !== "helpdesk"))("%s: home search", (theme) => {
   it("carries the drawer's labels into the first search", async () => {
     setLocation("/");
     app = await bootApp(theme, {

@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Inline-Antworten",
-      "html": "<p>Klicken Sie auf ein Suchergebnis, und die Antwort wird direkt in der Ergebnisliste eingeblendet &mdash; es findet kein Seitenwechsel statt.</p><p>Lange Antworten werden optisch gekürzt, damit die Liste übersichtlich bleibt; eine Schaltfläche zum Erweitern erscheint nur, wenn der Text abgeschnitten wird. Der vollständige Text ist immer im Seiteninhalt vorhanden, sodass die Browsersuche (Strg+F / Cmd+F) und Screenreader auch im eingeklappten Zustand darauf zugreifen können.</p><p>Der eingeblendete Auszug stammt aus dem indexierten Inhalt der Seite. Die vollständige, formatierte Originalseite öffnen Sie über <strong>Originalseite anzeigen</strong>.</p>"
+      "id": "results",
+      "title": "Ergebnisse lesen",
+      "html": "<p>Jedes Ergebnis ist ein Link: Seitentitel, Ort der Seite auf der Website, ein hervorgehobener Auszug sowie Datum und Dateityp. Wählen Sie den Titel, um die Seite zu öffnen.</p><p>Mit <strong>Eingrenzen</strong> (auf kleinen Bildschirmen die Filterschaltfläche) beschränken Sie die Ergebnisse auf Kategorien. Die Schaltflächen für die Textgröße in der Kopfzeile (Klein / Standard / Groß) skalieren die ganze Seite; Ihre Wahl wird auf diesem Gerät gespeichert.</p><p>Mit <strong>Sortieren nach</strong> über den Ergebnissen ändern Sie die Reihenfolge. Anzahl der Ergebnisse pro Seite, Sprache und Ort finden Sie unter <strong>Erweiterte Suche</strong>, unterhalb des Suchfelds.</p><p>Ist die KI-Zusammenfassung aktiviert, kann über den Ergebnissen eine kurze, als <strong>Experimentell</strong> gekennzeichnete Zusammenfassung erscheinen. Sie kann Fehler enthalten; prüfen Sie die darunter genannten Quellen. Die Ergebnisse werden immer angezeigt, auch wenn keine Zusammenfassung entsteht.</p>"
     },
     {
       "id": "basic",

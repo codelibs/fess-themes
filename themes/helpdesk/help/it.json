@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Risposte in linea",
-      "html": "<p>Fare clic su un risultato di ricerca e la risposta si espande direttamente nell'elenco dei risultati &mdash; senza cambiare pagina.</p><p>Le risposte lunghe vengono troncate visivamente per mantenere l'elenco facile da scorrere; un pulsante per espanderle compare solo quando il testo non entra nello spazio disponibile. La risposta completa è sempre presente nella pagina, quindi la ricerca del browser (Ctrl+F / Cmd+F) e i lettori di schermo possono raggiungerla anche quando è compressa.</p><p>L'estratto in linea proviene dal contenuto indicizzato della pagina. Per la pagina originale completa e con tutta la formattazione, fare clic su <strong>Visualizza pagina originale</strong>.</p>"
+      "id": "results",
+      "title": "Come leggere i risultati",
+      "html": "<p>Ogni risultato è un collegamento: titolo della pagina, posizione della pagina nel sito, estratto con le parole evidenziate, data e tipo di file. Selezioni il titolo per aprire la pagina.</p><p>Usi <strong>Filtra</strong> (sugli schermi piccoli, il pulsante dei filtri) per limitare i risultati per categoria. I pulsanti della dimensione del testo nell’intestazione (Piccolo / Standard / Grande) ridimensionano l’intera pagina; la scelta viene ricordata su questo dispositivo.</p><p>Usa <strong>Ordina per</strong>, sopra i risultati, per cambiarne l'ordine. Numero di risultati per pagina, lingua e posizione si trovano in <strong>Ricerca avanzata</strong>, sotto la casella di ricerca.</p><p>Se il riepilogo IA è attivo, sopra i risultati può comparire un breve riepilogo contrassegnato come <strong>Sperimentale</strong>. Può contenere errori: controlli le fonti elencate sotto. I risultati sono sempre mostrati, anche se non viene creato alcun riepilogo.</p>"
     },
     {
       "id": "basic",

@@ -183,9 +183,14 @@ describe("helpdesk summary: the card in the page", () => {
     setLocation("/");
   });
 
-  it("the page has the slot as a polite live region", () => {
+  it("the slot sits above the results and is no live region: only a status element speaks", () => {
     mountIndexBody(THEME);
-    expect($("ai-summary").getAttribute("aria-live")).toBe("polite");
+    // A streamed answer in aria-live would be read out token by token; the status announces
+    // "writing" and "ready" instead.
+    expect($("ai-summary").hasAttribute("aria-live")).toBe(false);
+    expect($("ai-summary").closest("[aria-live]")).toBeNull();
+    expect($("ai-summary-status").getAttribute("role")).toBe("status");
+    expect($("ai-summary-status").contains($("ai-summary"))).toBe(false);
     expect($("ai-summary").compareDocumentPosition($("result")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -330,13 +335,13 @@ describe("helpdesk summary: the card in the page", () => {
     expect(b.controllers[0].abort).toHaveBeenCalled();
   });
 
-  it("removes the card when no first chunk comes within 8 seconds", async () => {
+  it("removes the card when no first chunk comes within FIRST_CHUNK_MS", async () => {
     const b = await boot();
     await search(b);
     const [stream] = b.streams;
     stream.emit("sources", { sources: SOURCES });
     expect(cardOf()).not.toBeNull();
-    await vi.advanceTimersByTimeAsync(7999);
+    await vi.advanceTimersByTimeAsync(summaryMod.FIRST_CHUNK_MS - 1);
     expect(cardOf()).not.toBeNull();
     await vi.advanceTimersByTimeAsync(1);
     expect($("ai-summary").children.length).toBe(0);
@@ -347,7 +352,7 @@ describe("helpdesk summary: the card in the page", () => {
   it("removes the card when no source and no chunk ever arrive", async () => {
     const b = await boot();
     await search(b);
-    await vi.advanceTimersByTimeAsync(8000);
+    await vi.advanceTimersByTimeAsync(summaryMod.FIRST_CHUNK_MS);
     expect(b.controllers[0].abort).toHaveBeenCalled();
     b.streams[0].emit("sources", { sources: SOURCES });
     expect(cardOf()).toBeNull();
@@ -358,11 +363,11 @@ describe("helpdesk summary: the card in the page", () => {
     await search(b);
     const [stream] = b.streams;
     stream.emit("sources", { sources: SOURCES });
-    await vi.advanceTimersByTimeAsync(7000);
+    await vi.advanceTimersByTimeAsync(summaryMod.FIRST_CHUNK_MS - 1000);
     stream.emit("chunk", { content: "Start" });
-    await vi.advanceTimersByTimeAsync(10000);
+    await vi.advanceTimersByTimeAsync(summaryMod.STALL_MS - 1);
     expect(cardOf()).not.toBeNull();
-    await vi.advanceTimersByTimeAsync(10001);
+    await vi.advanceTimersByTimeAsync(2);
     expect($("ai-summary").children.length).toBe(0);
   });
 
