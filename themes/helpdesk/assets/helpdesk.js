@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// FAQ-specific pure helpers for the HelpDesk theme.
+// Pure helpers for the HelpDesk theme: the excerpt, title, cache link, breadcrumb and file type
+// of a result, and the featured answers.
 //
 // DOM-free on purpose, so these helpers can be imported and unit-tested under
 // plain node (no browser, no jsdom). Keep DOM work in search.js/app.js.
 
 /**
- * The inline FAQ answer, as an HTML string safe to assign to innerHTML.
+ * The excerpt of a result, as an HTML string safe to assign to innerHTML.
  *
  * Returned VERBATIM. content_description is already innerHTML-safe: the v2 path
  * (SearchHandler -> SearchHelper -> DefaultSearcher:246 -> ViewHelper
@@ -14,24 +15,20 @@
  *
  * Not routed through format.js renderHighlightedSnippet(): that helper parses
  * with a <template>, and this module is DOM-free by contract (see the file
- * header), so it cannot call it. It also used to escape a second time — a
- * server-sent &amp; came back as &amp;amp; and rendered as a literal "&amp;" —
- * which is the original reason this returns verbatim. That double-escape is
- * fixed now, so search.js may wrap this value in renderHighlightedSnippet() at
+ * header), so it cannot call it. It also used to escape a second time (a
+ * server-sent &amp; came back as &amp;amp;), which is the original reason this
+ * returns verbatim; search.js may wrap the value in renderHighlightedSnippet() at
  * the innerHTML boundary if client-side sanitizing is ever wanted here.
  *
  * There is no digest fallback: getContentDescription() iterates hl_content AND
- * digest and only returns "" when both are blank, so `|| hit.digest` is dead code.
+ * digest and only returns "" when both are blank.
  *
- * How much text arrives is SERVER config, not theme config — see the theme
- * README. The defaults yield a ~120-character teaser, and
- * query.highlight.boundary.position.detect=true additionally chops everything
- * before the first match's clause.
+ * How much text arrives is SERVER config, not theme config: see the theme README.
  *
  * @param {object|null} hit - one entry of the /api/v2/search `data` array
  * @returns {string} HTML string (safe for innerHTML), or "" when unavailable
  */
-export function answerHtml(hit) {
+export function excerptHtml(hit) {
   if (!hit) return "";
   return hit.content_description || "";
 }
@@ -39,7 +36,7 @@ export function answerHtml(hit) {
 /**
  * The result-card title, as an HTML string safe to assign to innerHTML.
  *
- * Returned VERBATIM, symmetric with answerHtml() above. content_title is
+ * Returned VERBATIM, symmetric with excerptHtml() above. content_title is
  * innerHTML-safe for exactly the same reason content_description is: the v2
  * path (SearchHandler -> SearchHelper -> DefaultSearcher:245 -> ViewHelper
  * .getContentTitle -> escapeHighlight) runs the identical LaFunctions.h() +
@@ -49,8 +46,7 @@ export function answerHtml(hit) {
  * as answerHtml(): this module is DOM-free and that helper needs a <template>.
  * The double-escape it used to cause — a server-sent &#039; (or &amp;/&#034;)
  * doubled into a literal entity in the H3 heading — is fixed. That mattered
- * most here: in a FAQ theme the title IS the question, so apostrophes
- * ("What's", "Don't") made it the common case rather than an edge case.
+ * most here: an apostrophe in a title is common.
  *
  * @param {object|null} hit - one entry of the /api/v2/search `data` array
  * @returns {string} HTML string (safe for innerHTML), or "" when unavailable
@@ -147,4 +143,52 @@ export function plainTitle(d) {
 export function bestBets(env) {
   if (!env || !Array.isArray(env.related_contents)) return [];
   return env.related_contents.filter(s => typeof s === "string" && s.trim() !== "");
+}
+
+/**
+ * The place line of a result (the "breadcrumb"). Fess has no breadcrumb field, so it is built
+ * from what the document does carry:
+ *
+ *  1. the document's labels (the `label` field, a list of label values), as the names the
+ *     caller can resolve. `label` is in the /api/v2/search response only when the server lists
+ *     it in BOTH query.additional.response.fields and query.additional.api.response.fields.
+ *     A value the caller cannot name is skipped, never shown as a code.
+ *  2. otherwise the location of the document: the host and the folders of `site_path` (or of the
+ *     URL), without the file name.
+ *
+ * Nothing is invented: a document with neither has no place line.
+ *
+ * @param {object|null} d - result document
+ * @param {function(string):string} [nameOf] - label value -> display name ("" when unknown)
+ * @returns {{kind:"label"|"path"|"", parts:string[]}}
+ */
+export function crumbParts(d, nameOf) {
+  if (!d) return { kind: "", parts: [] };
+  const raw = Array.isArray(d.label) ? d.label : (typeof d.label === "string" && d.label ? [d.label] : []);
+  const names = [];
+  for (const v of raw) {
+    const name = typeof nameOf === "function" ? nameOf(String(v)) : "";
+    if (name && !names.includes(name)) names.push(name);
+  }
+  if (names.length > 0) return { kind: "label", parts: names };
+
+  const where = String(d.site_path || d.site || "") || String(d.url || "").replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+  const segments = where.split("?")[0].split("#")[0].split("/").filter(Boolean).map(seg => {
+    try { return decodeURIComponent(seg); } catch { return seg; }
+  });
+  if (segments.length === 0) return { kind: "", parts: [] };
+  // The last segment is the file (or the page); the place is what leads to it.
+  const parts = segments.length > 1 ? segments.slice(0, -1) : segments;
+  return { kind: "path", parts };
+}
+
+/**
+ * The file type of a result, lower case ("html", "pdf", "msword"...), or "" when unknown.
+ *
+ * @param {object|null} d
+ * @returns {string}
+ */
+export function fileType(d) {
+  if (!d || typeof d.filetype !== "string") return "";
+  return d.filetype.trim().toLowerCase();
 }
