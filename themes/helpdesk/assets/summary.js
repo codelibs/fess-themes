@@ -23,10 +23,11 @@ import * as api from "./api.js";
 import { t } from "./i18n.js";
 import { isSafeHref } from "./format.js";
 
-/** How long to wait for the first chunk before giving up on the card. */
-export const FIRST_CHUNK_MS = 8000;
+/** How long to wait for the first chunk before giving up on the card. A local model on a busy
+ *  machine can take well over ten seconds to start; a card that vanishes mid-wait reads as a bug. */
+export const FIRST_CHUNK_MS = 30000;
 /** How long a started answer may stay silent before the card is given up. */
-export const STALL_MS = 20000;
+export const STALL_MS = 30000;
 
 const SLOT_ID = "ai-summary";
 const STATUS_ID = "ai-summary-status";

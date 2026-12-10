@@ -148,9 +148,9 @@ clauses as the visible search). Events:
 
 **The card disappears on any failure.** Besides `no_answer` and `error`, it is removed on a
 transport/HTTP error (`RATE_LIMITED`, a network drop), when the stream ends without `done`,
-when no first `chunk` arrives within 8 s of the request (`FIRST_CHUNK_MS`; `sources` does not
+when no first `chunk` arrives within 30 s of the request (`FIRST_CHUNK_MS`; `sources` does not
 stop this clock, since it is sent before the model is called), and when a started answer is
-silent for 20 s (`STALL_MS`). A new search, `clearResultsView()` and every `fess:route:change`
+silent for 30 s (`STALL_MS`). A new search, `clearResultsView()` and every `fess:route:change`
 abort the stream, remove the card, and ignore events already read from it (a generation
 counter, not only `abort()`).
 
