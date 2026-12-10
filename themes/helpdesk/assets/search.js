@@ -484,19 +484,7 @@ function renderResultsStatus(env) {
       statusEl.appendChild(document.createTextNode(part));
     }
   });
-  if (env.exec_time != null) {
-    // The v2 API sends exec_time as a decimal string ("0.06"); a number is accepted too.
-    // Anything that does not parse falls back to query_time (milliseconds).
-    const execTime = typeof env.exec_time === "string" && env.exec_time.trim() !== ""
-      ? Number(env.exec_time)
-      : env.exec_time;
-    const execSec = Number.isFinite(execTime)
-      ? execTime.toFixed(2)
-      : (typeof env.query_time === "number" ? (env.query_time / 1000).toFixed(2) : null);
-    if (execSec !== null) {
-      statusEl.appendChild(document.createTextNode(" " + t("labels.search_result_time", [execSec])));
-    }
-  }
+
 }
 
 /**
@@ -590,82 +578,6 @@ function renderCurrentFilters() {
   });
 }
 
-/**
- * JSP parity (search.jsp always-visible options bar): populate #options-bar with
- * list-inline items showing current sort / num / lang / label (when enabled).
- * Each value badge is an <a> that toggles the #searchOptions drawer collapse
- * (JSP parity: searchResults.jsp options links open header.jsp #searchOptions).
- */
-function renderOptionsBar() {
-  const bar = document.getElementById("options-bar");
-  if (!bar) return;
-  while (bar.firstChild) bar.removeChild(bar.firstChild);
-
-  const cfg = api.getConfig() || {};
-
-  const makeItem = (labelText, valueText) => {
-    const li = el("li", { className: "list-inline-item" });
-    li.appendChild(el("span", { className: "hd-opt-label", text: labelText }));
-    li.appendChild(document.createTextNode(" "));
-    const a = el("a", {
-      className: "hd-opt-link",
-      text: valueText,
-      attrs: { href: "#searchOptions", "data-bs-toggle": "collapse" }
-    });
-    li.appendChild(a);
-    return li;
-  };
-
-  // Sort
-  const sortOpts = cfg.sort_options || [];
-  let sortLabel;
-  if (state.sort) {
-    const found = sortOpts.find(o => o.value === state.sort);
-    sortLabel = found ? t(found.label_key || found.value || "") : state.sort;
-  } else {
-    sortLabel = t("search.menu_score");
-  }
-  bar.appendChild(makeItem(t("search.menu_sort"), sortLabel));
-
-  // Num
-  const numNums = cfg.num_options && cfg.num_options.length > 0 ? cfg.num_options : [10, 20, 50];
-  const numText = t("search.menu_num_format", { num: state.num || (numNums[0] || 10) });
-  bar.appendChild(makeItem(t("search.menu_num"), numText));
-
-  // Lang
-  const selected = Array.isArray(state.lang) ? state.lang : (state.lang ? [state.lang] : []);
-  let langText;
-  if (selected.length === 0) {
-    langText = t("search.all");
-  } else {
-    langText = selected.map(langVal => {
-      const opt = (cfg.lang_options || []).find(o => o.value === langVal);
-      if (opt) {
-        const key = opt.label_key || ("labels.lang_" + langVal);
-        const resolved = t(key);
-        return (resolved !== key) ? resolved : (opt.label || langVal);
-      }
-      return langVal;
-    }).join(", ");
-  }
-  bar.appendChild(makeItem(t("search.menu_lang"), langText));
-
-  // Label (only when display_label_type is enabled)
-  if (cfg.features && cfg.features.display_label_type) {
-    const activeLabels = state.fields.label || [];
-    let labelText;
-    if (activeLabels.length === 0) {
-      labelText = t("search.all");
-    } else {
-      labelText = activeLabels.map(val => {
-        const opt = (cfg.label_options || []).find(o => o.value === val);
-        return opt ? (opt.name || opt.value) : val;
-      }).join(", ");
-    }
-    bar.appendChild(makeItem(t("search.menu_labels"), labelText));
-  }
-}
-
 function renderResults(env) {
   const list = document.getElementById("results");
   const meta = document.getElementById("results-meta");
@@ -691,12 +603,13 @@ function renderResults(env) {
     // A partial result with no hit (e.g. the search engine could not be reached) says nothing about
     // whether a document matches: the warning above the results is shown alone, not "did not match".
     empty.classList.toggle("d-none", !!env.partial);
+    // Nothing to count and nothing to sort: the toolbar goes with the results.
+    const toolbar = document.getElementById("subheader");
+    if (toolbar) toolbar.classList.add("d-none");
     // The hidden status region says what the visible empty state says, so it is announced.
     meta.textContent = env.partial || !dnm ? "" : dnm.textContent;
     const statusEl = document.getElementById("results-status");
     if (statusEl) statusEl.textContent = "";
-    const rpw = document.getElementById("results-popular-words");
-    if (rpw) rpw.classList.add("d-none");
     // The popular words of the empty state are fetched here, when it is shown: the home view has
     // its own request, and the pages that never show this state need none. A partial result with no
     // hit does not show the state.
@@ -706,8 +619,8 @@ function renderResults(env) {
   empty.classList.add("d-none");
   // C.1: populate the result-status banner
   renderResultsStatus(env);
-  // Load popular words for the results header slot (JSP parity: #1).
-  loadResultsPopularWords();
+  const toolbarEl = document.getElementById("subheader");
+  if (toolbarEl) toolbarEl.classList.remove("d-none");
   // #results-meta is intentionally left empty on success; status line (#results-status)
   // is the canonical count display. Error/network paths below still write to it.
   meta.textContent = "";
@@ -742,12 +655,12 @@ function renderResults(env) {
  */
 function clearResultsView() {
   summary.cancel();
-  ["results", "results-status", "results-popular-words", "pagination",
+  ["results", "results-status", "pagination",
     "facet-body", "facet-body-mobile", "active-chips"].forEach(id => {
     const node = document.getElementById(id);
     if (node) while (node.firstChild) node.removeChild(node.firstChild);
   });
-  ["results-popular-words", "subfooter", "empty-state", "results-warning",
+  ["subfooter", "empty-state", "results-warning", "subheader",
     "facet-toggle-wrap", "active-chips"].forEach(id => {
     const node = document.getElementById(id);
     if (node) node.classList.add("d-none");
@@ -973,7 +886,6 @@ async function runSearch() {
     renderFacets(env, labels);
     renderActiveChips();
     renderCurrentFilters();
-    renderOptionsBar();
     restoreLostFocus(focusBefore);
     // Hide inline validation error box on successful results.
     const eb = document.getElementById("search-error");
@@ -1245,25 +1157,20 @@ function renderSortOptions() {
   const rawOpts = cfg.sort_options && cfg.sort_options.length > 0
     ? cfg.sort_options
     : [{ value: "score.desc", label_key: "labels.search_result_sort_score_desc" }];
-  // JSP parity (searchOptions.jsp): a single empty-value placeholder heads the
-  // sort list, followed by the real sort options. The server's sort_options
-  // already supplies a leading value="" entry (labelled "Score"); drop it before
-  // prepending the placeholder so the list does not show a duplicate empty
-  // option + "Score"/"スコア順" pair.
-  const body = (rawOpts.length > 0 && (rawOpts[0].value == null || rawOpts[0].value === ""))
-    ? rawOpts.slice(1)
-    : rawOpts;
-  const opts = [
-    { value: "", label_key: "labels.advance_search_sort_default" },
-    ...body,
-  ];
-  for (const o of opts) {
+  // The sort select of the results toolbar: the first entry is the default order, which the
+  // server's sort_options already supplies as a leading value="" entry (labelled "Score"); a
+  // list without one gets "Score" in front, so the select never reads "- Sort -".
+  const opts = (rawOpts.length > 0 && (rawOpts[0].value == null || rawOpts[0].value === ""))
+    ? rawOpts
+    : [{ value: "", label_key: "search.menu_score" }, ...rawOpts];
+  // "score.desc" is the default order under another name: one "Score" entry, not two.
+  for (const o of opts.filter(o => o.value !== "score.desc")) {
     const opt = document.createElement("option");
     opt.value = o.value != null ? o.value : "";
     opt.textContent = t(o.label_key || o.value || "");
     sel.appendChild(opt);
   }
-  sel.value = state.sort || "";
+  sel.value = state.sort === "score.desc" ? "" : (state.sort || "");
 }
 
 /**
@@ -1687,6 +1594,18 @@ export function attach() {
   }
   const labelSelect = document.getElementById("labelSearchOption");
   if (labelSelect) labelSelect.addEventListener("change", () => { labelsPicked = true; });
+  // The sort select of the results toolbar re-runs the search at once: the page the user is on is
+  // dropped (the order changed), everything else in the address stays.
+  const sortSelect = document.getElementById("sortSearchOption");
+  if (sortSelect && sortSelect.closest(".hd-sort")) {
+    sortSelect.addEventListener("change", () => {
+      const params = new URLSearchParams(location.search);
+      if (sortSelect.value) params.set("sort", sortSelect.value); else params.delete("sort");
+      params.delete("start");
+      params.delete("offset");
+      navigate("search?" + params.toString());
+    });
+  }
   // Search-options "Clear" button (searchOptions.jsp #searchOptionsClearButton):
   // reset the drawer option controls (num/sort/lang/label + geo) to their defaults.
   // JSP parity: this is a purely visual reset — it does NOT re-run the search.
@@ -2253,25 +2172,6 @@ async function loadPopularWords() {
     const words = env.popular_words || [];
     if (words.length === 0) return;
     target.classList.remove("d-none");
-    renderPopularWords(words, target);
-  } catch { /* best-effort */ }
-}
-
-/**
- * Load popular words and render them into #results-popular-words when
- * features.popular_word is enabled (JSP parity for non-empty results page).
- */
-async function loadResultsPopularWords() {
-  const target = document.getElementById("results-popular-words");
-  if (!target) return;
-  const cfg = api.getConfig() || {};
-  if (!cfg.features || !cfg.features.popular_word) {
-    target.classList.add("d-none");
-    return;
-  }
-  try {
-    const env = await api.get("/popular-words");
-    const words = env.popular_words || [];
     renderPopularWords(words, target);
   } catch { /* best-effort */ }
 }

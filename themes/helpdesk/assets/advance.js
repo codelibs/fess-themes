@@ -302,6 +302,22 @@ export function attach() {
   const fNone  = makeField("advance.none",  "adv-none");
   const fSite  = makeField("advance.site",  "adv-site");
 
+  // Location filter (geo.location.point + geo.location.distance). It only means something on an
+  // index with a geo field, which the server does not announce, so it is a collapsed group: the
+  // results page no longer has an options panel to hold it. Helpdesk-only: the other themes keep
+  // theirs in their options drawer.
+  const fGeoLat  = makeField("search.geo_lat", "adv-geo-lat");
+  const fGeoLon  = makeField("search.geo_lon", "adv-geo-lon");
+  const fGeoDist = makeField("search.geo_distance", "adv-geo-distance");
+  fGeoLat.input.placeholder = "35.6895";
+  fGeoLon.input.placeholder = "139.6917";
+  fGeoDist.input.placeholder = "1km";
+  const geoGroup = document.createElement("details");
+  geoGroup.className = "mb-3 hd-geo";
+  const geoSummary = document.createElement("summary");
+  geoSummary.textContent = t("search.geo");
+  geoGroup.append(geoSummary, fGeoLat.wrap, fGeoLon.wrap, fGeoDist.wrap);
+
   // File type select — options sourced from server config (filetype_options) with canonical fallback
   const filetypeOptDefs = buildFiletypeOptions(serverConfig);
   const filetypeOpts = filetypeOptDefs.map(o => ({
@@ -471,6 +487,15 @@ export function attach() {
         opt.selected = langParams.includes(opt.value);
       }
     }
+    // geo: "lat,lon" and a distance
+    const geoPoint = (urlParams.get("geo.location.point") || "").split(",");
+    const geoDistance = urlParams.get("geo.location.distance") || "";
+    if (geoPoint.length === 2 && geoPoint[0] && geoPoint[1] && geoDistance) {
+      fGeoLat.input.value = geoPoint[0];
+      fGeoLon.input.value = geoPoint[1];
+      fGeoDist.input.value = geoDistance;
+      geoGroup.open = true;
+    }
     // fields.label (repeated param) → checkboxes
     const labelParams = urlParams.getAll("fields.label").filter(v => v !== "");
     if (labelParams.length > 0) {
@@ -574,6 +599,7 @@ export function attach() {
     fFiletype.wrap,
     fOcct.wrap,
     fSite.wrap,
+    geoGroup,
   );
 
   // Submit button — centered to match JSP (row justify-content-center / col-auto)
@@ -626,7 +652,7 @@ export function attach() {
 
     const params = new URLSearchParams(location.search);
     // ADV-5: delete only the params owned by advance search, preserve unrelated ones
-    for (const key of ["q", "start", "num", "sort", "lang", "ex_q"]) params.delete(key);
+    for (const key of ["q", "start", "num", "sort", "lang", "ex_q", "geo.location.point", "geo.location.distance"]) params.delete(key);
     for (const key of Array.from(params.keys())) { if (key.startsWith("fields.")) params.delete(key); }
     if (q) params.set("q", q);
 
@@ -659,6 +685,15 @@ export function attach() {
 
     const sortVal = fSort.input.value;
     if (sortVal) params.set("sort", sortVal);
+
+    // The location filter needs all three values, as in the search itself.
+    const geoLat = fGeoLat.input.value.trim();
+    const geoLon = fGeoLon.input.value.trim();
+    const geoDist = fGeoDist.input.value.trim();
+    if (geoLat && geoLon && geoDist) {
+      params.set("geo.location.point", geoLat + "," + geoLon);
+      params.set("geo.location.distance", geoDist);
+    }
 
     navigate("search?" + params.toString());
   });

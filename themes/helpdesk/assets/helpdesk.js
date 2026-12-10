@@ -30,7 +30,57 @@
  */
 export function excerptHtml(hit) {
   if (!hit) return "";
-  return hit.content_description || "";
+  return stripLeadingTitle(hit.content_description || "", plainTitle(hit));
+}
+
+/**
+ * Drop a leading repeat of the title from an excerpt.
+ *
+ * A page whose body starts with its own heading (the usual case for FAQ pages) has the title as
+ * the first words of `content`, so the highlighted excerpt opens with the title the card already
+ * shows as its link. The repeat is removed only when the excerpt really starts with the whole
+ * title (white space and the highlight tags are ignored while comparing); the highlight tags
+ * inside the removed part are not left unbalanced: a highlight that runs on past the title is
+ * reopened. An excerpt that does not start with the title is returned as it is.
+ *
+ * @param {string} html - the excerpt as the server sends it (escaped, <strong>/<em> only)
+ * @param {string} title - the plain-text title
+ * @returns {string}
+ */
+export function stripLeadingTitle(html, title) {
+  const want = Array.from(String(title || "").replace(/\s+/g, ""));
+  if (want.length === 0 || !html) return html;
+  const ENT = { lt: "<", gt: ">", amp: "&", "#034": '"', "#039": "'" };
+  let i = 0;
+  let w = 0;
+  let open = "";
+  const tagAt = (pos) => /^<(\/?)(strong|em)>/.exec(html.slice(pos, pos + 12));
+  while (w < want.length) {
+    if (i >= html.length) return html;
+    const c = html[i];
+    if (c === "<") {
+      const m = tagAt(i);
+      if (!m) return html;
+      open = m[1] === "" ? m[2] : "";
+      i += m[0].length;
+      continue;
+    }
+    if (/\s/.test(c)) { i++; continue; }
+    let ch = c;
+    let len = 1;
+    if (c === "&") {
+      const m = /^&(lt|gt|amp|#034|#039);/.exec(html.slice(i, i + 6));
+      if (m) { ch = ENT[m[1]]; len = m[0].length; }
+    }
+    if (ch !== want[w]) return html;
+    w++;
+    i += len;
+  }
+  // a highlight that ends exactly with the title closes with it
+  for (let m = tagAt(i); m && m[1] === "/"; m = tagAt(i)) { open = ""; i += m[0].length; }
+  const rest = html.slice(i).replace(/^\s+/, "");
+  if (rest === "") return "";
+  return (open ? "<" + open + ">" : "") + rest;
 }
 
 /**
@@ -146,21 +196,21 @@ export function bestBets(env) {
 }
 
 /**
- * The place line of a result (the "breadcrumb"). Fess has no breadcrumb field, so it is built
- * from what the document does carry:
+ * The place line of a result. Fess has no breadcrumb field, so it is built from what the
+ * document does carry:
  *
  *  1. the document's labels (the `label` field, a list of label values), as the names the
  *     caller can resolve. `label` is in the /api/v2/search response only when the server lists
  *     it in BOTH query.additional.response.fields and query.additional.api.response.fields.
  *     A value the caller cannot name is skipped, never shown as a code.
- *  2. otherwise the location of the document: the host and the folders of `site_path` (or of the
- *     URL), without the file name.
+ *  2. otherwise the address of the page, as plain text without the scheme (a path split into
+ *     chevron crumbs would pretend to be a site hierarchy the document does not have).
  *
  * Nothing is invented: a document with neither has no place line.
  *
  * @param {object|null} d - result document
  * @param {function(string):string} [nameOf] - label value -> display name ("" when unknown)
- * @returns {{kind:"label"|"path"|"", parts:string[]}}
+ * @returns {{kind:"label"|"url"|"", parts:string[]}}
  */
 export function crumbParts(d, nameOf) {
   if (!d) return { kind: "", parts: [] };
@@ -172,14 +222,23 @@ export function crumbParts(d, nameOf) {
   }
   if (names.length > 0) return { kind: "label", parts: names };
 
-  const where = String(d.site_path || d.site || "") || String(d.url || "").replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
-  const segments = where.split("?")[0].split("#")[0].split("/").filter(Boolean).map(seg => {
-    try { return decodeURIComponent(seg); } catch { return seg; }
-  });
-  if (segments.length === 0) return { kind: "", parts: [] };
-  // The last segment is the file (or the page); the place is what leads to it.
-  const parts = segments.length > 1 ? segments.slice(0, -1) : segments;
-  return { kind: "path", parts };
+  // No label: the address of the page as plain text, the way a search engine shows it.
+  const text = displayUrl(d);
+  return text ? { kind: "url", parts: [text] } : { kind: "", parts: [] };
+}
+
+/**
+ * The address of a document without the scheme ("www.example.com/a/b.html"), decoded for reading.
+ * The URL is used as the server sends it; `site_path` (host-less) only when there is no URL.
+ *
+ * @param {object|null} d
+ * @returns {string}
+ */
+export function displayUrl(d) {
+  if (!d) return "";
+  const raw = String(d.url_link || d.url || d.site_path || "").replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+  const text = raw.split("#")[0].replace(/\/$/, "");
+  try { return decodeURIComponent(text); } catch { return text; }
 }
 
 /**
