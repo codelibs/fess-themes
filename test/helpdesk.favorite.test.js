@@ -26,7 +26,7 @@ describe(`${THEME}: the favorite star's stylesheet contract`, () => {
     let cursor = null;
     for (const rule of sheet.cssRules) {
       const names = (rule.selectorText || "").split(",").map((n) => n.trim());
-      if (names.includes('.result-card .favorite-btn[aria-disabled="true"]')) cursor = rule.style.getPropertyValue("cursor");
+      if (names.includes('.hd-hit .favorite-btn[aria-disabled="true"]')) cursor = rule.style.getPropertyValue("cursor");
     }
     expect(cursor).toBe("default");
   });

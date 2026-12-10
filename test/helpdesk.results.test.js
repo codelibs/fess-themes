@@ -211,21 +211,21 @@ describe("helpdesk layout: stylesheet contract", () => {
     return value;
   }
 
-  it("lets a question title wrap instead of ending in an ellipsis", () => {
-    // .text-truncate is nowrap + ellipsis; the title rule, which is more specific, undoes it
-    expect(declared("#result .title.text-truncate", "white-space")).toBe("normal");
-    expect(declared("#result .title.text-truncate", "overflow")).toBe("visible");
-    expect(declared("#result .title.text-truncate", "overflow-wrap")).toBe("anywhere");
+  it("lets a result title wrap instead of ending in an ellipsis", () => {
+    expect(declared(".hd-hit .title", "overflow-wrap")).toBe("anywhere");
+    expect(declared(".hd-hit .title", "white-space")).toBeNull();   // never nowrap
+    expect(declared(".hd-hit .title", "text-overflow")).toBeNull();
   });
 
   it("lets the echoed query wrap anywhere", () => {
-    expect(declared("#empty-did-not-match", "overflow-wrap")).toBe("anywhere");
-    expect(declared("#results-status", "overflow-wrap")).toBe("anywhere");
+    expect(declared(".hd-empty-title", "overflow-wrap")).toBe("anywhere");
+    expect(declared(".hd-results-status", "overflow-wrap")).toBe("anywhere");
+    expect(declared(".hd-results-heading", "overflow-wrap")).toBe("anywhere");
   });
 
-  it("lets the featured answer and the inline answer wrap anywhere", () => {
+  it("lets the featured answer and the excerpt wrap anywhere", () => {
     expect(declared(".hd-best-bet-body", "overflow-wrap")).toBe("anywhere");
-    expect(declared(".hd-answer", "overflow-wrap")).toBe("anywhere");
+    expect(declared(".hd-excerpt", "overflow-wrap")).toBe("anywhere");
   });
 
   it("keeps a cache metadata value (URL, document id) inside the row: no start margin, wraps anywhere", () => {

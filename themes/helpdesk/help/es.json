@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Respuestas en línea",
-      "html": "<p>Haga clic en un resultado de búsqueda y su respuesta se despliega directamente en la lista de resultados &mdash; no hay cambio de página.</p><p>Las respuestas largas se recortan visualmente para mantener la lista clara; el botón para expandir solo aparece cuando el texto se desborda. El texto completo siempre está presente en la página, por lo que la búsqueda del navegador (Ctrl+F / Cmd+F) y los lectores de pantalla pueden acceder a él incluso mientras está contraído.</p><p>El extracto mostrado en línea procede del contenido indexado de la página. Para ver el original completo con su formato, haga clic en <strong>Ver página original</strong>.</p>"
+      "id": "results",
+      "title": "Cómo leer los resultados",
+      "html": "<p>Cada resultado es un enlace: el título de la página, su ubicación en el sitio, un extracto con las palabras resaltadas, y su fecha y tipo de archivo. Seleccione el título para abrir la página.</p><p>Use <strong>Filtrar</strong> (en pantallas pequeñas, el botón de filtros) para limitar los resultados por categoría. Los botones de tamaño de texto del encabezado (Pequeño / Normal / Grande) escalan toda la página; su elección se recuerda en este dispositivo.</p><p>Si el resumen con IA está activado, puede aparecer sobre los resultados un resumen breve marcado como <strong>Experimental</strong>. Puede contener errores, así que compruebe las fuentes indicadas debajo. Los resultados se muestran siempre, aunque no se genere un resumen.</p>"
     },
     {
       "id": "basic",

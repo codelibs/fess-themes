@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Satır İçi Yanıtlar",
-      "html": "<p>Bir arama sonucuna tıkladığınızda yanıtı sonuç listesinin içinde açılır &mdash; başka bir sayfaya geçilmez.</p><p>Uzun yanıtlar, liste kolayca taranabilsin diye görsel olarak kısaltılır; genişletme düğmesi yalnızca metin sığmadığında görünür. Yanıtın tamamı her zaman sayfada bulunur; bu nedenle tarayıcı araması (Ctrl+F / Cmd+F) ve ekran okuyucular daraltılmış durumdayken bile ona ulaşabilir.</p><p>Satır içi alıntı, sayfanın dizine eklenmiş içeriğinden alınır. Eksiksiz ve tam biçimlendirilmiş orijinal sayfa için <strong>Orijinal sayfayı görüntüle</strong>'ye tıklayın.</p>"
+      "id": "results",
+      "title": "Sonuçları okuma",
+      "html": "<p>Her sonuç bir bağlantıdır: sayfa başlığı, sayfanın sitedeki yeri, sözcükleri vurgulanmış bir alıntı, tarih ve dosya türü. Sayfayı açmak için başlığı seçin.</p><p>Sonuçları kategoriye göre daraltmak için <strong>Sonuçları daralt</strong> (küçük ekranlarda filtre düğmesi) seçeneğini kullanın. Üst bilgideki metin boyutu düğmeleri (Küçük / Standart / Büyük) tüm sayfayı ölçekler; seçiminiz bu cihazda saklanır.</p><p>Yapay zekâ özeti etkinse sonuçların üstünde <strong>Deneysel</strong> olarak işaretlenmiş kısa bir özet görünebilir. Hata içerebilir; altında listelenen kaynakları kontrol edin. Özet oluşturulmasa bile sonuçlar her zaman gösterilir.</p>"
     },
     {
       "id": "basic",

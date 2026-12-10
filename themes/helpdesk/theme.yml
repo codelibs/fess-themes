@@ -2,9 +2,9 @@ apiVersion: fess.codelibs.org/v1
 kind: StaticTheme
 name: helpdesk
 displayName: "HelpDesk"
-version: "15.11.2"
+version: "15.11.3"
 author: "CodeLibs Project"
-description: "FAQ and support-site theme for Fess. Answers expand inline in an accordion — no page navigation — with featured answers, category browsing and optional AI escalation, built on /api/v2/*."
+description: "Plain, accessible search theme for municipal and corporate sites. A navy, WCAG 2.1 AA layout with a link list of results (place, excerpt, date, file type), category tiles, text size control, filters, an optional AI summary and AI chat entry, built on /api/v2/*."
 license: "Apache-2.0"
 homepage: "https://fess.codelibs.org/"
 minFessVersion: "15.11"

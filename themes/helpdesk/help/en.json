@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Inline Answers",
-      "html": "<p>Click a search result and its answer expands inline in the results list &mdash; there is no page navigation.</p><p>Long answers are clamped visually so the list stays scannable; a toggle appears only when the text overflows. The full answer is always present in the page, so browser search (Ctrl+F / Cmd+F) and screen readers can still reach it even while collapsed.</p><p>The inline excerpt is drawn from the page's indexed content. For the complete, fully formatted original page, click <strong>View original page</strong>.</p>"
+      "id": "results",
+      "title": "Reading the Results",
+      "html": "<p>Each result is a link: the page title, where the page sits on the site, a highlighted excerpt, and its date and file type. Select the title to open the page.</p><p>Use <strong>Narrow down</strong> (on small screens, the filter button) to limit the results by category. The text size buttons in the header (Small / Standard / Large) scale the whole page; your choice is remembered on this device.</p><p>When AI summary is enabled, a short summary marked <strong>Experimental</strong> may appear above the results. It can contain errors, so check the sources listed under it. The results below are always shown even if no summary is made.</p>"
     },
     {
       "id": "basic",

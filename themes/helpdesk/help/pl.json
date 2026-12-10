@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Odpowiedzi na liście wyników",
-      "html": "<p>Kliknij wynik wyszukiwania, a jego odpowiedź rozwinie się bezpośrednio na liście wyników &mdash; bez przechodzenia na inną stronę.</p><p>Długie odpowiedzi są wizualnie skracane, aby lista pozostała przejrzysta; przełącznik rozwijania pojawia się tylko wtedy, gdy tekst się nie mieści. Pełna odpowiedź jest zawsze obecna na stronie, dzięki czemu wyszukiwanie w przeglądarce (Ctrl+F / Cmd+F) i czytniki ekranu mogą do niej dotrzeć nawet wtedy, gdy jest zwinięta.</p><p>Wyświetlany fragment pochodzi z zaindeksowanej treści strony. Aby zobaczyć pełną, w pełni sformatowaną oryginalną stronę, kliknij <strong>Zobacz oryginalną stronę</strong>.</p>"
+      "id": "results",
+      "title": "Jak czytać wyniki",
+      "html": "<p>Każdy wynik jest linkiem: tytuł strony, jej miejsce w witrynie, fragment z wyróżnionymi słowami oraz data i typ pliku. Wybierz tytuł, aby otworzyć stronę.</p><p>Opcja <strong>Zawęź wyniki</strong> (na małych ekranach przycisk filtrów) ogranicza wyniki do kategorii. Przyciski rozmiaru tekstu w nagłówku (Mały / Standardowy / Duży) skalują całą stronę; wybór jest zapamiętywany na tym urządzeniu.</p><p>Gdy włączone jest podsumowanie AI, nad wynikami może pojawić się krótkie podsumowanie oznaczone jako <strong>Eksperymentalne</strong>. Może zawierać błędy, dlatego sprawdź źródła wymienione pod nim. Wyniki są zawsze wyświetlane, nawet jeśli podsumowanie nie powstanie.</p>"
     },
     {
       "id": "basic",

@@ -183,9 +183,14 @@ describe("helpdesk summary: the card in the page", () => {
     setLocation("/");
   });
 
-  it("the page has the slot as a polite live region", () => {
+  it("the slot sits above the results and is no live region: only a status element speaks", () => {
     mountIndexBody(THEME);
-    expect($("ai-summary").getAttribute("aria-live")).toBe("polite");
+    // A streamed answer in aria-live would be read out token by token; the status announces
+    // "writing" and "ready" instead.
+    expect($("ai-summary").hasAttribute("aria-live")).toBe(false);
+    expect($("ai-summary").closest("[aria-live]")).toBeNull();
+    expect($("ai-summary-status").getAttribute("role")).toBe("status");
+    expect($("ai-summary-status").contains($("ai-summary"))).toBe(false);
     expect($("ai-summary").compareDocumentPosition($("result")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

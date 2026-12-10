@@ -1,9 +1,9 @@
 {
   "sections": [
     {
-      "id": "accordion",
-      "title": "Jawaban Sebaris",
-      "html": "<p>Klik hasil pencarian dan jawabannya akan terbuka langsung di dalam daftar hasil &mdash; tanpa berpindah halaman.</p><p>Jawaban yang panjang dipotong secara visual agar daftar tetap mudah dipindai; tombol untuk membukanya hanya muncul jika teksnya melebihi ruang. Jawaban lengkap selalu ada di halaman, sehingga pencarian browser (Ctrl+F / Cmd+F) dan pembaca layar tetap dapat menjangkaunya meskipun sedang diciutkan.</p><p>Kutipan sebaris diambil dari konten halaman yang diindeks. Untuk halaman asli yang lengkap dengan format utuh, klik <strong>Lihat halaman asli</strong>.</p>"
+      "id": "results",
+      "title": "Cara membaca hasil",
+      "html": "<p>Setiap hasil adalah tautan: judul halaman, lokasi halaman di situs, kutipan dengan kata yang disorot, serta tanggal dan jenis file. Pilih judul untuk membuka halaman.</p><p>Gunakan <strong>Persempit hasil</strong> (di layar kecil, tombol filter) untuk membatasi hasil menurut kategori. Tombol ukuran teks di header (Kecil / Standar / Besar) mengubah ukuran seluruh halaman; pilihan Anda disimpan di perangkat ini.</p><p>Jika ringkasan AI diaktifkan, ringkasan singkat bertanda <strong>Eksperimental</strong> dapat muncul di atas hasil. Ringkasan bisa keliru, jadi periksa sumber yang tercantum di bawahnya. Hasil selalu ditampilkan, meskipun ringkasan tidak dibuat.</p>"
     },
     {
       "id": "basic",

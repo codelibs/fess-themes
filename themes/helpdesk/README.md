@@ -1,16 +1,14 @@
-# HelpDesk — Fess FAQ / Support-Site Theme
+# HelpDesk — Fess Theme for Municipal and Corporate Sites
 
-HelpDesk is a **self-contained** Fess theme that ships **no Bootstrap**,
-built for FAQ and support-site search. Its defining feature is that a search
-result **is** the answer: clicking a result expands its excerpt **inline**,
-in place, with no page navigation — no accordion animation delay, no round
-trip, just a CSS clamp toggled off. Long or image-heavy answers fall back to
-a "View original page" link into the full cached source. The rest of the UI
-(persistent left facet sidebar, blue/purple/gray palette, docs-grade
-typography — see [`DESIGN.md`](DESIGN.md) in this theme) follows the same
-foundation as this repository's other `docuforge`-derived themes, and it
-exercises the same `/api/v2/*` surface, so it remains a drop-in alternative
-to the bundled `bootstrap` reference theme it was built from.
+HelpDesk is a **self-contained** Fess theme that ships **no Bootstrap**: a plain,
+standard-looking search UI for the public site of a city hall, an agency or a company.
+Results are an ordinary **list of links** — where the page sits on the site, the page title as
+a link, a highlighted excerpt, the date and the file type — with a navy header, a filter
+column and a pager. Accessibility is a requirement, not a polish step: it is built to meet
+WCAG 2.1 AA (JIS X 8341-3 AA) — contrast of 4.5:1 for text (most of it 7:1), a 3px focus
+outline, 44px targets, landmarks, a skip link, a text-size control in the header, and support
+for forced colors and reduced motion. See [`DESIGN.md`](DESIGN.md) in this theme for the
+tokens, the components and the accessibility contract.
 
 Activate it by setting `theme.default=helpdesk` in the admin UI
 (`/admin/theme/`) or by binding it to a virtual host.
@@ -19,46 +17,53 @@ Activate it by setting `theme.default=helpdesk` in the admin UI
 
 | Feature | Notes |
 |---|---|
-| **Inline accordion answers** | Click a result and its excerpt expands in the results list itself (`.hd-answer` / `.hd-answer-toggle`); the clamp is CSS-only, so expanding costs no request. See `DESIGN.md` for the accessibility contract. |
-| **"View original page"** | Always shown when a cache exists, independent of whether there is an inline excerpt to expand — the only path back to the source for image-only or near-empty pages. |
+| **Result list** | Each hit: a place line, the title (a link), a highlighted excerpt (three lines, the full text stays in the page), and a meta row — date (`last_modified`, else `created`), file type, size for non-HTML files only, view count, cache link, "copy URL", favorite. |
+| **Place line** | The `label` field of the hit, shown by label name (`/api/v2/labels`), when the server sends it; otherwise the host and folders of `site_path` / the URL. Nothing is invented: a hit with neither has no place line. See "Server settings". |
+| **Filters** | A "Narrow down" column (category, period, size, file type — what the server facets) on wide screens, a "Filter" button and panel on small ones; the selected value is bold, barred and checked, not only coloured. |
+| **Category tiles** | The home page renders one tile per label that `/api/v2/labels` returns (the name only), linking into `?q=&fields.label=<value>`. That endpoint filters by role, virtual host, **and the request's `Accept-Language`** — see "Known limitations". |
+| **Popular searches** | The words of `/api/v2/popular-words` (home page, results page and the empty state) when `features.popular_word` is on. |
 | **Featured answer** | An admin-authored "best bet" card (`/admin/relatedcontent/`) sourced from `related_contents` and sanitized before render. |
-| **Category tiles** | The home view renders one tile per label that `/api/v2/labels` returns, linking straight into `?q=&fields.label=<value>` category browsing. That endpoint filters by role, by virtual host, **and by the request's `Accept-Language`** — see "Known limitations". |
-| **AI summary card** | With `features.ai_summary_enabled` on, a card above the results summarizes the top hits with `[n]` citations that link to the cited pages, shows an "AI-generated, check the sources" notice, and tags each cited result with a "Summary source" badge. Results render first and never wait for it; on "no answer", an error, a timeout or a stream that ends early the card is removed and the badges with it. See `DESIGN.md` ("The AI summary card") for the contract. |
-| **Optional AI escalation** | The existing RAG chat view (gated by the `rag_chat_enabled` feature flag) is reused unmodified as an escalation path for questions the FAQ excerpts don't answer. |
+| **Text size** | Small / Standard / Large buttons in the header scale the whole page (the root font-size is 87.5% / 100% / 125%, everything else is in `rem`); the choice is kept in `localStorage` and applied before the first paint. |
+| **Site name and logo** | The header shows `site_name` from `/api/v2/ui/config`; the logo is the replaceable `assets/logo-head.png` (white, 103x22). Nothing about the site is hard-coded. |
+| **AI summary card** | With `features.ai_summary_enabled` on, a card above the results summarizes the top hits with `[n]` citations that link to the cited pages, an "Experimental" badge and an "AI-generated, check the sources" notice, and tags each cited result with a "Summary source" badge. Results render first and never wait for it; on "no answer", an error, a timeout or a stream that ends early the card is removed with the badges. The streamed text is not a live region; a status element announces "writing" and "ready". See `DESIGN.md`. |
+| **Optional AI chat** | The RAG chat view (gated by `features.rag_chat_enabled`) is linked from the header and from the summary card. |
+| **Everything else** | Suggest combobox, advanced search, login / profile, help, the error page, sort, language, related searches, pagination — as in the other themes. |
 
-⚠️ **This theme does not work correctly on stock Fess defaults.** See
-"Required server settings" below before evaluating it.
+The theme works on stock Fess defaults. The settings under "Server settings" make the
+place line and the excerpts better; none is required.
 
 ## Layout
 
 ```
 helpdesk/
 ├── theme.yml           # manifest (kind: StaticTheme, name: helpdesk)
-├── index.html          # SPA shell — semantic HTML5, no Bootstrap
+├── index.html          # SPA shell — semantic HTML5, landmarks, skip link, no Bootstrap
 ├── thumbnail.png       # shown in /admin/theme/ (≤512KB, ≤512x512)
 ├── assets/
 │   ├── compat.js       # Bootstrap-JS-API shim (Modal/Collapse/Dropdown/Offcanvas/Tooltip)
-│   ├── styles.css      # self-contained HelpDesk stylesheet (tokens + utilities + components)
-│   ├── app.js          # entry point; loads modules in order; renders home category tiles
+│   ├── styles.css      # self-contained stylesheet: --hd-* tokens, utilities, components
+│   ├── textsize-init.js# classic head script: applies the saved text size before first paint
+│   ├── textsize.js     # the header text-size buttons (aria-pressed, localStorage in try/catch)
+│   ├── app.js          # entry point; header brand, views, home category tiles, footer
 │   ├── api.js          # centralised fetch wrapper (CSRF, envelope)
 │   ├── auth.js         # login, logout, /auth/me probe
-│   ├── search.js       # search, facets, pagination, sort, favorite, and the FAQ accordion
-│   ├── helpdesk.js     # FAQ-specific pure helpers (answer/title HTML, cache href, best bets) — DOM-free, unit tested
-│   ├── summary.js      # AI summary card (features.ai_summary_enabled): POST /api/v2/search/summary over SSE, citation chips, source badges
+│   ├── search.js       # search, result list, filters, pagination, sort, favorite
+│   ├── helpdesk.js     # pure helpers (excerpt/title HTML, place line, file type, cache href, best bets) — DOM-free, unit tested
+│   ├── summary.js      # AI summary card (features.ai_summary_enabled): POST /api/v2/search/summary over SSE
 │   ├── advance.js      # advanced-search form
-│   ├── chat.js         # optional RAG chat (rag_chat_enabled feature flag) — the AI-escalation path
-│   ├── cache.js        # document cache viewer (sandboxed iframe) — the "View original page" target
+│   ├── chat.js         # optional RAG chat (rag_chat_enabled feature flag)
+│   ├── cache.js        # document cache viewer (sandboxed iframe)
 │   ├── profile.js      # password change form
 │   ├── error.js        # error pages (400/404/429/500/503)
 │   ├── help.js         # help page renderer
 │   ├── format.js       # date/size/HTML-sanitiser helpers
 │   ├── markdown.js     # minimal markdown renderer (chat)
-│   ├── i18n.js         # JSON bundle loader; navigator.language → en/ja
+│   ├── i18n.js         # JSON bundle loader; navigator.language → locale
 │   ├── router.js       # client-side SPA router
-│   ├── logo.png        # home hero logo
-│   └── logo-head.png   # header brand logo (white, sits on the dark top-bar)
+│   ├── logo.png        # logo (same file in every theme)
+│   └── logo-head.png   # header brand logo (white, sits on the navy header; replace it for your site)
 ├── i18n/               # messages.<locale>.json (16 locales)
-├── help/               # <locale>.json help content (16 locales) — includes an "accordion" section
+├── help/               # <locale>.json help content (16 locales) — includes a "results" section
 └── README.md
 ```
 
@@ -80,11 +85,11 @@ resurfaced as visible text. Every theme in this repository shares that same
 by **porting** any future change to it into every theme's `format.js`, never
 by overwriting one theme's file with another's — an overwrite would clobber
 whichever theme happens to pick up a change first. `search.js` and `app.js`
-carry this theme's real deltas (the accordion render path, best-bet card,
-home category tiles), and `assets/helpdesk.js` is new — a small, DOM-free
-module of FAQ-specific helpers (`answerHtml`, `titleHtml`, `hasCache`,
-`cacheHref`, `plainTitle`, `bestBets`), kept separate from `search.js` so it
-can be unit tested under plain Node with no browser or DOM shim required.
+carry this theme's real deltas (the result list, the filters, the header, the home category
+tiles), and `assets/helpdesk.js`, `assets/textsize.js` and `assets/textsize-init.js` are
+new. `helpdesk.js` is a small, DOM-free module of helpers (`excerptHtml`, `titleHtml`,
+`crumbParts`, `fileType`, `hasCache`, `cacheHref`, `plainTitle`, `bestBets`), kept separate from `search.js`
+so it can be unit tested under plain Node with no browser or DOM shim required.
 
 ## Bootstrap compatibility shim (`assets/compat.js`)
 
@@ -108,54 +113,32 @@ theme's own `auth.js` avoids that dependency.
 
 ---
 
-## ★ Required server settings
+## Server settings
 
-**These are required, not recommended.** On a stock Fess install, the inline
-answer is a ~120-character teaser with its opening clause silently
-discarded — not a usable answer. Set all four before evaluating this theme:
+Nothing here is required. Two things improve what the list shows.
+
+**1. The place line needs `label` in the API response.** Fess returns a hit's `label`
+only when it is listed in **both** of these (`SearchHandler.filterDocuments` keeps a field only
+if the API response-field config allows it, and `QueryFieldConfig.isApiResponseField` checks the
+second one):
 
 ```properties
-# Without these the inline answer is a ~120-character teaser with its opening
-# clause silently removed — not an answer.
-query.highlight.fragment.size=1000
-query.highlight.number.of.fragments=1
-
-# true (the default) discards everything before the first match's clause: on
-# a match, ViewHelper.escapeHighlight() walks backward from the match and cuts
-# at the nearest "terminal" character — and query.highlight.terminal.chars
-# includes U+002C, a COMMA. Any clause before the first comma before a match
-# is silently dropped, not just sentence starts.
-query.highlight.boundary.position.detect=false
-
-# 0 (the default) means: when there is no query to highlight against — e.g.
-# category browsing via /search?q=&fields.label=X — no hl_content is
-# produced at all, and the answer falls back to `digest`, which is capped at
-# crawler.document.html.max.digest.length (see below). fragment.size above
-# has NO effect on this path; only no.match.size controls it.
-query.highlight.no.match.size=500
-
-# Raises the floor for the digest fallback path above. Requires a re-crawl —
-# it only affects content indexed after the change. NOTE: this covers the
-# HTML/web crawl only. If the FAQ is published as PDF/Office files, raise
-# crawler.document.file.max.digest.length (default 200) as well — see known
-# limitation 6.
-crawler.document.html.max.digest.length=500
+query.additional.response.fields=label
+query.additional.api.response.fields=label
 ```
 
-`fragment.size=1000` and `no.match.size=500` are the values measured against
-the `docker-faqsearch` demo corpus (see that repo's
-`conf/fess_config.overlay.properties` for the full measurement writeup): its
-longest answer is 445 characters, and 1000 / 500 were the smallest of
-500/1000/2000/3000 that carried it whole on the keyword-search and
-category-browsing paths respectively. **These two values are
-deployment-specific** — they depend on the length of a typical answer in
-your corpus, and a corpus with longer answers needs larger numbers. Measure
-your own corpus with a real verification pass (search for a term inside
-your longest answer's last sentence, confirm `content_description` isn't
-truncated) rather than assuming these numbers transfer as-is. Until you have
-measured your own values, start from a generous placeholder (e.g.
-`fragment.size=2000`, `no.match.size=2000`) and tune down once you can see
-real answers rendering without excess trailing text.
+(Append to the values you already have, comma-separated.) Without them the theme falls back
+to the host and folders of the page's location (`site_path`, else the URL), and says nothing
+when neither is available.
+
+**2. The excerpt length.** The excerpt shows three lines of `content_description`. The stock
+highlight settings give about 120 characters; for a longer excerpt raise
+`query.highlight.fragment.size` (a global setting: every search response grows with it, on
+every theme), and for category browsing without a query raise
+`query.highlight.no.match.size` and `crawler.document.html.max.digest.length` (a re-crawl is
+needed; PDFs and Office files use `crawler.document.file.max.digest.length`). Set
+`query.highlight.boundary.position.detect=false` if the excerpt should not start at the clause
+containing the first match. Measure your own corpus before choosing numbers.
 
 ## Admin-panel registration
 
@@ -163,10 +146,9 @@ HelpDesk's home view and result cards are driven entirely by data an admin
 registers — there is no theme-side configuration beyond the server settings
 above:
 
-- **Labels** (`/admin/labeltype/`) — power both the home view's category
-  tiles and the facet sidebar's Category group. A label with no
-  documents assigned to it still appears as an (empty) tile; assign labels
-  to crawl configs or via `label` scoping to populate them.
+- **Labels** (`/admin/labeltype/`) — power the home page's category tiles, the filter column's
+  Category group and (with the settings above) the place line. A label with no documents still
+  appears as an (empty) tile.
 - **Related content** (`/admin/relatedcontent/`) — admin-authored raw HTML
   shown as the "Featured answer" card above the results for a matching
   query. Sanitized client-side (`format.js sanitizeHtml()`) before render.
@@ -184,45 +166,18 @@ above:
 
 ## Known limitations
 
-1. **Long or structured answers do not render well inline.** The inline
-   excerpt is sourced from `content`, which is passed through
-   `TextUtil.normalizeText()` server-side — this collapses line breaks, so
-   paragraphs, lists, and code blocks in the source page are flattened to a
-   single run of text in the excerpt. This theme is optimized for **short,
-   one-question-per-answer FAQ content**; anything more structured should
-   rely on "View original page" to show the real, fully formatted source.
-2. **No images render inside an inline answer.** The server CSP allows
-   `img-src 'self' data:` only, and the excerpt HTML itself only ever
-   contains `<strong>` from server-side highlighting — there is no path for
-   an `<img>` to appear in an inline answer regardless of CSP.
+1. **The excerpt is flat text.** It comes from `content` / `digest`, passed through
+   `TextUtil.normalizeText()` server-side, which collapses line breaks; paragraphs, lists
+   and code in the source page become one run of text. The cache link opens the real page.
+2. **No images in the excerpt.** The excerpt HTML only ever contains `<strong>` from
+   server-side highlighting.
 3. **Registering a related query changes the result set** — see above.
 4. **"Popular searches" depends on search-log history.** On a freshly
    deployed instance with no query history, the section renders nothing and
    is hidden entirely, not shown empty.
-5. **`query.highlight.fragment.size` is a global server setting**, not
-   per-theme. Raising it increases the size of every search
-   response, because more highlighted text is generated and transferred for
-   every hit, on every theme active on the server — not just this one. The
-   accordion's CSS clamp only affects what is **visually** shown; it does
-   not reduce what is fetched over the network, so tune `fragment.size`
-   conservatively even though the UI hides the excess.
-
-   It is not quite per-request-fixed, though.
-   `V2JsonRequestParams.getHighlightInfo()`
-   (`api/v2/handlers/V2JsonRequestParams.java:349-350`) delegates to
-   `ViewHelper.createHighlightInfo()` (`helper/ViewHelper.java:397-419`), which
-   reads a `screen_width` request parameter;
-   when it is below 768, `updateHighlightInfo()` (`:428-436`) scales
-   `fragmentSize` by `width/768`, floored at 50%, and **caches the width in the
-   HTTP session** (`:406`). This theme never sends `screen_width`, but the
-   session is shared with any other UI on the same server — a session that
-   picked the parameter up from the JSP UI on a phone silently halves this
-   theme's fragments too, for the life of that session. It can only ever shrink,
-   and only to 50%, so the 1000-vs-445-character headroom above survives it.
-   The other three settings have no per-request path at all and are strictly
-   global: `no.match.size` (`SearchEngineClient.java:2352`),
-   `boundary.position.detect` (`ViewHelper.java:364`) and `terminal.chars`
-   (`ViewHelper.java:227`) are read straight from the server config.
+5. **The place line is only as good as the data.** Without `label` in the API response (see
+   "Server settings") it shows the host and folders of the location, which for a site that
+   keeps its pages in a flat folder is little more than the host name.
 6. **`crawler.document.html.max.digest.length` only covers the HTML/web
    crawl.** It is read by `FessXpathTransformer` (`:548`), which handles
    web-crawled pages. File-crawled documents (PDF, Office, plain text) take a
@@ -239,8 +194,7 @@ above:
    reference into a pattern with no groups and threw, which the cache handler
    turned into a 500. Search itself was unaffected (it is token-based, so `$12`
    matched fine and the results rendered); only "View original page" failed,
-   which is this theme's headline feature and its documented fallback for
-   every answer the accordion cannot render. Fixed upstream by
+   which is the theme's fallback for the structure the excerpt flattens. Fixed upstream by
    [codelibs/fess#3186](https://github.com/codelibs/fess/pull/3186), which
    landed after the `fess-15.7.0` tag and is included in `fess-15.8.0`. This
    theme declares `theme.yml#minFessVersion: "15.11"`, so any Fess build
@@ -261,21 +215,17 @@ above:
 
 `assets/styles.css` defines the HelpDesk tokens (`--hd-*`) and implements the
 full utility/component layer on top of them; see [`DESIGN.md`](DESIGN.md) for
-the full token tables, the accordion's accessibility contract, and the
+the full token tables, the accessibility contract, and the
 rationale behind several choices (why `content_description` is assigned
 verbatim, why Google Fonts are not used, why the facet sidebar is kept).
 
-- **Palette:** primary `#2563EB`, secondary (purple) `#7C3AED`, neutrals
-  (zinc), success/warning/error accents.
-- **Type:** system font stack throughout (headings, body, and monospace) —
-  no webfont request, so the theme renders with zero extra network round
-  trips and needs no font-related CSP relaxation.
-- **Layout:** persistent 280px facet sidebar on the left (sticky on
-  desktop), results to the right; collapses to an offcanvas on mobile. Kept
-  primarily so the required element IDs (`#facet-body`, `#facet-body-mobile`,
-  `#facetOffcanvas`) stay present; under the recommended
-  `query.facet.fields=label` configuration it shows a single Category group
-  that duplicates the home view's category tiles (see `DESIGN.md`).
+- **Palette:** navy header `#0b2e66`, primary `#0b3d91`, links `#0b4fb3`, ink `#1b1f23`
+  (text 7:1 or better on white), a light band `#f1f4f8`, the AI card tint `#eef3fa`.
+- **Type:** system font stack throughout — no webfont request, so the theme renders with zero
+  extra network round trips and needs no font-related CSP relaxation. Sizes are in `rem`.
+- **Layout:** a 70rem column: results on the left, a "Narrow down" column on the right (wide
+  screens), a "Filter" button and panel on small ones. The header is not fixed, so it never
+  eats the viewport at the large text size or at 200% zoom.
 
 ## API endpoints consumed
 

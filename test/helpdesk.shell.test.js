@@ -302,9 +302,9 @@ describe("helpdesk: the tab title names every page", () => {
 describe("helpdesk: the header search button", () => {
   it("has an accessible name, in the visitor's language", async () => {
     await boot("/help");
-    const name = $("searchButton").querySelector(".visually-hidden");
-    expect(name).not.toBeNull();
-    expect(name.textContent).toBe("Search");
-    expect($("searchButton").querySelector("i").getAttribute("aria-hidden")).toBe("true");
+    // The button says what it does in visible text (the same words are its accessible name);
+    // its icon, when it has one, is decoration.
+    expect($("searchButton").textContent.trim()).toBe("Search");
+    $("searchButton").querySelectorAll("i").forEach((i) => expect(i.getAttribute("aria-hidden")).toBe("true"));
   });
 });
