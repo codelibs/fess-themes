@@ -77,6 +77,8 @@ describe.each(BADGE_THEMES)("label names in the current filters [%s]", (theme) =
     const badges = document.getElementById("current-filters").textContent;
     expect(badges).toContain("Fixture B pages");
     expect(badges).not.toContain("fb");
+    // helpdesk has no options bar (its toolbar holds the count and the sort)
+    if (theme === "helpdesk") return;
     const bar = document.getElementById("options-bar").textContent;
     expect(bar).toContain("Fixture B pages");
     expect(bar).not.toContain("fb");

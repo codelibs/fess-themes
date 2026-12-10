@@ -3,7 +3,7 @@
     {
       "id": "results",
       "title": "Cara membaca hasil",
-      "html": "<p>Setiap hasil adalah tautan: judul halaman, lokasi halaman di situs, kutipan dengan kata yang disorot, serta tanggal dan jenis file. Pilih judul untuk membuka halaman.</p><p>Gunakan <strong>Persempit hasil</strong> (di layar kecil, tombol filter) untuk membatasi hasil menurut kategori. Tombol ukuran teks di header (Kecil / Standar / Besar) mengubah ukuran seluruh halaman; pilihan Anda disimpan di perangkat ini.</p><p>Jika ringkasan AI diaktifkan, ringkasan singkat bertanda <strong>Eksperimental</strong> dapat muncul di atas hasil. Ringkasan bisa keliru, jadi periksa sumber yang tercantum di bawahnya. Hasil selalu ditampilkan, meskipun ringkasan tidak dibuat.</p>"
+      "html": "<p>Setiap hasil adalah tautan: judul halaman, lokasi halaman di situs, kutipan dengan kata yang disorot, serta tanggal dan jenis file. Pilih judul untuk membuka halaman.</p><p>Gunakan <strong>Persempit hasil</strong> (di layar kecil, tombol filter) untuk membatasi hasil menurut kategori. Tombol ukuran teks di header (Kecil / Standar / Besar) mengubah ukuran seluruh halaman; pilihan Anda disimpan di perangkat ini.</p><p>Gunakan <strong>Urutkan</strong> di atas hasil untuk mengubah urutannya. Jumlah hasil per halaman, bahasa, dan lokasi ada di <strong>Pencarian Lanjutan</strong>, di bawah kotak pencarian.</p><p>Jika ringkasan AI diaktifkan, ringkasan singkat bertanda <strong>Eksperimental</strong> dapat muncul di atas hasil. Ringkasan bisa keliru, jadi periksa sumber yang tercantum di bawahnya. Hasil selalu ditampilkan, meskipun ringkasan tidak dibuat.</p>"
     },
     {
       "id": "basic",

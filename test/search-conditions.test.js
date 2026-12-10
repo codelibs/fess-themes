@@ -80,7 +80,8 @@ describe.each(DNONE_THEMES)("JSP URL conditions [%s]", (theme) => {
     expect(mod._state.as).toEqual({});
   });
 
-  it("the header search carries the drawer's labels and drops collapse_group and as.*", async () => {
+  // helpdesk has no options drawer: its header search drops the labels too (helpdesk.redesign.test.js).
+  it.skipIf(theme === "helpdesk")("the header search carries the drawer's labels and drops collapse_group and as.*", async () => {
     // The shipped markup, so the header form, its input and the drawer are the real ones.
     const { mod, get, navigate } = await loadSearchFlow(theme, FULL_CFG);
     installDispatch(get);

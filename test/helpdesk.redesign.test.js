@@ -130,16 +130,16 @@ describe("helpdesk: the place line and the file type", () => {
     expect(h.crumbParts({ label: "waste" }, nameOf)).toEqual({ kind: "label", parts: ["Waste"] });
   });
 
-  it("skips a label it cannot name instead of showing its code, and falls back to the location", () => {
-    expect(h.crumbParts({ label: ["zz"], site_path: "content/ja/waste/a.html" }, nameOf))
-      .toEqual({ kind: "path", parts: ["content", "ja", "waste"] });
+  it("skips a label it cannot name instead of showing its code, and falls back to the address", () => {
+    expect(h.crumbParts({ label: ["zz"], url: "https://www.example.com/waste/a.html" }, nameOf))
+      .toEqual({ kind: "url", parts: ["www.example.com/waste/a.html"] });
   });
 
-  it("derives the place from site_path, else from the host and folders of the URL", () => {
-    expect(h.crumbParts({ site_path: "content/ja/waste/burnable.html" }, nameOf).parts).toEqual(["content", "ja", "waste"]);
-    expect(h.crumbParts({ url: "https://www.example.com/a/b/c.pdf?x=1" }, nameOf))
-      .toEqual({ kind: "path", parts: ["www.example.com", "a", "b"] });
-    expect(h.crumbParts({ url: "https://www.example.com/page" }, nameOf).parts).toEqual(["www.example.com"]);
+  it("shows the address without a scheme, as one piece of plain text (no chevron crumbs)", () => {
+    expect(h.crumbParts({ url: "https://www.example.com/a/b/c.pdf" }, nameOf))
+      .toEqual({ kind: "url", parts: ["www.example.com/a/b/c.pdf"] });
+    expect(h.crumbParts({ url: "https://www.example.com/%E3%81%94%E3%81%BF/" }, nameOf).parts).toEqual(["www.example.com/ごみ"]);
+    expect(h.crumbParts({ site_path: "content/ja/waste/burnable.html" }, nameOf).parts).toEqual(["content/ja/waste/burnable.html"]);
   });
 
   it("invents nothing for a document without a place", () => {
@@ -181,10 +181,11 @@ describe("helpdesk: the result card", () => {
     expect(li.querySelector("[aria-expanded], .more, .hd-answer, details")).toBeNull();
   });
 
-  it("falls back to the folders of the location when the hit has no label", () => {
+  it("falls back to the address of the page, as plain text, when the hit has no label", () => {
     const crumb = card(doc()).querySelector(".hd-crumb");
-    expect(crumb.classList.contains("hd-crumb--path")).toBe(true);
-    expect([...crumb.querySelectorAll(".hd-crumb-item")].map((e) => e.textContent)).toEqual(["content", "ja", "waste"]);
+    expect(crumb.classList.contains("hd-crumb--url")).toBe(true);
+    expect(crumb.textContent.trim()).toBe("example.com/waste/burnable.html");
+    expect(crumb.querySelectorAll(".hd-crumb-item").length).toBe(1);
   });
 
   it("shows the label names when the hit carries a label", () => {

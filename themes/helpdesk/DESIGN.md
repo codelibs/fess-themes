@@ -25,7 +25,7 @@ text/background pair below was computed (WCAG relative luminance), and
 
 | Token | Value | Role | Contrast |
 |---|---|---|---|
-| `--hd-navy` | `#0b2e66` | Header, filter group underline | white on it 13.2:1 |
+| `--hd-navy` | `#0b2e66` | Header, emblem ring, best-answer bar, filter group underline | white on it 13.2:1 |
 | `--hd-primary` | `#0b3d91` | Primary button, current page | white on it 10.0:1 |
 | `--hd-primary-hover` | `#082f6e` | Hover of primary | white on it 12.8:1 |
 | `--hd-link` / `-hover` | `#0b4fb3` / `#082f6e` | Links | 7.5:1 / 12.8:1 on white |
@@ -61,8 +61,10 @@ its own navy and disappears against the pressed (white) fill; the theme uses `--
 
 ## Components
 
-- **Header** (`.hd-header`): navy; the brand (`logo-head.png` + the `site_name`), the text-size
-  group, the site menu (sign in, AI chat, help; below 768px behind a "Menu" button). Not fixed:
+- **Header** (`.hd-header`): navy; the brand (the neutral emblem `assets/emblem.svg` on a white plate, then the site name
+  as text: `site_name`, or the generic "Site search" label while it is still the theme's own
+  name), the text-size group, the site menu (sign in, AI chat, help). Below 768px the text-size
+  group moves into the menu panel behind the "Menu" button (it is a list item of the menu). Not fixed:
   it must not take the viewport at the large size or at 200% zoom.
 - **Text size** (`.hd-textsize`, `textsize.js`, `textsize-init.js`): three `button`s with
   `aria-pressed`, in a `role="group"` labelled "Text size". `textsize-init.js` is a classic head
@@ -70,16 +72,20 @@ its own navy and disappears against the pressed (white) fill; the theme uses `--
   buttons. The choice is stored under `hd.textSize` in `localStorage`, always inside `try/catch`
   (a blocked storage only means the choice is not remembered).
 - **Search band** (`.hd-band`, `form[role="search"]`): a visually hidden `label`, the input
-  (the suggest combobox), a "Search" button with visible text, an "Options" button for the drawer.
+  (the suggest combobox), a "Search" button with visible text, and under it a quiet link to the Advanced search (which
+  holds page size, language and location; there is no options drawer).
 - **Home** (`.hd-hero`): the `h1`, a lead line, the search form, the popular words, and the
   category tiles (`ul.hd-categories-list > li > a.hd-category-tile`; the name only).
 - **Results heading and status**: `h1#results-heading` holds the query ("Results for X");
-  `p#results-status` (`role="status"`) holds the counts only.
+  `p#results-status` (`role="status"`) holds the counts only (no exec time). Both sit in the
+  toolbar (`.hd-toolbar`): the count on the left, a native `select#sortSearchOption` with a
+  visible "Sort by" label on the right. The toolbar is hidden when there is nothing to count.
 - **Result item** (`li.hd-hit`): `.hd-crumb` (place line) / `h3.title > a.link` / `p.hd-excerpt`
-  (three lines by CSS; the whole text stays in the DOM) / `.info` (meta row).
-  - Place line: the label names when the hit carries `label` (`.hd-crumb--label`), else the host
-    and the folders of `site_path` or the URL (`.hd-crumb--path`, items separated by a CSS
-    chevron with an empty alt so it is not read). Nothing is made up: a hit with neither has none.
+  (three lines by CSS; the whole text stays in the DOM; a title the excerpt opens with is cut off, see below) / `.info` (meta row).
+  - Place line: the label names when the hit carries `label` (`.hd-crumb--label`), else the address
+    of the page without its scheme, as one piece of plain text on one line (`.hd-crumb--url`,
+    cut by an ellipsis; no chevron crumbs, which read as a broken path). Nothing is made up: a
+    hit with neither has none.
   - Meta row: `Updated <time>` (from `last_modified`, else `created`; the browser's locale
     formatting), the file type, the size for non-HTML types only, the view count, similar
     documents, cache link, copy URL, favorite. The cache link's name carries the page title.
@@ -90,8 +96,9 @@ its own navy and disappears against the pressed (white) fill; the theme uses `--
 - **Pager** (`nav` > `ul#pagination`): 44px boxes; the current page is filled `--hd-primary`,
   bold, with `aria-current="page"`; previous/next show text, and a disabled end is not a link.
 - **Featured answer** (`.hd-best-bet`): the admin's related content (sanitized), shown as a
-  tinted block with a left bar.
-- **Footer**: a link to the help and the copyright (the `site_name` as plain text when set).
+  white card with a navy bar on the left, so that it reads as the editor's answer next to the
+  tinted AI summary card; it comes first.
+- **Footer**: a link to the help and the copyright line, which names the site only when a real `site_name` is set (nothing while it is the theme's own name).
 - **AI summary card** (`.hd-ai-*`): see below.
 - **Layers for the shared modules**: `.btn`, `.form-control`, `.card`, `.alert`, `.modal`,
   `.offcanvas`, `.dropdown`, `.list-group`, `.pagination`, the grid and the utilities are
@@ -108,6 +115,14 @@ HTML-escapes the whole field and then restores only the configured highlight tag
 exactly one live tag. Routing it through `format.js`'s `renderHighlightedSnippet()` is a
 different contract (it parses the server snippet instead of escaping it again) and these helpers
 stay DOM-free by contract, so they return the strings as they are.
+
+One exception, and only a trim: the page's own heading is part of the text Fess extracts, so an
+excerpt often opens with the title that is printed right above it. `excerptHtml` hands the
+excerpt to `stripLeadingTitle(html, title)`, which removes that leading title (comparing the
+characters, ignoring white space and the `<strong>` tags, and keeping a highlight that goes on
+after the title balanced) and leaves any excerpt that does not open with the whole title alone.
+It never adds markup. The durable fix is at the source: keep the heading out of the index (for
+example with `<!--googleoff: index-->` around the `h1`), which applies to pages crawled afterwards.
 
 ---
 
@@ -199,7 +214,10 @@ replace a review with assistive technology.
   targets (`tabindex="-1"`).
 - **Targets.** Buttons, inputs, pager boxes, facet entries, chips and the meta-row actions are
   at least 44px (a row that is 32px tall has a 44px target by negative margin).
-- **Colour is never the only cue.** Links are underlined; the selected facet value is bold with
+- **Colour is never the only cue.** Text links are underlined at rest: result titles and links in
+  running text (best answer, AI summary, footer, help). Tiles, chips, facet entries, the menu, the
+  pager and the meta-row actions are not (they are recognised by their shape: border, chevron,
+  list) and are underlined on hover and focus instead; the selected facet value is bold with
   a bar and a check; the current page is bold and filled; alerts say what they are in words.
 - **Announcements.** `#results-status` and `#results-meta` are `role="status"`; the AI summary
   is announced by `#ai-summary-status` only (see above). The suggest list is a combobox/listbox
@@ -208,16 +226,15 @@ replace a review with assistive technology.
   pressed size button and the current page differ by border width and weight, and underlines the
   highlight instead of relying on its background. A `prefers-reduced-motion: reduce` block stops
   animations and transitions.
-- **Keyboard.** The search-options drawer is `visibility: hidden` while closed (the hide is
-  delayed until the slide-out ends), so its controls are neither Tab stops nor read by assistive
-  technology; opening it moves the focus in, and Escape closes it with the focus back on the
-  opener. `/` focuses the search box, except while typing, with Ctrl/Meta/Alt, during an IME
-  conversion, or with the drawer, a modal or the filter panel open.
+- **Keyboard.** Every control is a native element in reading order (search box, button, Advanced
+  search link, sort select, result titles, meta actions, pager). `/` focuses the search box,
+  except while typing, with Ctrl/Meta/Alt, during an IME conversion, or with a modal or the
+  filter panel open.
 - **Names.** Every route sets `document.title` (WCAG 2.4.2); pager links are real URLs with
   `aria-current="page"` on the current page and a "Page N" name on each number.
 - **Zoom.** The page reflows to 320px wide without horizontal scrolling and works at 200%
   zoom and at the large text size (nothing is fixed to the viewport except the back-to-top
-  button, the drawer and dialogs).
+  button and dialogs).
 
 ---
 

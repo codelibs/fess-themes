@@ -18,13 +18,14 @@ Activate it by setting `theme.default=helpdesk` in the admin UI
 | Feature | Notes |
 |---|---|
 | **Result list** | Each hit: a place line, the title (a link), a highlighted excerpt (three lines, the full text stays in the page), and a meta row — date (`last_modified`, else `created`), file type, size for non-HTML files only, view count, cache link, "copy URL", favorite. |
-| **Place line** | The `label` field of the hit, shown by label name (`/api/v2/labels`), when the server sends it; otherwise the host and folders of `site_path` / the URL. Nothing is invented: a hit with neither has no place line. See "Server settings". |
+| **Place line** | The `label` field of the hit, shown by label name (`/api/v2/labels`), when the server sends it; otherwise the address of the page (`url`, without the scheme) as plain text. Nothing is invented: a hit with neither has no place line. See "Server settings". |
 | **Filters** | A "Narrow down" column (category, period, size, file type — what the server facets) on wide screens, a "Filter" button and panel on small ones; the selected value is bold, barred and checked, not only coloured. |
 | **Category tiles** | The home page renders one tile per label that `/api/v2/labels` returns (the name only), linking into `?q=&fields.label=<value>`. That endpoint filters by role, virtual host, **and the request's `Accept-Language`** — see "Known limitations". |
-| **Popular searches** | The words of `/api/v2/popular-words` (home page, results page and the empty state) when `features.popular_word` is on. |
+| **Popular searches** | The words of `/api/v2/popular-words` as bordered chips on the home page and in the empty state (not above the results) when `features.popular_word` is on. Related searches show above the results only when the server has some. |
+| **Results toolbar and options** | The count on the left and a native "Sort by" select on the right. There is no options drawer: page size, language and location (a collapsed group, which only means something on an index with a geo field) are in **Advanced search**, linked under the search box. |
 | **Featured answer** | An admin-authored "best bet" card (`/admin/relatedcontent/`) sourced from `related_contents` and sanitized before render. |
-| **Text size** | Small / Standard / Large buttons in the header scale the whole page (the root font-size is 87.5% / 100% / 125%, everything else is in `rem`); the choice is kept in `localStorage` and applied before the first paint. |
-| **Site name and logo** | The header shows `site_name` from `/api/v2/ui/config`; the logo is the replaceable `assets/logo-head.png` (white, 103x22). Nothing about the site is hard-coded. |
+| **Text size** | Small / Standard / Large buttons in the header (inside the Menu below 768px) scale the whole page (the root font-size is 87.5% / 100% / 125%, everything else is in `rem`); the choice is kept in `localStorage` and applied before the first paint. |
+| **Site name and emblem** | The header shows a neutral emblem (`assets/emblem.svg`, a plain mark on a white plate that does not imitate any real municipality) and the site name as text. The name is `site_name` from `/api/v2/ui/config`, which is the `displayName` of this `theme.yml`; while it is still `HelpDesk` (or `Fess`, or empty) the generic label "Site search" is shown instead, in the visitor's language, and the footer prints no copyright line. **To brand it**: set `displayName` in `theme.yml` to your site's name (restart or reload the theme so Fess re-reads it) and replace `assets/emblem.svg` (any square image or SVG; keep it on a solid plate so that it stays visible in forced-colors mode; `logo.png` / `logo-head.png` are the Fess logo shared by all themes and are not used). |
 | **AI summary card** | With `features.ai_summary_enabled` on, a card above the results summarizes the top hits with `[n]` citations that link to the cited pages, an "Experimental" badge and an "AI-generated, check the sources" notice, and tags each cited result with a "Summary source" badge. Results render first and never wait for it; on "no answer", an error, a timeout or a stream that ends early the card is removed with the badges. The streamed text is not a live region; a status element announces "writing" and "ready". See `DESIGN.md`. |
 | **Optional AI chat** | The RAG chat view (gated by `features.rag_chat_enabled`) is linked from the header and from the summary card. |
 | **Everything else** | Suggest combobox, advanced search, login / profile, help, the error page, sort, language, related searches, pagination — as in the other themes. |
@@ -61,7 +62,8 @@ helpdesk/
 │   ├── i18n.js         # JSON bundle loader; navigator.language → locale
 │   ├── router.js       # client-side SPA router
 │   ├── logo.png        # logo (same file in every theme)
-│   └── logo-head.png   # header brand logo (white, sits on the navy header; replace it for your site)
+│   ├── logo-head.png   # not used by this theme (shared byte-identical file)
+│   └── emblem.svg      # header emblem (neutral placeholder; replace it for your site)
 ├── i18n/               # messages.<locale>.json (16 locales)
 ├── help/               # <locale>.json help content (16 locales) — includes a "results" section
 └── README.md
@@ -100,7 +102,7 @@ surface and assigns it to `window.bootstrap` **before** `app.js` runs:
 | Widget | API used by the modules | Trigger |
 |---|---|---|
 | Modal | `bootstrap.Modal.getOrCreateInstance(el).show()/.hide()` + `data-bs-toggle="modal"` / `data-bs-dismiss="modal"` | login dialog |
-| Collapse | `bootstrap.Collapse.getOrCreateInstance(el,{toggle:false}).hide()` + `data-bs-toggle="collapse"` | search-options drawer |
+| Collapse | `bootstrap.Collapse.getOrCreateInstance(el,{toggle:false}).hide()` + `data-bs-toggle="collapse"` | (unused here: there is no options drawer; the shared module still supports it) |
 | Dropdown | `data-bs-toggle="dropdown"` (auto-init) | header user menu |
 | Offcanvas | `data-bs-toggle="offcanvas"` / `data-bs-dismiss="offcanvas"` | mobile facet panel |
 | Tooltip | `new bootstrap.Tooltip(el)` + `data-bs-toggle="tooltip"` | header EOL / dev-mode warnings |
@@ -128,8 +130,8 @@ query.additional.api.response.fields=label
 ```
 
 (Append to the values you already have, comma-separated.) Without them the theme falls back
-to the host and folders of the page's location (`site_path`, else the URL), and says nothing
-when neither is available.
+to the address of the page (without the scheme), as plain text, and says nothing
+when there is none.
 
 **2. The excerpt length.** The excerpt shows three lines of `content_description`. The stock
 highlight settings give about 120 characters; for a longer excerpt raise

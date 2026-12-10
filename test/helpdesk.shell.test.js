@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // helpdesk: the page shell a keyboard or screen-reader user meets.
 //
-//   1. The search options drawer slides in from beyond the right edge. Closed, it must be out of
-//      the tab order and the accessibility tree (visibility: hidden); open, its controls are
-//      reachable. It closes on Escape, with the focus back on the control that opened it, and
-//      opening it moves the focus in (the drawer sits ahead of <main>).
+//   1. There is no options drawer: sort is a select in the results toolbar, and page size,
+//      language and location are in the advanced search, linked under the search box.
 //   2. "/" focuses the search box, as the Help page says.
 //   3. Every route names itself in document.title, not only the search route.
 //   4. The header search button has an accessible name.
 //
-// The theme's real index.html, styles.css, compat.js (the Collapse behind the drawer toggles),
-// app.js, router.js, search.js and i18n.js (loading the real English bundle) run together; api.js
-// is a double. jsdom has no layout, so the drawer is checked by the computed `visibility` the
-// stylesheet gives it, not by pixels.
+// The theme's real index.html, styles.css, compat.js, app.js, router.js, search.js and i18n.js
+// (loading the real English bundle) run together; api.js is a double.
 
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -98,82 +94,34 @@ afterEach(() => {
 });
 
 const visibility = (el) => window.getComputedStyle(el).visibility;
-const isOpen = () => $("searchOptions").classList.contains("show");
 const key = (name, target = document.body, init = {}) => {
   const ev = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init });
   target.dispatchEvent(ev);
   return ev;
 };
 
-describe("helpdesk: the closed options drawer is out of the tab order", () => {
+describe("helpdesk: the options are not in a drawer any more", () => {
   beforeEach(() => boot("/help"));
 
-  it("hides the closed drawer and every control in it", () => {
-    expect(isOpen()).toBe(false);
-    const panel = $("searchOptions").querySelector(".container");
-    expect(visibility(panel)).toBe("hidden");
-    for (const id of ["numSearchOption", "sortSearchOption", "langSearchOption", "labelSearchOption",
-      "geo-lat", "searchOptionsClearButton", "searchOptionsAdvanceLink"]) {
-      expect(visibility($(id))).toBe("hidden");
-    }
+  it("has no options drawer, no options button, and keeps the search box and its button reachable", () => {
+    expect($("searchOptions")).toBeNull();
+    expect($("searchOptionsButton")).toBeNull();
+    expect($("options-bar")).toBeNull();
+    for (const id of ["query", "searchButton"]) expect(visibility($(id))).toBe("visible");
   });
 
-  it("shows the drawer while it is open and hides it again once closed", () => {
-    const panel = $("searchOptions").querySelector(".container");
-    $("searchOptionsButton").click();
-    expect(isOpen()).toBe(true);
-    expect(visibility(panel)).toBe("visible");
-    expect(visibility($("numSearchOption"))).toBe("visible");
-    $("searchOptionsButton").click();
-    expect(isOpen()).toBe(false);
-    expect(visibility(panel)).toBe("hidden");
+  it("links the advanced search under the search box, which is where page size, language and location went", () => {
+    const link = $("advance-link");
+    expect(link.textContent.trim()).toBe("Advanced Search");
+    expect(link.getAttribute("href")).toBe("search/advance");
+    expect(link.closest("#search-band")).not.toBeNull();
   });
 
-  it("leaves the header search box and its buttons reachable", () => {
-    for (const id of ["query", "searchButton", "searchOptionsButton"]) {
-      expect(visibility($(id))).toBe("visible");
-    }
-  });
-});
-
-describe("helpdesk: closing the options drawer", () => {
-  beforeEach(() => boot("/help"));
-
-  it("moves the focus into the drawer when a toggle opens it", () => {
-    $("searchOptionsButton").focus();
-    $("searchOptionsButton").click();
-    expect(document.activeElement).toBe($("searchOptions").querySelector(".container"));
-  });
-
-  it("closes on Escape and puts the focus back on the control that opened it", () => {
-    $("searchOptionsButton").focus();
-    $("searchOptionsButton").click();
-    expect(isOpen()).toBe(true);
-    key("Escape", $("numSearchOption"));
-    expect(isOpen()).toBe(false);
-    expect($("searchOptionsButton").getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe($("searchOptionsButton"));
-  });
-
-  it("returns the focus to an options-bar link that opened it", () => {
-    const link = document.createElement("a");
-    link.href = "#searchOptions";
-    link.setAttribute("data-bs-toggle", "collapse");
-    $("options-bar").appendChild(link);
-    link.focus();
-    link.click();
-    expect(isOpen()).toBe(true);
-    key("Escape");
-    expect(isOpen()).toBe(false);
-    expect(document.activeElement).toBe(link);
-  });
-
-  it("leaves Escape alone while the drawer is closed", () => {
-    const other = $("brand-link");
-    other.focus();
-    const ev = key("Escape");
-    expect(ev.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(other);
+  it("has the sort select in the results toolbar, beside the count", () => {
+    const sort = $("sortSearchOption");
+    expect(sort.tagName).toBe("SELECT");
+    expect(sort.closest("#subheader")).toBe($("results-status").closest("#subheader"));
+    expect(document.querySelector('label[for="sortSearchOption"]').textContent.trim()).toBe("Sort by");
   });
 });
 
@@ -220,13 +168,10 @@ describe("helpdesk: the / shortcut", () => {
     expect(key("/", document.body, { isComposing: true }).defaultPrevented).toBe(false);
   });
 
-  it("leaves the key alone while the options drawer is open", async () => {
+  it("leaves the key alone while the filter panel is open", async () => {
     await boot("/help");
-    $("searchOptionsButton").click();
-    expect(isOpen()).toBe(true);
-    const ev = key("/", document.activeElement);
-    expect(ev.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe($("searchOptions").querySelector(".container"));
+    $("facetOffcanvas").classList.add("show");
+    expect(key("/").defaultPrevented).toBe(false);
   });
 
   it("leaves the key alone on a page with no search box", async () => {

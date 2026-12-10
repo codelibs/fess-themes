@@ -3,7 +3,7 @@
     {
       "id": "results",
       "title": "Reading the Results",
-      "html": "<p>Each result is a link: the page title, where the page sits on the site, a highlighted excerpt, and its date and file type. Select the title to open the page.</p><p>Use <strong>Narrow down</strong> (on small screens, the filter button) to limit the results by category. The text size buttons in the header (Small / Standard / Large) scale the whole page; your choice is remembered on this device.</p><p>When AI summary is enabled, a short summary marked <strong>Experimental</strong> may appear above the results. It can contain errors, so check the sources listed under it. The results below are always shown even if no summary is made.</p>"
+      "html": "<p>Each result is a link: the page title, where the page sits on the site, a highlighted excerpt, and its date and file type. Select the title to open the page.</p><p>Use <strong>Narrow down</strong> (on small screens, the filter button) to limit the results by category. The text size buttons in the header (Small / Standard / Large) scale the whole page; your choice is remembered on this device.</p><p>Use <strong>Sort by</strong>, above the results, to change their order. The number of results per page, the language and the location are in <strong>Advanced Search</strong>, under the search box.</p><p>When AI summary is enabled, a short summary marked <strong>Experimental</strong> may appear above the results. It can contain errors, so check the sources listed under it. The results below are always shown even if no summary is made.</p>"
     },
     {
       "id": "basic",

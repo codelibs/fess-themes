@@ -3,7 +3,7 @@
     {
       "id": "results",
       "title": "Como ler os resultados",
-      "html": "<p>Cada resultado é um link: o título da página, onde ela fica no site, um trecho com as palavras destacadas, além da data e do tipo de arquivo. Selecione o título para abrir a página.</p><p>Use <strong>Filtrar</strong> (em telas pequenas, o botão de filtros) para limitar os resultados por categoria. Os botões de tamanho do texto no cabeçalho (Pequeno / Padrão / Grande) ajustam a página inteira; sua escolha fica salva neste dispositivo.</p><p>Quando o resumo por IA está ativado, um resumo curto marcado como <strong>Experimental</strong> pode aparecer acima dos resultados. Ele pode conter erros, portanto confira as fontes listadas abaixo. Os resultados sempre são exibidos, mesmo sem resumo.</p>"
+      "html": "<p>Cada resultado é um link: o título da página, onde ela fica no site, um trecho com as palavras destacadas, além da data e do tipo de arquivo. Selecione o título para abrir a página.</p><p>Use <strong>Filtrar</strong> (em telas pequenas, o botão de filtros) para limitar os resultados por categoria. Os botões de tamanho do texto no cabeçalho (Pequeno / Padrão / Grande) ajustam a página inteira; sua escolha fica salva neste dispositivo.</p><p>Use <strong>Ordenar por</strong>, acima dos resultados, para mudar a ordem. O número de resultados por página, o idioma e o local ficam em <strong>Pesquisa avançada</strong>, abaixo da caixa de pesquisa.</p><p>Quando o resumo por IA está ativado, um resumo curto marcado como <strong>Experimental</strong> pode aparecer acima dos resultados. Ele pode conter erros, portanto confira as fontes listadas abaixo. Os resultados sempre são exibidos, mesmo sem resumo.</p>"
     },
     {
       "id": "basic",
