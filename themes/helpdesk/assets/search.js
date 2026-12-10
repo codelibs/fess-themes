@@ -3,7 +3,7 @@ import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { formatFileSize, formatDate, sanitizeAdminHtml } from "./format.js";
 import { navigate } from "./router.js";
-import { excerptHtml, titleHtml, cacheHref, bestBets, plainTitle, crumbParts, fileType } from "./helpdesk.js";
+import { excerptHtml, titleHtml, cacheHref, bestBets, plainTitle, crumbParts, fileType, siteName as siteNameOf, pageTitle } from "./helpdesk.js";
 import * as summary from "./summary.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload. */
@@ -598,7 +598,10 @@ function renderResults(env) {
   if (data.length === 0) {
     const dnm = document.getElementById("empty-did-not-match");
     if (dnm) {
-      dnm.textContent = t("search.did_not_match", [state.q || ""]);
+      // A filter-only search (a category tile, ?fields.label=x) has no keyword to quote: name its
+      // categories, or say plainly that nothing was found when there is nothing to name either.
+      const subject = resultsStatusSubject();
+      dnm.textContent = subject ? t("search.did_not_match", [subject]) : t("search.no_results");
     }
     // A partial result with no hit (e.g. the search engine could not be reached) says nothing about
     // whether a document matches: the warning above the results is shown alone, not "did not match".
@@ -681,6 +684,9 @@ function clearResultsView() {
 function showSearchLoading(show) {
   const el = document.getElementById("search-loading");
   if (el) el.classList.toggle("d-none", !show);
+  // What is on screen still answers the previous search until the response lands: the stylesheet
+  // dims it (after a short delay, so a quick search does not flicker) and keeps it from being clicked.
+  document.body.classList.toggle("hd-busy", show);
 }
 
 /**
@@ -725,9 +731,52 @@ function syncUrlParams(push) {
   const sameExQ = current.length === clauses.length && current.every((v, i) => v === clauses[i]);
   // offset= rides along with a deep start only: it is what makes that page exact.
   const urlOffset = state.start > 0 ? state.offset : 0;
-  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ) return;
+  // fields.* the URL names follow state.fields too: removing a category chip or resetting the filters
+  // clears state.fields, and a URL that still named the category would bring it back on reload,
+  // Back or a shared link. A default label that is only in state (not in the URL) is left out.
+  const urlFields = [...new Set([...params.keys()].filter(k => k.startsWith("fields.")))];
+  const wantFields = name => (state.fields[name] || []).filter(v => v !== "");
+  const sameFields = urlFields.every(key => {
+    const have = params.getAll(key).filter(v => v !== "");
+    const want = wantFields(key.slice("fields.".length));
+    return have.length === want.length && have.every((v, i) => v === want[i]);
+  });
+  // The similar-documents group is in the URL the same way (runFromUrl reads it back).
+  const sameGroup = (params.get("collapse_group") || "") === (state.collapseGroup || "");
+  // So are the language and location filters, which the filter chips can remove.
+  const wantLang = (Array.isArray(state.lang) ? state.lang : []).filter(v => v !== "");
+  const haveLang = params.getAll("lang").filter(v => v !== "");
+  const sameLang = haveLang.length === wantLang.length && haveLang.every((v, i) => v === wantLang[i]);
+  const wantPoint = state.geo.lat && state.geo.lon && state.geo.distance ? state.geo.lat + "," + state.geo.lon : "";
+  const havePoint = (params.get("geo.location.point") || "").split(",").map(v => v.trim()).join(",");
+  const sameGeo = havePoint === wantPoint
+    && (params.get("geo.location.distance") || "").trim() === (wantPoint ? state.geo.distance : "");
+  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset
+    && sameExQ && sameFields && sameGroup && sameLang && sameGeo) return;
+  if (!sameLang) {
+    params.delete("lang");
+    wantLang.forEach(v => params.append("lang", v));
+  }
+  if (!sameGeo) {
+    if (wantPoint) {
+      params.set("geo.location.point", wantPoint);
+      params.set("geo.location.distance", state.geo.distance);
+    } else {
+      params.delete("geo.location.point");
+      params.delete("geo.location.distance");
+    }
+  }
+  if (!sameGroup) {
+    if (state.collapseGroup) params.set("collapse_group", state.collapseGroup); else params.delete("collapse_group");
+  }
   if (state.start > 0) params.set("start", String(state.start)); else params.delete("start");
   if (urlOffset > 0) params.set("offset", String(urlOffset)); else params.delete("offset");
+  if (!sameFields) {
+    urlFields.forEach(key => {
+      params.delete(key);
+      wantFields(key.slice("fields.".length)).forEach(v => params.append(key, v));
+    });
+  }
   if (!sameExQ) {
     params.delete("ex_q");
     clauses.forEach(v => params.append("ex_q", v));
@@ -748,8 +797,18 @@ function syncUrlParams(push) {
  *
  * @param {Element|null} before the element that had the focus when the search started
  */
-function restoreLostFocus(before) {
+function restoreLostFocus(before, drawerIndex = -1) {
   if (!before || before.isConnected) return;
+  // Below 768px the filters are in the open drawer, which stays open for the next pick: the focus
+  // stays in it, on the entry now in the place of the one pressed, never on the page behind it.
+  const drawer = document.getElementById("facetOffcanvas");
+  if (drawerIndex >= 0 && drawer && drawer.classList.contains("show")) {
+    const entries = drawer.querySelectorAll("#facet-body-mobile a");
+    const target = entries[Math.min(drawerIndex, entries.length - 1)] || drawer;
+    if (!target.hasAttribute("href") && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+    return;
+  }
   const active = document.activeElement;
   if (active && active !== document.body && active !== document.documentElement) return;
   const status = document.getElementById("results-status");
@@ -759,8 +818,33 @@ function restoreLostFocus(before) {
   target.focus({ preventScroll: true });
 }
 
+/**
+ * True when the state holds something to search for: a keyword, a field filter, a geo
+ * circle, an ex_q clause or an advanced-search condition. sort/num/lang are query modifiers,
+ * not a search on their own.
+ */
+function hasSearchCondition() {
+  // Removing the last value of a field leaves an empty list under its name: no filter.
+  const hasFields = Object.values(state.fields).some(v => Array.isArray(v) && v.some(x => x !== ""));
+  const hasGeo = !!(state.geo.lat && state.geo.lon && state.geo.distance);
+  const hasExQ = exQClauses().length > 0;
+  // JSP parity (SearchRequestParams.hasConditionQuery): these advanced-search conditions
+  // are a search on their own; as.occt only narrows one.
+  const hasConditions = ["q", "epq", "oq", "nq", "timestamp", "sitesearch", "filetype"]
+    .some(name => (state.as[name] || []).length > 0);
+  return !!(state.q || hasFields || hasGeo || hasExQ || hasConditions);
+}
+
 async function runSearch() {
+  // Resetting or removing the last filter of a filter-only search leaves nothing to search for:
+  // go to the top page instead of asking the server for an empty query (which finds nothing
+  // and prints "no match for ''" under a URL that still names the old filter).
+  if (!hasSearchCondition()) {
+    navigate("./");
+    return;
+  }
   const focusBefore = document.activeElement;
+  const drawerIndex = [...document.querySelectorAll("#facet-body-mobile a")].indexOf(focusBefore);
   syncUrlParams(false);
   // Cancel any in-flight request before issuing a new one.
   if (currentSearchAbort) currentSearchAbort.abort();
@@ -774,7 +858,7 @@ async function runSearch() {
   // WCAG 2.4.2: the tab title names the search: the query or, for a blank-query category
   // browse (a home tile), the category names the status line also uses, else the site title.
   const titleSubject = resultsStatusSubject();
-  document.title = titleSubject ? t("page.search_title", [titleSubject]) : t("page.title");
+  document.title = pageTitle(titleSubject, siteNameOf(api.getConfig()), t);
   // The h1 of the page names the search too. Set here, synchronously, so the focus that a route
   // change moves to the first heading announces this search and not the previous one.
   renderResultsHeading(titleSubject);
@@ -886,7 +970,7 @@ async function runSearch() {
     renderFacets(env, labels);
     renderActiveChips();
     renderCurrentFilters();
-    restoreLostFocus(focusBefore);
+    restoreLostFocus(focusBefore, drawerIndex);
     // Hide inline validation error box on successful results.
     const eb = document.getElementById("search-error");
     if (eb) eb.classList.add("d-none");
@@ -894,10 +978,12 @@ async function runSearch() {
   } catch (e) {
     if (e && e.name === "AbortError") return; // request superseded — newer request owns the UI
     const errBox = document.getElementById("search-error");
+    // A failed search has no results of its own, whatever the failure (rejected, server error, network):
+    // the previous search's would sit under the banner and the new heading as if they answered it.
+    clearResultsView();
+    // The facet entry or pager link the user pressed went with it: the focus goes to the view.
+    restoreLostFocus(focusBefore, drawerIndex);
     if (e && (e.code === "invalid_request" || e.code === "INVALID_REQUEST" || e.httpStatus === 400)) {
-      // The rejected search has no results of its own; the previous search's would sit
-      // under the banner as if they answered it.
-      clearResultsView();
       if (errBox) { errBox.textContent = e.message || t("error.invalid_request"); errBox.classList.remove("d-none"); }
       else { document.getElementById("results-meta").textContent = e.message || t("error.invalid_request"); }
       return;
@@ -1310,7 +1396,8 @@ function syncSearchInputs(q) {
 export function runFromUrl() {
   const params = new URLSearchParams(location.search);
   const q = params.get("q");
-  state.q = q || "";
+  // A keyword of spaces only is no keyword (the search box trims it before it navigates).
+  state.q = (q || "").trim();
   state.start = Number(params.get("start")) || 0;
   state.offset = nonNegativeInt(params.get("offset"));
   // JSP parity (SearchAction, session attribute resultsPerPage): an explicit num is
@@ -1383,14 +1470,7 @@ export function runFromUrl() {
   // on their own. Hydrating state above before this check also sets state.q to "" for
   // a filter-only URL, so a previous keyword can't leak into the next search:
   // runSearch() reads state.q, and the option-drawer Search button omits an empty q.
-  const hasFields = Object.keys(state.fields).length > 0;
-  const hasGeo = !!(state.geo.lat && state.geo.lon && state.geo.distance);
-  const hasExQ = exQClauses().length > 0;
-  // JSP parity (SearchRequestParams.hasConditionQuery): these advanced-search conditions
-  // are a search on their own; as.occt only narrows one.
-  const hasConditions = ["q", "epq", "oq", "nq", "timestamp", "sitesearch", "filetype"]
-    .some(name => (state.as[name] || []).length > 0);
-  if (!state.q && !hasFields && !hasGeo && !hasExQ && !hasConditions) {
+  if (!hasSearchCondition()) {
     // A blank query with no conditions (e.g. a sort/num/lang-only URL such as
     // /search?num=10) is not a search. JSP parity: SearchAction.doSearch() redirects
     // such requests to the top page via redirectToRoot(), so mirror that here. Without
@@ -1604,6 +1684,10 @@ export function attach() {
       params.delete("start");
       params.delete("offset");
       navigate("search?" + params.toString());
+      // The route change moved the focus to the view's heading. Where the arrow keys change the
+      // value of a closed select (Windows, Linux) each press runs a search; the focus stays on the
+      // select so that the next press goes on, and the status line announces the new count.
+      setTimeout(() => sortSelect.focus({ preventScroll: true }), 0);
     });
   }
   // Search-options "Clear" button (searchOptions.jsp #searchOptionsClearButton):
@@ -2056,6 +2140,29 @@ function renderActiveChips() {
         runSearch();
       }
     }));
+  }
+
+  // The language and location filters have no control of their own on this page (they come from the
+  // advanced search or a link): a chip shows each one, and removes it.
+  (Array.isArray(state.lang) ? state.lang : []).filter(v => v !== "" && v !== "all").forEach(v => chips.push({
+    label: t("advance.lang") + ": " + languageLabel(v),
+    remove: () => {
+      state.lang = state.lang.filter(x => x !== v);
+      state.start = 0;
+      state.offset = 0;
+      runSearch();
+    }
+  }));
+  if (state.geo.lat && state.geo.lon && state.geo.distance) {
+    chips.push({
+      label: t("search.geo") + ": " + state.geo.lat + "," + state.geo.lon + " (" + state.geo.distance + ")",
+      remove: () => {
+        state.geo = { lat: "", lon: "", distance: "" };
+        state.start = 0;
+        state.offset = 0;
+        runSearch();
+      }
+    });
   }
 
   // Filetype chips from state.fields.filetype

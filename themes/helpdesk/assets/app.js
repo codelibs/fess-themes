@@ -13,6 +13,7 @@ import * as help from "./help.js";
 import * as advance from "./advance.js";
 import * as cache from "./cache.js";
 import * as textSize from "./textsize.js";
+import { siteName as siteNameOf, pageTitle } from "./helpdesk.js";
 
 /** True when el is rendered, and can therefore take focus. Views hide content
  *  several ways — .d-none, the hidden attribute, .collapse, the responsive
@@ -31,6 +32,14 @@ function isRendered(el) {
 
 /** Show one SPA view section and hide the rest. H.2: focus management on route change. */
 function showView(id) {
+  // The filter drawer belongs to the results view. Left open when the view goes away (the last filter
+  // reset from inside it opens the home page; Back), its backdrop would sit over the new view.
+  if (id !== "results-view") {
+    const drawer = document.getElementById("facetOffcanvas");
+    if (drawer && drawer.classList.contains("show") && window.bootstrap && window.bootstrap.Offcanvas) {
+      window.bootstrap.Offcanvas.getOrCreateInstance(drawer).hide();
+    }
+  }
   const viewIds = ["home-view", "results-view", "advance-view", "error-view", "profile-view", "help-view", "chat-view", "cache-view"];
   for (const vid of viewIds) {
     const el = document.getElementById(vid);
@@ -89,7 +98,10 @@ function showView(id) {
  * @param {string} [name]
  */
 function setPageTitle(name) {
-  document.title = name ? t("page.search_title", [name]) : t("page.title");
+  document.title = pageTitle(name || "", siteName(), t);
+  // The visually-hidden h1 of the views without a heading of their own names the view, as the tab does.
+  const heading = document.getElementById("page-heading");
+  if (heading) heading.textContent = name || t("page.heading");
 }
 
 /** Render the error view and title the page with the error it shows ("Page Not Found." ...). */
@@ -353,18 +365,9 @@ function attachHomeView() {
   renderHomeCategories();
 }
 
-/** The names a server reports while nobody has named the site: the theme's own shipped name, or Fess. */
-const DEFAULT_SITE_NAMES = ["", "helpdesk", "fess"];
-
-/**
- * The name the administrator gave the site (/api/v2/ui/config site_name, which Fess takes from
- * the theme manifest's displayName), or "" while it is still the theme's own default: a product
- * name is not the name of this site.
- */
+/** The site's own name, or "" while it is still the theme's default (see helpdesk.js siteName). */
 function siteName() {
-  const name = api.getConfig()?.site_name;
-  const trimmed = typeof name === "string" ? name.trim() : "";
-  return DEFAULT_SITE_NAMES.includes(trimmed.toLowerCase()) ? "" : trimmed;
+  return siteNameOf(api.getConfig());
 }
 
 /**
@@ -461,6 +464,22 @@ function attachHeaderMenu() {
     close();
     toggle.focus();
   });
+}
+
+/**
+ * The filter drawer (below 768px) closes by its X, its backdrop, Escape or a route change. Whichever
+ * closes it, the focus it held would be left on <body>: it goes back to the button that opened it.
+ */
+function attachFilterDrawer() {
+  const drawer = document.getElementById("facetOffcanvas");
+  if (!drawer || typeof MutationObserver !== "function") return;
+  new MutationObserver(() => {
+    if (drawer.classList.contains("show")) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !drawer.contains(active)) return;
+    const toggle = document.querySelector('[data-bs-target="#facetOffcanvas"]');
+    if (toggle && isRendered(toggle)) toggle.focus({ preventScroll: true });
+  }).observe(drawer, { attributes: true, attributeFilter: ["class"] });
 }
 
 /** Attach back-to-top button behaviour. */
@@ -810,6 +829,7 @@ async function main() {
   });
 
   attachHeaderMenu();
+  attachFilterDrawer();
   attachSearchShortcut();
 
   // Wire back-to-top button.

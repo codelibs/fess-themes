@@ -5,6 +5,39 @@
 // DOM-free on purpose, so these helpers can be imported and unit-tested under
 // plain node (no browser, no jsdom). Keep DOM work in search.js/app.js.
 
+/** The names a server reports while nobody has named the site: the theme's own shipped name, or Fess. */
+const DEFAULT_SITE_NAMES = ["", "helpdesk", "fess"];
+
+/**
+ * The name the administrator gave the site (/api/v2/ui/config site_name, which Fess takes from
+ * the theme manifest's displayName), or "" while it is still the theme's own default: a product
+ * name is not the name of this site.
+ *
+ * @param {object|null} cfg - the ui config
+ * @returns {string}
+ */
+export function siteName(cfg) {
+  const name = cfg && cfg.site_name;
+  const trimmed = typeof name === "string" ? name.trim() : "";
+  return DEFAULT_SITE_NAMES.includes(trimmed.toLowerCase()) ? "" : trimmed;
+}
+
+/**
+ * The tab title of a view: "<name> - <site>", the site's own name once it has one, so a tab of the
+ * municipal site does not read "Fess". While the site has no name of its own the bundle's product
+ * titles stand (page.search_title "{0} - Fess", page.title). The home view (no name) is
+ * "<site> - <generic label>".
+ *
+ * @param {string} name - already translated name of the view, "" for the home view
+ * @param {string} site - siteName(cfg)
+ * @param {(key:string, params?:any)=>string} t
+ * @returns {string}
+ */
+export function pageTitle(name, site, t) {
+  if (!site) return name ? t("page.search_title", [name]) : t("page.title");
+  return name ? name + " - " + site : site + " - " + t("brand.generic");
+}
+
 /**
  * The excerpt of a result, as an HTML string safe to assign to innerHTML.
  *

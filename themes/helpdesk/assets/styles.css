@@ -716,6 +716,8 @@ body[data-view="results-view"] #facet-aside { flex: 1 1 15rem; max-width: 100%; 
 .hd-results-heading { margin: 0 0 .25rem; font-size: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
 .hd-results-status { margin: 0 0 1rem; color: var(--hd-muted); font-size: .9375rem; overflow-wrap: anywhere; }
 .hd-loading { margin: 1rem 0; color: var(--hd-muted); }
+/* While a search is in flight the old results, pager, filters and chips are not its answer. */
+.hd-busy #result, .hd-busy #subfooter, .hd-busy #facet-aside, .hd-busy #active-chips, .hd-busy #results-status { opacity: .45; pointer-events: none; transition: opacity .15s linear .4s; }
 #results-notification:not(.d-none) { margin-bottom: 1rem; }
 
 /* Toolbar: the count on the left, the sort on the right. */

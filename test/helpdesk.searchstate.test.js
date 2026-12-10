@@ -274,17 +274,32 @@ describe("helpdesk: a search the server rejects with HTTP 400", () => {
     expect($("facet-body").children.length).toBeGreaterThan(0);
   });
 
-  it("keeps the previous results when the failure is not the query's (a network error)", async () => {
+  it("clears the previous results on a network error or a server error too: the heading already names the new query", async () => {
     const flow = await loadSearchFlow(THEME, FULL_CFG);
     installDispatch(flow.get);
     mountIndexBody(THEME);
     flow.mod._state.q = "password";
     await flow.mod.runSearch();
     await settle();
-    flow.get.mockRejectedValueOnce(Object.assign(new Error("net"), { name: "NetworkError" }));
-    await flow.mod.runSearch();
-    await settle();
-    expect($("search-error").classList.contains("d-none")).toBe(false);
     expect($("results").children.length).toBe(2);
+    for (const err of [
+      Object.assign(new Error("net"), { name: "NetworkError" }),
+      Object.assign(new Error("boom"), { httpStatus: 500, code: "server_error" }),
+    ]) {
+      flow.mod._state.q = "refund";
+      flow.get.mockRejectedValueOnce(err);
+      await flow.mod.runSearch();
+      await settle();
+      expect($("search-error").classList.contains("d-none")).toBe(false);
+      expect($("results").children.length).toBe(0);
+      expect($("results-status").textContent).toBe("");
+      expect($("subfooter").classList.contains("d-none")).toBe(true);
+      // the next good search recovers
+      flow.mod._state.q = "password";
+      await flow.mod.runSearch();
+      await settle();
+      expect($("results").children.length).toBe(2);
+      expect($("search-error").classList.contains("d-none")).toBe(true);
+    }
   });
 });
