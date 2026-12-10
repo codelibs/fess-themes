@@ -353,16 +353,31 @@ function attachHomeView() {
   renderHomeCategories();
 }
 
+/** The names a server reports while nobody has named the site: the theme's own shipped name, or Fess. */
+const DEFAULT_SITE_NAMES = ["", "helpdesk", "fess"];
+
 /**
- * The site name of the header: /api/v2/ui/config site_name (the administrator's own wording),
- * else the bundle's brand name. The logo next to it is the replaceable assets/logo-head.png.
+ * The name the administrator gave the site (/api/v2/ui/config site_name, which Fess takes from
+ * the theme manifest's displayName), or "" while it is still the theme's own default: a product
+ * name is not the name of this site.
+ */
+function siteName() {
+  const name = api.getConfig()?.site_name;
+  const trimmed = typeof name === "string" ? name.trim() : "";
+  return DEFAULT_SITE_NAMES.includes(trimmed.toLowerCase()) ? "" : trimmed;
+}
+
+/**
+ * The site name of the header, else a generic label ("Site search"). The emblem next to it is
+ * the replaceable assets/emblem.svg.
  */
 function renderBrand() {
   const name = document.getElementById("brand-name");
-  const siteName = api.getConfig()?.site_name;
-  if (!name || typeof siteName !== "string" || siteName.trim() === "") return;
+  if (!name) return;
+  const own = siteName();
+  if (own === "") return;   // keeps the bundle's generic label (data-i18n="brand.generic")
   name.removeAttribute("data-i18n");
-  name.textContent = siteName.trim();
+  name.textContent = own;
 }
 
 /**
@@ -374,32 +389,11 @@ function renderFooterCopyright() {
   const el = document.getElementById("footer-copyright");
   if (!el) return;
   while (el.firstChild) el.removeChild(el.firstChild);
-
-  // Use a NUL sentinel as a placeholder for the org name so we can split the
-  // translated template into text segments and insert the <a> link in the middle.
-  const year = t("footer.copyright_year");
-  const org = t("footer.copyright_org");
-  const SENTINEL = "\x00";
-  const rendered = t("footer.copyright", [year, SENTINEL]);
-  const parts = rendered.split(SENTINEL);
-
-  el.appendChild(document.createTextNode(parts[0] || ""));
-
-  // A site that names itself (site_name) is the holder of the page: plain text, no link out.
-  const siteName = api.getConfig()?.site_name;
-  if (typeof siteName === "string" && siteName.trim() !== "") {
-    el.appendChild(document.createTextNode(siteName.trim() + (parts[1] || "")));
-    return;
-  }
-
-  const a = document.createElement("a");
-  a.href = "https://github.com/codelibs";
-  a.rel = "noopener noreferrer";
-  a.target = "_blank";
-  a.textContent = org;
-  el.appendChild(a);
-
-  el.appendChild(document.createTextNode(parts[1] || ""));
+  // The holder of the page is the site that names itself; a site that has not named itself
+  // has no copyright line to print.
+  const own = siteName();
+  if (own === "") return;
+  el.appendChild(document.createTextNode(t("footer.copyright", [t("footer.copyright_year"), own])));
 }
 
 /**
@@ -482,30 +476,6 @@ function attachBackToTop() {
 }
 
 /**
- * The search-options drawer is a panel over the page, so Escape closes it and the focus goes
- * back to the control that opened it. Opening it moves the focus into it: the drawer sits
- * ahead of <main> in the document, so Tab from the options bar would never reach it.
- */
-function attachOptionsDrawer() {
-  const drawer = document.getElementById("searchOptions");
-  const Collapse = window.bootstrap && window.bootstrap.Collapse;
-  if (!drawer || !Collapse) return;
-  let opener = null;
-  document.addEventListener("click", ev => {
-    const toggle = ev.target.closest('[data-bs-target="#searchOptions"], a[href="#searchOptions"]');
-    if (!toggle) return;
-    // compat.js has already toggled the drawer by the time this runs.
-    opener = toggle;
-    if (drawer.classList.contains("show")) drawer.querySelector(".container").focus({ preventScroll: true });
-  });
-  document.addEventListener("keydown", ev => {
-    if (ev.key !== "Escape" || ev.defaultPrevented || !drawer.classList.contains("show")) return;
-    Collapse.getOrCreateInstance(drawer, { toggle: false }).hide();
-    if (opener && opener.isConnected) opener.focus();
-  });
-}
-
-/**
  * "/" focuses the search box (the Help page lists the shortcut). Typed into a field or with a
  * modifier it is left alone, as it is during an IME conversion and while the options drawer, a
  * modal or the facet panel is open. The header box is used when it is shown, else the home box.
@@ -516,7 +486,7 @@ function attachSearchShortcut() {
     const target = ev.target;
     if (target instanceof Element
       && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
-    if (document.querySelector("#searchOptions.show, .modal.show, .offcanvas.show")) return;
+    if (document.querySelector(".modal.show, .offcanvas.show")) return;
     const input = ["query", "contentQuery"]
       .map(id => document.getElementById(id))
       .find(el => el && isRendered(el));
@@ -566,6 +536,11 @@ function updateAdvanceLinks() {
   urlParams.getAll("lang").filter(v => v !== "").forEach(v => advParams.append("lang", v));
   // fields.label — multi-valued; forward all
   urlParams.getAll("fields.label").filter(v => v !== "").forEach(v => advParams.append("fields.label", v));
+  // geo — the location filter lives in the advanced search
+  for (const key of ["geo.location.point", "geo.location.distance"]) {
+    const v = urlParams.get(key);
+    if (v) advParams.set(key, v);
+  }
 
   const href = "search/advance?" + advParams.toString();
   document.querySelectorAll('a[href^="search/advance"]').forEach(a => {
@@ -834,7 +809,6 @@ async function main() {
     }
   });
 
-  attachOptionsDrawer();
   attachHeaderMenu();
   attachSearchShortcut();
 
