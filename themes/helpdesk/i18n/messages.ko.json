@@ -360,7 +360,7 @@
   "aria.close": "닫기",
   "summary.title": "AI 요약",
   "summary.generating": "생성 중… 검색 결과는 아래에 이미 표시되어 있습니다",
-  "summary.notice": "AI가 생성한 요약으로 오류가 있을 수 있습니다. 출처를 확인해 주세요.",
+  "summary.notice": "AI가 생성한 요약으로 오류가 있을 수 있으며, 정확도는 사용하는 AI 모델에 따라 달라집니다. 출처를 확인해 주세요.",
   "summary.copy": "요약 복사",
   "summary.copied": "복사했습니다",
   "summary.continue_chat": "AI 채팅에서 이 질문 이어가기",

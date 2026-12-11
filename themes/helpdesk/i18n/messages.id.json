@@ -360,7 +360,7 @@
   "aria.close": "Tutup",
   "summary.title": "Ringkasan AI",
   "summary.generating": "Sedang dibuat… hasil pencarian sudah tampil di bawah",
-  "summary.notice": "Dibuat oleh AI dan mungkin mengandung kesalahan. Periksa sumbernya.",
+  "summary.notice": "Dibuat oleh AI dan mungkin mengandung kesalahan. Akurasi bergantung pada model AI yang digunakan. Periksa sumbernya.",
   "summary.copy": "Salin ringkasan",
   "summary.copied": "Disalin",
   "summary.continue_chat": "Lanjutkan pertanyaan ini di chat AI",

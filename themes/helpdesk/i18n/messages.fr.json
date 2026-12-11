@@ -360,7 +360,7 @@
   "aria.close": "Fermer",
   "summary.title": "Résumé par IA",
   "summary.generating": "Génération en cours… les résultats de recherche sont déjà affichés ci-dessous",
-  "summary.notice": "Généré par une IA, ce résumé peut contenir des erreurs. Vérifiez les sources.",
+  "summary.notice": "Généré par une IA, ce résumé peut contenir des erreurs. La précision dépend du modèle d'IA utilisé. Vérifiez les sources.",
   "summary.copy": "Copier le résumé",
   "summary.copied": "Copié",
   "summary.continue_chat": "Poursuivre cette question dans le chat IA",

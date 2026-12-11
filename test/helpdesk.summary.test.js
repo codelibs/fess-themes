@@ -263,6 +263,8 @@ describe("helpdesk summary: the card in the page", () => {
     expect(src[0].textContent).toContain("ex.com/1");
 
     expect(card.querySelector(".hd-ai-notice").textContent).toBe(ENGLISH["summary.notice"]);
+    // The quality of the summary depends on the model the site operator chose, so the notice says so.
+    expect(ENGLISH["summary.notice"]).toContain("AI model");
     const labels = [...card.querySelectorAll("button.hd-ai-iconbtn")].map((x) => x.getAttribute("aria-label"));
     expect(labels).not.toContain("Helpful");
     expect(labels).not.toContain("Not helpful");
