@@ -360,7 +360,7 @@
   "aria.close": "關閉",
   "summary.title": "AI 摘要",
   "summary.generating": "產生中… 搜尋結果已顯示在下方",
-  "summary.notice": "由 AI 產生，可能包含錯誤。請核對來源。",
+  "summary.notice": "由 AI 產生，可能包含錯誤，準確度取決於所使用的 AI 模型。請核對來源。",
   "summary.copy": "複製摘要",
   "summary.copied": "已複製",
   "summary.continue_chat": "在 AI 聊天中繼續提問",

@@ -360,7 +360,7 @@
   "aria.close": "閉じる",
   "summary.title": "AI による要約",
   "summary.generating": "生成中… 検索結果は下にすでに表示されています",
-  "summary.notice": "AI が生成した要約です。誤りを含む場合があります。参照元でご確認ください。",
+  "summary.notice": "AI が生成した要約です。誤りを含む場合があり、回答の精度は使用している AI モデルによって異なります。参照元でご確認ください。",
   "summary.copy": "要約をコピー",
   "summary.copied": "コピーしました",
   "summary.continue_chat": "この内容について AI チャットで質問を続ける",

@@ -360,7 +360,7 @@
   "aria.close": "Schließen",
   "summary.title": "KI-Zusammenfassung",
   "summary.generating": "Wird erstellt … die Suchergebnisse sind unten bereits sichtbar",
-  "summary.notice": "Von einer KI erstellt und möglicherweise fehlerhaft. Bitte prüfen Sie die Quellen.",
+  "summary.notice": "Von einer KI erstellt und möglicherweise fehlerhaft. Die Genauigkeit hängt vom verwendeten KI-Modell ab. Bitte prüfen Sie die Quellen.",
   "summary.copy": "Zusammenfassung kopieren",
   "summary.copied": "Kopiert",
   "summary.continue_chat": "Diese Frage im KI-Chat fortsetzen",

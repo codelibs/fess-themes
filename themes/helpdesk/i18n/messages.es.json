@@ -360,7 +360,7 @@
   "aria.close": "Cerrar",
   "summary.title": "Resumen de IA",
   "summary.generating": "Generando… los resultados de búsqueda ya se muestran abajo",
-  "summary.notice": "Generado por IA; puede contener errores. Compruebe las fuentes.",
+  "summary.notice": "Generado por IA; puede contener errores. La precisión depende del modelo de IA utilizado. Compruebe las fuentes.",
   "summary.copy": "Copiar resumen",
   "summary.copied": "Copiado",
   "summary.continue_chat": "Continuar esta pregunta en el chat de IA",

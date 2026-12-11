@@ -360,7 +360,7 @@
   "aria.close": "关闭",
   "summary.title": "AI 摘要",
   "summary.generating": "正在生成… 搜索结果已显示在下方",
-  "summary.notice": "由 AI 生成，可能包含错误。请核对来源。",
+  "summary.notice": "由 AI 生成，可能包含错误，准确度取决于所使用的 AI 模型。请核对来源。",
   "summary.copy": "复制摘要",
   "summary.copied": "已复制",
   "summary.continue_chat": "在 AI 聊天中继续提问",

@@ -360,7 +360,7 @@
   "aria.close": "Chiudi",
   "summary.title": "Riepilogo IA",
   "summary.generating": "Generazione in corso… i risultati di ricerca sono già visibili qui sotto",
-  "summary.notice": "Generato da un'IA, può contenere errori. Controlla le fonti.",
+  "summary.notice": "Generato da un'IA, può contenere errori. L'accuratezza dipende dal modello di IA utilizzato. Controlla le fonti.",
   "summary.copy": "Copia il riepilogo",
   "summary.copied": "Copiato",
   "summary.continue_chat": "Continua questa domanda nella chat IA",

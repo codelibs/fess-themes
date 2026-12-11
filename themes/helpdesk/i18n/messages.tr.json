@@ -360,7 +360,7 @@
   "aria.close": "Kapat",
   "summary.title": "Yapay zekâ özeti",
   "summary.generating": "Oluşturuluyor… arama sonuçları aşağıda zaten görünüyor",
-  "summary.notice": "Yapay zekâ tarafından oluşturuldu ve hata içerebilir. Lütfen kaynakları kontrol edin.",
+  "summary.notice": "Yapay zekâ tarafından oluşturuldu ve hata içerebilir. Doğruluk, kullanılan yapay zekâ modeline bağlıdır. Lütfen kaynakları kontrol edin.",
   "summary.copy": "Özeti kopyala",
   "summary.copied": "Kopyalandı",
   "summary.continue_chat": "Bu soruyu yapay zekâ sohbetinde sürdür",
