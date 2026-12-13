@@ -278,16 +278,6 @@ function buildCodeBlock(raw) {
 // ---------------------------------------------------------------------------
 
 /**
- * Build a single <li> result card for a search document.
- * Code docs get the breadcrumb / open-in-repo / language-badge / gutter layout;
- * non-codesearch docs degrade to a generic title-link + snippet card.
- *
- * @param {Object} d - one element of env.data
- * @param {string} [queryId] - server query_id (for favorite attribution)
- * @param {number} [order] - 1-based result rank (the /go/ URL gets order - 1)
- * @returns {HTMLLIElement}
- */
-/**
  * List the documents of one collapse group, or go back to the collapsed results ("" as the group).
  * The group travels in the address bar, in a history entry of its own: Back undoes it.
  */
@@ -348,6 +338,16 @@ function renderSimilarDocBanner() {
   banner.appendChild(closeBtn);
 }
 
+/**
+ * Build a single <li> result card for a search document.
+ * Code docs get the breadcrumb / open-in-repo / language-badge / gutter layout;
+ * non-codesearch docs degrade to a generic title-link + snippet card.
+ *
+ * @param {Object} d - one element of env.data
+ * @param {string} [queryId] - server query_id (for favorite attribution)
+ * @param {number} [order] - 1-based result rank (the /go/ URL gets order - 1)
+ * @returns {HTMLLIElement}
+ */
 function buildResultCard(d, queryId, order) {
   const li = el("li", {
     className: "result-card",
