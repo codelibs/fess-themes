@@ -19,6 +19,10 @@ let pendingPasswordChange = null;
 // before the user can change it. Sent when the step ends (change done, or the modal closed).
 let pendingLoginAnnounce = null;
 
+// True while a password_change_required answer is being turned into a new login (see
+// onPasswordChangeRequired); the other requests of the page answer the same at the same time.
+let passwordChangeLogout = false;
+
 /** Tell the page a login finished (fess:auth:login). */
 function announceLogin(user) {
   pendingLoginAnnounce = null;
@@ -361,6 +365,12 @@ function showModalStep(step) {
   // current password a password manager pairs with the new one.
   if (step === "password") mountPasswordFields(changeStep);
   else unmountPasswordFields(changeStep);
+  // The dialog is named after the step it shows.
+  const modal = document.getElementById("login-modal");
+  if (modal) modal.setAttribute("aria-labelledby", step === "password" ? "password-change-title" : "login-modal-title");
+  // The button that had the focus went away with the login step: move to the first field of the
+  // new step, which also tells a screen reader that the dialog changed.
+  if (step === "password") document.getElementById("password-change-new")?.focus();
 }
 
 /** The step #login-form shows: "password" while the new-password step is shown, else "login". */
@@ -401,6 +411,10 @@ async function finishLogin(env, typed) {
 function loginErrorMessage(e) {
   // V2ErrorCode emits lowercase snake_case wire codes ("rate_limited").
   if (e.code === "rate_limited" || e.code === "RATE_LIMITED" || e.httpStatus === 429) return t("auth.error_rate_limited");
+  // 503 service_unavailable: the search engine or the LDAP directory could not be reached (or a proxy in front
+  // answered 503), so the credentials were not checked and saying that they are wrong would send the user to
+  // retype a right password. The message names no service, since the 503 does not tell which one failed.
+  if (e.code === "service_unavailable" || e.code === "SERVICE_UNAVAILABLE" || e.httpStatus === 503) return t("error.body_503");
   return t("auth.error_invalid_credentials");
 }
 
@@ -569,7 +583,36 @@ export async function isSessionEnded(err) {
   }
 }
 
+/**
+ * The server refused a request with password_change_required: the session was opened with a password
+ * that must be changed, and serves nothing else until then. The new-password step of the login modal
+ * needs the password the session was opened with, which this page holds only between the login and
+ * the change (a reload, or closing the modal, forgets it). Without it the session is ended and the
+ * login modal asks for a login, which leads to the new-password step again, as the login page does.
+ */
+export async function onPasswordChangeRequired() {
+  // The new-password step is on screen: the change is what it asks for.
+  if (pendingPasswordChange || passwordChangeLogout) return;
+  passwordChangeLogout = true;
+  try {
+    let logoutEnv = null;
+    try { logoutEnv = await api.post("/auth/logout", {}); } catch { /* the session may be gone already */ }
+    await rotateCsrf(logoutEnv);
+    setLoggedOut();
+    document.dispatchEvent(new CustomEvent("fess:auth:logout"));
+    promptLogin();
+    const err = document.getElementById("login-error");
+    if (err) {
+      err.textContent = t("auth.password_change_required");
+      err.classList.remove("d-none");
+    }
+  } finally {
+    passwordChangeLogout = false;
+  }
+}
+
 export function attach() {
+  document.addEventListener("fess:auth:password-change-required", onPasswordChangeRequired);
   // D.3: If login_link feature is disabled, immediately hide the login button
   // so it never flashes visible before probeMe() settles.
   if (!isLoginLinkEnabled()) {
@@ -696,6 +739,13 @@ export function attach() {
           confirm_password: confirmPassword
         });
       } catch (e) {
+        // The session may have ended under the dialog (another tab logged it out, or it expired).
+        // The change cannot be made on it, so ask for a login, which leads back to this step.
+        if (await isSessionEnded(e)) {
+          await rotateCsrf();
+          returnToLogin(username, t("auth.password_change_required"));
+          return;
+        }
         changeErr.textContent = localizePasswordError(e);
         changeErr.classList.remove("d-none");
         return;
@@ -719,21 +769,28 @@ export function attach() {
         hideLoginModal();
         announceLogin(relogin.user);
       } catch (e) {
-        setLoggedOut();
-        // A guest again: while login is required the modal must stay open.
-        setLoginLocked(isLoginRequired());
-        showModalStep("login");
-        document.getElementById("login-username").value = username;
-        // Neither the old nor the new password stays in the form (showModalStep took the
-        // new-password inputs out).
-        document.getElementById("login-password").value = "";
-        err.textContent = loginErrorMessage(e);
-        err.classList.remove("d-none");
-        document.dispatchEvent(new CustomEvent("fess:auth:logout"));
+        returnToLogin(username, loginErrorMessage(e));
       }
     } finally {
       if (changeSubmit) changeSubmit.disabled = false;
     }
+  }
+
+  /** Leave the new-password step for the login form, as a guest, with the reason shown in it. */
+  function returnToLogin(username, message) {
+    pendingPasswordChange = null;
+    pendingLoginAnnounce = null;
+    setLoggedOut();
+    // A guest again: while login is required the modal must stay open.
+    setLoginLocked(isLoginRequired());
+    showModalStep("login");
+    document.getElementById("login-username").value = username;
+    // Neither the old nor the new password stays in the form (showModalStep took the
+    // new-password inputs out).
+    document.getElementById("login-password").value = "";
+    err.textContent = message;
+    err.classList.remove("d-none");
+    document.dispatchEvent(new CustomEvent("fess:auth:logout"));
   }
   return probeMe();
 }

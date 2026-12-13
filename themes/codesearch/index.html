@@ -220,11 +220,12 @@
                  must be changed (parity login/newpassword.jsp). auth.js switches between them;
                  the footer's Cancel serves both. -->
             <div class="d-none" id="password-change-step">
-              <p data-i18n="auth.password_change_required">You need to update your password</p>
+              <h3 id="password-change-title" data-i18n="profile.title">Change Password</h3>
+              <p id="password-change-reason" data-i18n="auth.password_change_required">You need to update your password</p>
               <div class="alert alert-danger d-none" id="password-change-error" role="alert"></div>
               <p>
                 <label for="password-change-new" data-i18n="profile.new_password">New password</label><br>
-                <template class="password-field"><input class="btn login-modal-body-input" id="password-change-new" name="new_password" type="password" autocomplete="new-password" required></template>
+                <template class="password-field"><input class="btn login-modal-body-input" id="password-change-new" name="new_password" type="password" autocomplete="new-password" aria-describedby="password-change-reason" required></template>
               </p>
               <p>
                 <label for="password-change-confirm" data-i18n="profile.confirm_password">Confirm new password</label><br>
