@@ -24,7 +24,7 @@ import { describeSort, isSortSupported } from "./sorting.js";
 
 // What the collapsed hits of a search stand for (features.collapse_type): the label of the link to
 // the documents of a group.
-const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host", site: "result.same_site" };
+const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host" };
 
 /** Columns of the details view, in order. `sort` is the column id sorting.js knows. */
 export const COLUMNS = [

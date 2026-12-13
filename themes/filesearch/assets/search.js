@@ -61,8 +61,7 @@ const state = {
 // one group is listed.
 const COLLAPSE_STATUS_LABELS = {
   minhash: "labels.similar_doc_result_status",
-  host: "labels.same_host_result_status",
-  site: "labels.same_site_result_status"
+  host: "labels.same_host_result_status"
 };
 
 // XSS-safety: this module builds every result-card DOM node with

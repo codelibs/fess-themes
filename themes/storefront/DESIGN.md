@@ -158,5 +158,5 @@ included.
 - Auto-derived price bands: no stats/min/max aggregation is reachable from `/api/v2`, so
   bands are configuration.
 - Similar-products discovery. A tile links to the documents a collapsed hit stands for (similar
-  content, same host or same site, as the server is configured); that is folding duplicates, not
+  content or same host, as the server is configured); that is folding duplicates, not
   recommending similar products.

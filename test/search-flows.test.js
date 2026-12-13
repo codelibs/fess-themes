@@ -775,7 +775,7 @@ describe.each(STD_THEMES)("runSearch favorites & similar docs [%s]", (theme) => 
   });
 
   it("words the banner by what the results are collapsed by", async () => {
-    for (const [type, key] of [["host", "labels.same_host_result_status"], ["site", "labels.same_site_result_status"]]) {
+    for (const [type, key] of [["host", "labels.same_host_result_status"], ["minhash", "labels.similar_doc_result_status"]]) {
       const flow = await loadSearchFlow(theme, { ...FULL_CFG, features: { ...FULL_CFG.features, collapse_type: type } });
       installDispatch(flow.get, { search: makeSearchEnv([{ doc_id: "d1", title: "T", url: "https://e.com/1" }]) });
       mountBody(SEARCH_FIXTURE);

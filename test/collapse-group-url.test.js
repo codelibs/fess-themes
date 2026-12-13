@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The collapse group a result list shows ("Similar Results", "Same host", "Same site") is kept in the
+// The collapse group a result list shows ("Similar Results", "Same host") is kept in the
 // address bar, as in the bundled theme of Fess: Back returns to the folded results, and a reload or a
 // shared link keeps the group. Every theme links a collapsed hit to the documents it stands for.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
