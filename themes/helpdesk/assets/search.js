@@ -338,6 +338,8 @@ function buildResultCard(d, queryId, order) {
       state.collapseGroup = d.collapsed_docs_group;
       state.start = 0;
       state.offset = 0;
+      // A history entry of its own: Back returns to the folded results.
+      syncUrlParams(true);
       runSearch();
     });
     addItem(simLink);
@@ -512,6 +514,7 @@ function renderSimilarDocBanner() {
     state.collapseGroup = "";
     state.start = 0;
     state.offset = 0;
+    syncUrlParams(true);
     runSearch();
   });
   banner.appendChild(closeBtn);

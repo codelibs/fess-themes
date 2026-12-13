@@ -295,6 +295,7 @@ function renderSimilarDocBanner() {
     state.collapseGroup = "";
     state.start = 0;
     state.offset = 0;
+    syncUrlParams(true);
     runSearch();
   });
   banner.appendChild(closeBtn);
@@ -482,7 +483,9 @@ function syncUrlParams(push) {
     && nonNegativeInt(params.get("offset")) === urlOffset;
   // The sort is written only after the user chose one: a server default stays out of the URL.
   const sameSort = !state.sortDirty || (params.get("sort") || "") === state.sort;
-  if (sameStart && sameExQ && sameSort) return;
+  const sameGroup = (params.get("collapse_group") || "") === state.collapseGroup;
+  if (sameStart && sameExQ && sameSort && sameGroup) return;
+  if (state.collapseGroup) params.set("collapse_group", state.collapseGroup); else params.delete("collapse_group");
   if (state.start > 0) params.set("start", String(state.start)); else params.delete("start");
   if (urlOffset > 0) params.set("offset", String(urlOffset)); else params.delete("offset");
   if (!sameExQ) {
