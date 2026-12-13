@@ -31,3 +31,10 @@ describe.each(THEMES)("More.. on phones [%s]", (theme) => {
     expect(css).toMatch(/#result li\.show-info \.more \{ display: none; \}/);
   });
 });
+
+describe("More.. on phones [docsearch]", () => {
+  it("shows the info line of the expanded result at phone width", () => {
+    const css = readFileSync(modulePath("docsearch", "styles.css"), "utf8");
+    expect(css).toMatch(/#result li\.is-expanded \.info \{ display: block; \}/);
+  });
+});
