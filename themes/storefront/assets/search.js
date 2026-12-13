@@ -34,6 +34,7 @@ const state = {
 
 // What the collapsed hits of a search stand for (features.collapse_type): the banner shown while
 // one group is listed.
+const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host", site: "result.same_site" };
 const COLLAPSE_STATUS_LABELS = {
   minhash: "labels.similar_doc_result_status",
   host: "labels.same_host_result_status",
@@ -309,6 +310,27 @@ function buildGalleryTile(doc, queryId, rank) {
   }
 
   if (doc.brand) cap.appendChild(el("span", { className: "sf-brand", text: doc.brand }));
+
+  // The products a collapsed hit stands for. Outside a.tile__link: it is a link of its own.
+  const collapsedCount = Number(doc.collapsed_docs_count);
+  if (collapsedCount > 1 && doc.collapsed_docs_group) {
+    const type = ((api.getConfig() || {}).features || {}).collapse_type;
+    const similar = el("a", {
+      className: "sf-similar similar",
+      text: t(COLLAPSE_LABELS[type] || COLLAPSE_LABELS.minhash, { count: collapsedCount }),
+      attrs: { href: "#" }
+    });
+    similar.addEventListener("click", ev => {
+      ev.preventDefault();
+      state.collapseGroup = doc.collapsed_docs_group;
+      state.start = 0;
+      state.offset = 0;
+      // A history entry of its own: Back returns to the folded results.
+      syncUrlParams(true);
+      runSearch();
+    });
+    cap.appendChild(similar);
+  }
 
   li.appendChild(cap);
   return li;

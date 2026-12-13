@@ -379,6 +379,26 @@ function renderComposition(env) {
   box.classList.remove("d-none");
 }
 
+/** The link to the documents a collapsed hit stands for (list card and gallery tile). */
+function buildCollapsedLink(d, count, className) {
+  const type = ((api.getConfig() || {}).features || {}).collapse_type;
+  const link = el("a", {
+    className,
+    text: t(COLLAPSE_LABELS[type] || COLLAPSE_LABELS.minhash, { count }),
+    attrs: { href: "#" }
+  });
+  link.addEventListener("click", ev => {
+    ev.preventDefault();
+    state.collapseGroup = d.collapsed_docs_group;
+    state.start = 0;
+    state.offset = 0;
+    // A history entry of its own: Back returns to the folded results.
+    syncUrlParams(true);
+    runSearch();
+  });
+  return link;
+}
+
 function buildResultCard(d, queryId, order) {
   // Tag-parity with searchResults.jsp result item:
   //   li#result{n}
@@ -577,21 +597,7 @@ function buildResultCard(d, queryId, order) {
   const collapsedCount = Number(d.collapsed_docs_count);
   if (collapsedCount > 1 && d.collapsed_docs_group) {
     appendNbspSpacer();
-    const simLink = el("a", {
-      className: "similar d-print-none",
-      text: t(COLLAPSE_LABELS[features.collapse_type] || COLLAPSE_LABELS.minhash, { count: collapsedCount }),
-      attrs: { href: "#" }
-    });
-    simLink.addEventListener("click", ev => {
-      ev.preventDefault();
-      state.collapseGroup = d.collapsed_docs_group;
-      state.start = 0;
-      state.offset = 0;
-      // A history entry of its own: Back returns to the folded results.
-      syncUrlParams(true);
-      runSearch();
-    });
-    info.appendChild(simLink);
+    info.appendChild(buildCollapsedLink(d, collapsedCount, "similar d-print-none"));
   }
 
   // favorite button (theme extra; same .info row). Config flag is features.user_favorite
@@ -764,9 +770,17 @@ function buildGalleryTile(doc, queryId, rank) {
     if (badge) li.appendChild(badge);
   }
   li.appendChild(cap);
-  li.tabIndex = 0; // keyboard focusable → opens lightbox (A3)
-  li.setAttribute("role", "button");
-  li.setAttribute("aria-label", titleText);
+  const collapsedCount = Number(doc.collapsed_docs_count);
+  if (collapsedCount > 1 && doc.collapsed_docs_group) {
+    // A link must not sit inside a button: a tile with a collapsed group opens its lightbox
+    // through a button laid over it, and the link is that button's sibling.
+    li.appendChild(el("button", { className: "tile__open", attrs: { type: "button", "aria-label": titleText } }));
+    cap.appendChild(buildCollapsedLink(doc, collapsedCount, "tile__similar similar"));
+  } else {
+    li.tabIndex = 0; // keyboard focusable → opens lightbox (A3)
+    li.setAttribute("role", "button");
+    li.setAttribute("aria-label", titleText);
+  }
   return li;
 }
 
@@ -2438,11 +2452,12 @@ export function attach() {
   if (resultsList) {
     resultsList.addEventListener("click", ev => {
       const tile = ev.target.closest(".tile");
-      if (!tile || !resultsList.contains(tile)) return;
+      // A link in a tile does its own job.
+      if (!tile || !resultsList.contains(tile) || ev.target.closest("a")) return;
       openLightbox(Number(tile.dataset.rank) - 1);
     });
     resultsList.addEventListener("keydown", ev => {
-      if (ev.key !== "Enter" && ev.key !== " ") return;
+      if ((ev.key !== "Enter" && ev.key !== " ") || ev.target.closest("a")) return;
       const tile = ev.target.closest(".tile");
       if (!tile || !resultsList.contains(tile)) return;
       ev.preventDefault(); // Space must not also scroll the page

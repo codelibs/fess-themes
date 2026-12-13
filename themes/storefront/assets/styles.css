@@ -1259,6 +1259,7 @@ footer[role="contentinfo"] {
 }
 .sf-avail--out_of_stock { background: var(--df-error-subtle); color: var(--df-error); }
 .sf-brand { font-size: .75rem; color: var(--df-stone-500); }
+.sf-similar { align-self: flex-start; font-size: .75rem; color: var(--df-primary-text); }
 
 /* ===== Storefront: filter sidebar (File type stays count-free; the rest
  *       draw a count bar — see .sf-facet-bar below) ==================== */

@@ -162,6 +162,14 @@ function buildGoUrl(originalUrl, docId, queryId, order, rt) {
 
 /** What a row (and the preview pane) can do with the document it shows. */
 const rowActions = {
+  openGroup(group) {
+    state.collapseGroup = group;
+    state.start = 0;
+    state.offset = 0;
+    // A history entry of its own: Back returns to the folded results.
+    syncUrlParams(true);
+    runSearch();
+  },
   /** Move the folder scope to the folder the document sits in. */
   showInFolder(doc) {
     const scope = scopeOfDocParent(doc.url || doc.url_link);

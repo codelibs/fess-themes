@@ -58,7 +58,17 @@ const state = {
   offset: 0,            // rank-fusion offset the server returned for this query; echoed with start > 0
   num: 20,
   sort: "",
+  collapseGroup: "",    // collapsed_docs_group of a hit: lists the documents of that collapse group
   requestedTime: 0,
+};
+
+// What the collapsed hits of a search stand for (features.collapse_type): the label of the link to
+// the documents of a group, and the banner shown while one group is listed.
+const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host", site: "result.same_site" };
+const COLLAPSE_STATUS_LABELS = {
+  minhash: "labels.similar_doc_result_status",
+  host: "labels.same_host_result_status",
+  site: "labels.same_site_result_status"
 };
 
 // ---------------------------------------------------------------------------
@@ -278,6 +288,67 @@ function buildCodeBlock(raw) {
  * @param {number} [order] - 1-based result rank (the /go/ URL gets order - 1)
  * @returns {HTMLLIElement}
  */
+/**
+ * List the documents of one collapse group, or go back to the collapsed results ("" as the group).
+ * The group travels in the address bar, in a history entry of its own: Back undoes it.
+ */
+function showCollapseGroup(group) {
+  const params = new URLSearchParams(location.search);
+  if (group) params.set("collapse_group", group); else params.delete("collapse_group");
+  params.delete("start");
+  params.delete("offset");
+  navigate("search?" + params.toString());
+}
+
+/** The link to the documents a collapsed hit stands for, or null when it stands for itself only. */
+function buildCollapsedLink(d) {
+  const count = Number(d.collapsed_docs_count);
+  if (!(count > 1) || !d.collapsed_docs_group) return null;
+  const type = ((api.getConfig() || {}).features || {}).collapse_type;
+  const link = el("a", {
+    className: "similar",
+    text: t(COLLAPSE_LABELS[type] || COLLAPSE_LABELS.minhash, { count }),
+    attrs: { href: "#" }
+  });
+  link.addEventListener("click", ev => {
+    ev.preventDefault();
+    showCollapseGroup(d.collapsed_docs_group);
+  });
+  return link;
+}
+
+/** Append the footer parts, then the collapsed-documents link; an empty footer is left out. */
+function appendFooter(li, d, parts) {
+  const footer = el("div", { className: "result-foot mono" });
+  const nodes = parts.map(part => el("span", { className: "foot-part", text: part }));
+  const link = buildCollapsedLink(d);
+  if (link) nodes.push(link);
+  nodes.forEach((node, i) => {
+    if (i > 0) footer.appendChild(el("span", { className: "foot-sep", attrs: { "aria-hidden": "true" }, text: " · " }));
+    footer.appendChild(node);
+  });
+  if (nodes.length > 0) li.appendChild(footer);
+}
+
+/** Show the banner that names the listed collapse group, with the button that leaves it. */
+function renderSimilarDocBanner() {
+  const banner = document.getElementById("similar-doc-banner");
+  if (!banner) return;
+  while (banner.firstChild) banner.removeChild(banner.firstChild);
+  banner.hidden = !state.collapseGroup;
+  if (!state.collapseGroup) return;
+  const type = ((api.getConfig() || {}).features || {}).collapse_type;
+  const statusKey = COLLAPSE_STATUS_LABELS[type] || COLLAPSE_STATUS_LABELS.minhash;
+  banner.appendChild(el("span", { text: t(statusKey) }));
+  const closeBtn = el("button", {
+    className: "btn-close",
+    text: "×",
+    attrs: { type: "button", "aria-label": t(statusKey) }
+  });
+  closeBtn.addEventListener("click", () => showCollapseGroup(""));
+  banner.appendChild(closeBtn);
+}
+
 function buildResultCard(d, queryId, order) {
   const li = el("li", {
     className: "result-card",
@@ -350,17 +421,12 @@ function buildResultCard(d, queryId, order) {
   }
 
   // ---- Footer: domain · owner · last_modified (omit absent pieces) ----
-  const footer = el("div", { className: "result-foot mono" });
   const footParts = [];
   if (d.domain) footParts.push(d.domain);
   if (d.owner) footParts.push(d.owner);
   const dateStr = formatDate(d.last_modified || d.created);
   if (dateStr) footParts.push(dateStr);
-  footParts.forEach((part, i) => {
-    if (i > 0) footer.appendChild(el("span", { className: "foot-sep", attrs: { "aria-hidden": "true" }, text: " · " }));
-    footer.appendChild(el("span", { className: "foot-part", text: part }));
-  });
-  if (footParts.length > 0) li.appendChild(footer);
+  appendFooter(li, d, footParts);
 
   return li;
 }
@@ -420,18 +486,13 @@ function buildGenericCard(li, d, queryId, order) {
   }
 
   // Footer: url · size · last_modified.
-  const footer = el("div", { className: "result-foot mono" });
   const parts = [];
   if (d.url) parts.push(d.url);
   const sizeStr = formatFileSize(d.content_length, getLocale());
   if (sizeStr) parts.push(sizeStr);
   const dateStr = formatDate(d.last_modified || d.created);
   if (dateStr) parts.push(dateStr);
-  parts.forEach((part, i) => {
-    if (i > 0) footer.appendChild(el("span", { className: "foot-sep", attrs: { "aria-hidden": "true" }, text: " · " }));
-    footer.appendChild(el("span", { className: "foot-part", text: part }));
-  });
-  if (parts.length > 0) li.appendChild(footer);
+  appendFooter(li, d, parts);
   return li;
 }
 
@@ -513,6 +574,7 @@ function renderResults(env) {
   const empty = document.getElementById("empty-state");
   if (!list) return;
   list.innerHTML = ""; // empty literal — clears children, no untrusted data
+  renderSimilarDocBanner();
   const data = env.data || [];
 
   if (data.length === 0) {
@@ -942,6 +1004,8 @@ function clearResultsView() {
   if (empty) empty.hidden = true;
   const warning = document.getElementById("results-warning");
   if (warning) warning.hidden = true;
+  const banner = document.getElementById("similar-doc-banner");
+  if (banner) banner.hidden = true;
   renderFacets(null);
 }
 
@@ -1015,6 +1079,7 @@ async function runSearch() {
     // The deep pages of a fused query are exact only with the offset the previous response returned.
     if (state.start > 0 && state.offset > 0) params.offset = state.offset;
     if (state.sort) params.sort = state.sort;
+    if (state.collapseGroup) params.collapse_group = state.collapseGroup;
     // Facets for Task 5 — api.js serialises arrays as repeated keys.
     params["facet.field"] = ["repository", "filetype", "organization", "filename"];
 
@@ -1102,6 +1167,7 @@ export function runFromUrl() {
   const numVal = Number(params.get("num"));
   if (numVal > 0) state.num = numVal;
   state.sort = params.get("sort") || "";
+  state.collapseGroup = params.get("collapse_group") || "";
   syncSearchInputs(state.q);
 
   // A blank query with no conditions is not a search — return to home (parity
@@ -1138,6 +1204,7 @@ function buildSearchQuery(rawInput, base) {
   if (fessQuery) params.set("q", fessQuery); else params.delete("q");
   params.delete("start"); // new query → first page
   params.delete("offset");
+  params.delete("collapse_group"); // a new search leaves the listed collapse group
   return "?" + params.toString();
 }
 
@@ -1210,7 +1277,9 @@ export function clearSearchState() {
   state.start = 0;
   state.offset = 0;
   state.sort = "";
+  state.collapseGroup = "";
   state.requestedTime = 0;
+  renderSimilarDocBanner();
   syncSearchInputs("");
   const list = document.getElementById("results");
   if (list) list.innerHTML = "";
