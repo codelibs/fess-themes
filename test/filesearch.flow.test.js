@@ -1364,8 +1364,12 @@ describe("the cached copy in the preview frame", () => {
       const tag = `<base href="${href}">`;
       const html = await previewCached({ content: hbs(tag), url: href });
       expect(html, href).not.toMatch(/<base[^>]*href/i);
-      // everything else is the document, untouched: same relative links and images as before
-      expect(html, href).toBe(hbs(tag).replace(tag, ""));
+      // everything else is the document: same relative links and images as before
+      const page = new DOMParser().parseFromString(html, "text/html");
+      expect(page.querySelector("a").getAttribute("href"), href).toBe("next.html");
+      expect(page.querySelector("img").getAttribute("src"), href).toBe("pic.png");
+      expect(page.body.textContent, href).toContain("banner");
+      expect(page.body.textContent, href).toContain("body");
     }
   });
 
@@ -1375,20 +1379,71 @@ describe("the cached copy in the preview frame", () => {
     expect(html).not.toMatch(/href\s*=\s*['"]?http/i);
     expect(html).toContain('target="_blank"');
     expect(html).toContain('<base target="_top">');
-    expect(html).toContain('<a href="a.html">a</a>');
+    expect(new DOMParser().parseFromString(html, "text/html").querySelector("a").getAttribute("href")).toBe("a.html");
   });
 
   it("keeps a <base> on the page's own origin, which the CSP allows, so its relative links and images still resolve", async () => {
     const own = `${window.location.origin}/wiki/page.html`;
     const content = hbs(`<base href="${own}">`);
     const html = await previewCached({ content, url: own });
-    expect(html).toBe(content);
+    expect(new DOMParser().parseFromString(html, "text/html").querySelector("base").getAttribute("href")).toBe(own);
+    expect(html).toContain(`<base href="${own}">`);
   });
 
   it("adds a base from the document's URL only when it is on the page's own origin and the HTML has none", async () => {
     const own = `${window.location.origin}/wiki/page.html`;
     expect(await previewCached({ content: "<html><head></head><body>x</body></html>", url: own })).toBe(`<html><head><base href="${own}"></head><body>x</body></html>`);
     expect(await previewCached({ content: "<html><head></head><body>x</body></html>", url: "https://wiki.example.com/page.html" })).toBe("<html><head></head><body>x</body></html>");
+  });
+
+  const parsed = html => new DOMParser().parseFromString(html, "text/html");
+  const relOf = (page, id) => page.getElementById(id).getAttribute("rel").split(/\s+/).sort();
+
+  it("opens no link, image map or form target with a reference to the page (rel=noopener noreferrer), as the popups may leave the frame's sandbox", async () => {
+    const page = parsed(await previewCached({ content: hbs("").replace("<p>body</p>",
+      '<a id="a1" href="https://x/" target="_blank" rel="opener">1</a>' +
+      '<a id="a2" href="https://x/" rel="nofollow">2</a>' +
+      '<a id="a3" href="https://x/" rel="OPENER nofollow noopener">3</a>' +
+      '<a id="a4" href="https://x/">4</a>' +
+      '<a id="a5" name="anchor">5</a>' +
+      '<map><area id="m1" href="https://x/" target="_blank" rel="opener"></map>' +
+      '<form id="f1" action="https://x/" target="_blank"></form>' +
+      '<svg xmlns:xlink="http://www.w3.org/1999/xlink"><a id="s1" xlink:href="https://x/" target="_blank" rel="opener"><text>l</text></a></svg>'),
+      url: "https://wiki.example.com/page.html" }));
+    expect(relOf(page, "a1")).toEqual(["noopener", "noreferrer"]);
+    expect(relOf(page, "a2")).toEqual(["nofollow", "noopener", "noreferrer"]);
+    expect(relOf(page, "a3")).toEqual(["nofollow", "noopener", "noreferrer"]);
+    expect(relOf(page, "a4")).toEqual(["noopener", "noreferrer"]);
+    expect(relOf(page, "a5")).toEqual(["noopener", "noreferrer"]);
+    expect(relOf(page, "m1")).toEqual(["noopener", "noreferrer"]);
+    expect(relOf(page, "f1")).toEqual(["noopener", "noreferrer"]);
+    expect(page.getElementById("s1").namespaceURI).toBe("http://www.w3.org/2000/svg");
+    expect(relOf(page, "s1")).toEqual(["noopener", "noreferrer"]);
+    // the links themselves are as they were
+    expect(page.getElementById("a1").getAttribute("href")).toBe("https://x/");
+    expect(page.getElementById("a1").getAttribute("target")).toBe("_blank");
+  });
+
+  it("gives nested frames an empty sandbox and removes object, embed and frame elements", async () => {
+    const content = "<!DOCTYPE html><html><head></head><body><p id=\"p\">before</p>" +
+      '<iframe id="f1" src="frame.html"></iframe>' +
+      '<iframe id="f2" srcdoc="&lt;a rel=opener target=_blank href=x&gt;x&lt;/a&gt;"></iframe>' +
+      '<iframe id="f3" src="frame.html" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>' +
+      '<object id="o" data="a.swf"><param name="x" value="y"></object><embed id="e" src="a.swf"><span id="after">after</span></body></html>';
+    const html = await previewCached({ content, url: "https://wiki.example.com/page.html" });
+    const page = parsed(html);
+    expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
+    for (const id of ["f1", "f2", "f3"]) expect(page.getElementById(id).getAttribute("sandbox"), id).toBe("");
+    expect(page.getElementById("f1").getAttribute("src")).toBe("frame.html");
+    expect(page.getElementById("f2").getAttribute("srcdoc")).toContain("rel=opener");
+    expect(page.querySelectorAll("object, embed, param").length).toBe(0);
+    expect(page.getElementById("p").textContent).toBe("before");
+    expect(page.getElementById("after").textContent).toBe("after");
+    const framed = parsed(await previewCached({
+      content: '<!DOCTYPE html><html><head></head><frameset cols="50%,50%"><frame src="a.html"><frame src="b.html"></frameset></html>',
+      url: "https://wiki.example.com/page.html",
+    }));
+    expect(framed.querySelectorAll("frame").length).toBe(0);
   });
 });
 

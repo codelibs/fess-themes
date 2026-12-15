@@ -73,6 +73,31 @@ function frameHtml(html, url) {
   return out;
 }
 
+/**
+ * The cached HTML with its links closed and its nested frames locked. The preview frame lets
+ * popups escape its sandbox (allow-popups-to-escape-sandbox), so a cached
+ * <a target="_blank" rel="opener"> would open an unsandboxed window that keeps a reference to
+ * the page: every a/area/form gets rel="noopener noreferrer" (an "opener" token is replaced,
+ * others such as nofollow are kept; SVG anchors are included). A frame inside the cached page
+ * inherits this frame's sandbox, popup escape included, and loads a document that cannot be
+ * rewritten here, so nested iframes get an empty sandbox and object, embed and frame elements
+ * are removed (as cache.js does). The HTML is parsed into a detached document: nothing is
+ * inserted into the page and nothing is loaded or run.
+ */
+function lockHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("iframe").forEach(f => f.setAttribute("sandbox", ""));
+  doc.querySelectorAll("object, embed, frame").forEach(f => f.remove());
+  doc.querySelectorAll("a, area, form").forEach(node => {
+    const tokens = (node.getAttribute("rel") || "").split(/\s+/).filter(token => token && token.toLowerCase() !== "opener");
+    ["noopener", "noreferrer"].forEach(token => {
+      if (!tokens.some(existing => existing.toLowerCase() === token)) tokens.push(token);
+    });
+    node.setAttribute("rel", tokens.join(" "));
+  });
+  return (doc.doctype ? "<!DOCTYPE " + doc.doctype.name + ">" : "") + doc.documentElement.outerHTML;
+}
+
 export function createPreview({ workspace, root }) {
   const q = sel => root.querySelector(sel);
   const body = q("#fs-preview-body");
@@ -206,7 +231,7 @@ export function createPreview({ workspace, root }) {
       const env = await api.get("/cache/" + encodeURIComponent(doc.doc_id), hq.length ? { hq } : undefined, { signal });
       const mime = env.mimetype || "text/html";
       const charset = env.charset || "utf-8";
-      const html = frameHtml(env.content || "", env.url || "");
+      const html = lockHtml(frameHtml(env.content || "", env.url || ""));
       return { type: "cache", blob: new Blob([html], { type: /charset=/i.test(mime) ? mime : mime + ";charset=" + charset }) };
     }
     if (decision.kind === "pdf") return { type: "pdf", blob: await fetchPdfBlob(goHref, signal) };
