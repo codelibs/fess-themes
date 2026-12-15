@@ -157,6 +157,6 @@ included.
 - A currency model — the price is yen (`¥`), hardcoded.
 - Auto-derived price bands: no stats/min/max aggregation is reachable from `/api/v2`, so
   bands are configuration.
-- Similar-products discovery. `renderSimilarDocBanner`/`state.collapseGroup` survive but are
-  unreachable: their only trigger was the removed list card, and Fess's similar-document
-  detection is content-minhash near-duplicate matching, which is not "similar products".
+- Similar-products discovery. A tile links to the documents a collapsed hit stands for (similar
+  content or same host, as the server is configured); that is folding duplicates, not
+  recommending similar products.

@@ -37,11 +37,10 @@ const state = {
 
 // What the collapsed hits of a search stand for (features.collapse_type): the label of the link to
 // the documents of a group, and the banner shown while one group is listed.
-const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host", site: "result.same_site" };
+const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host" };
 const COLLAPSE_STATUS_LABELS = {
   minhash: "labels.similar_doc_result_status",
-  host: "labels.same_host_result_status",
-  site: "labels.same_site_result_status"
+  host: "labels.same_host_result_status"
 };
 
 // A4: restore the persisted grid/list view mode (if any) before the first render —
@@ -379,6 +378,26 @@ function renderComposition(env) {
   box.classList.remove("d-none");
 }
 
+/** The link to the documents a collapsed hit stands for (list card and gallery tile). */
+function buildCollapsedLink(d, count, className) {
+  const type = ((api.getConfig() || {}).features || {}).collapse_type;
+  const link = el("a", {
+    className,
+    text: t(COLLAPSE_LABELS[type] || COLLAPSE_LABELS.minhash, { count }),
+    attrs: { href: "#" }
+  });
+  link.addEventListener("click", ev => {
+    ev.preventDefault();
+    state.collapseGroup = d.collapsed_docs_group;
+    state.start = 0;
+    state.offset = 0;
+    // A history entry of its own: Back returns to the folded results.
+    syncUrlParams(true);
+    runSearch();
+  });
+  return link;
+}
+
 function buildResultCard(d, queryId, order) {
   // Tag-parity with searchResults.jsp result item:
   //   li#result{n}
@@ -520,10 +539,20 @@ function buildResultCard(d, queryId, order) {
 
   // --- div.more > a (hidden on desktop via #result .more{display:none}) ---
   const more = el("div", { className: "more" });
-  more.appendChild(el("a", {
+  const moreLink = el("a", {
     text: t("labels.search_result_more"),
     attrs: { href: "#result" + idx0, "aria-label": t("labels.search_result_more") + " - " + plainTitle(d) }
-  }));
+  });
+  // Phones hide the info line (styles.css) until it is asked for, as the JSP pages did.
+  moreLink.addEventListener("click", ev => {
+    ev.preventDefault();
+    li.classList.add("show-info");
+    // The link goes away with its row: move to what it opened.
+    const details = li.querySelector(".info");
+    details.setAttribute("tabindex", "-1");
+    details.focus();
+  });
+  more.appendChild(moreLink);
   li.appendChild(more);
 
   // --- div.info > date + (size) + (cache) + (similar) + (favorite) ---
@@ -567,19 +596,7 @@ function buildResultCard(d, queryId, order) {
   const collapsedCount = Number(d.collapsed_docs_count);
   if (collapsedCount > 1 && d.collapsed_docs_group) {
     appendNbspSpacer();
-    const simLink = el("a", {
-      className: "similar d-print-none",
-      text: t(COLLAPSE_LABELS[features.collapse_type] || COLLAPSE_LABELS.minhash, { count: collapsedCount }),
-      attrs: { href: "#" }
-    });
-    simLink.addEventListener("click", ev => {
-      ev.preventDefault();
-      state.collapseGroup = d.collapsed_docs_group;
-      state.start = 0;
-      state.offset = 0;
-      runSearch();
-    });
-    info.appendChild(simLink);
+    info.appendChild(buildCollapsedLink(d, collapsedCount, "similar d-print-none"));
   }
 
   // favorite button (theme extra; same .info row). Config flag is features.user_favorite
@@ -752,9 +769,17 @@ function buildGalleryTile(doc, queryId, rank) {
     if (badge) li.appendChild(badge);
   }
   li.appendChild(cap);
-  li.tabIndex = 0; // keyboard focusable → opens lightbox (A3)
-  li.setAttribute("role", "button");
-  li.setAttribute("aria-label", titleText);
+  const collapsedCount = Number(doc.collapsed_docs_count);
+  if (collapsedCount > 1 && doc.collapsed_docs_group) {
+    // A link must not sit inside a button: a tile with a collapsed group opens its lightbox
+    // through a button laid over it, and the link is that button's sibling.
+    li.appendChild(el("button", { className: "tile__open", attrs: { type: "button", "aria-label": titleText } }));
+    cap.appendChild(buildCollapsedLink(doc, collapsedCount, "tile__similar similar"));
+  } else {
+    li.tabIndex = 0; // keyboard focusable → opens lightbox (A3)
+    li.setAttribute("role", "button");
+    li.setAttribute("aria-label", titleText);
+  }
   return li;
 }
 
@@ -1050,6 +1075,7 @@ function renderSimilarDocBanner() {
     state.collapseGroup = "";
     state.start = 0;
     state.offset = 0;
+    syncUrlParams(true);
     runSearch();
   });
   banner.appendChild(closeBtn);
@@ -1410,7 +1436,9 @@ function syncUrlParams(push) {
   const sameExQ = current.length === clauses.length && current.every((v, i) => v === clauses[i]);
   // offset= rides along with a deep start only: it is what makes that page exact.
   const urlOffset = state.start > 0 ? state.offset : 0;
-  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ) return;
+  const sameGroup = (params.get("collapse_group") || "") === state.collapseGroup;
+  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ && sameGroup) return;
+  if (state.collapseGroup) params.set("collapse_group", state.collapseGroup); else params.delete("collapse_group");
   if (state.start > 0) params.set("start", String(state.start)); else params.delete("start");
   if (urlOffset > 0) params.set("offset", String(urlOffset)); else params.delete("offset");
   if (!sameExQ) {
@@ -2423,11 +2451,12 @@ export function attach() {
   if (resultsList) {
     resultsList.addEventListener("click", ev => {
       const tile = ev.target.closest(".tile");
-      if (!tile || !resultsList.contains(tile)) return;
+      // A link in a tile does its own job.
+      if (!tile || !resultsList.contains(tile) || ev.target.closest("a")) return;
       openLightbox(Number(tile.dataset.rank) - 1);
     });
     resultsList.addEventListener("keydown", ev => {
-      if (ev.key !== "Enter" && ev.key !== " ") return;
+      if ((ev.key !== "Enter" && ev.key !== " ") || ev.target.closest("a")) return;
       const tile = ev.target.closest(".tile");
       if (!tile || !resultsList.contains(tile)) return;
       ev.preventDefault(); // Space must not also scroll the page

@@ -33,11 +33,10 @@ const state = {
 
 // What the collapsed hits of a search stand for (features.collapse_type): the label of the link to
 // the documents of a group, and the banner shown while one group is listed.
-const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host", site: "result.same_site" };
+const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host" };
 const COLLAPSE_STATUS_LABELS = {
   minhash: "labels.similar_doc_result_status",
-  host: "labels.same_host_result_status",
-  site: "labels.same_site_result_status"
+  host: "labels.same_host_result_status"
 };
 
 // XSS-safety: this module builds every result-card DOM node with
@@ -484,10 +483,20 @@ function buildResultCard(d, queryId, order) {
 
   // --- div.more > a (hidden on desktop via #result .more{display:none}) ---
   const more = el("div", { className: "more" });
-  more.appendChild(el("a", {
+  const moreLink = el("a", {
     text: t("labels.search_result_more"),
     attrs: { href: "#result" + idx0, "aria-label": t("labels.search_result_more") + " - " + plainTitle(d) }
-  }));
+  });
+  // Phones hide the info line (styles.css) until it is asked for, as the JSP pages did.
+  moreLink.addEventListener("click", ev => {
+    ev.preventDefault();
+    li.classList.add("show-info");
+    // The link goes away with its row: move to what it opened.
+    const details = li.querySelector(".info");
+    details.setAttribute("tabindex", "-1");
+    details.focus();
+  });
+  more.appendChild(moreLink);
   li.appendChild(more);
 
   // --- div.info > date + (size) + (cache) + (similar) + (favorite) ---
@@ -541,6 +550,8 @@ function buildResultCard(d, queryId, order) {
       state.collapseGroup = d.collapsed_docs_group;
       state.start = 0;
       state.offset = 0;
+      // A history entry of its own: Back returns to the folded results.
+      syncUrlParams(true);
       runSearch();
     });
     info.appendChild(simLink);
@@ -657,6 +668,7 @@ function renderSimilarDocBanner() {
     state.collapseGroup = "";
     state.start = 0;
     state.offset = 0;
+    syncUrlParams(true);
     runSearch();
   });
   banner.appendChild(closeBtn);
@@ -933,7 +945,9 @@ function syncUrlParams(push) {
   const sameExQ = current.length === clauses.length && current.every((v, i) => v === clauses[i]);
   // offset= rides along with a deep start only: it is what makes that page exact.
   const urlOffset = state.start > 0 ? state.offset : 0;
-  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ) return;
+  const sameGroup = (params.get("collapse_group") || "") === state.collapseGroup;
+  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ && sameGroup) return;
+  if (state.collapseGroup) params.set("collapse_group", state.collapseGroup); else params.delete("collapse_group");
   if (state.start > 0) params.set("start", String(state.start)); else params.delete("start");
   if (urlOffset > 0) params.set("offset", String(urlOffset)); else params.delete("offset");
   if (!sameExQ) {

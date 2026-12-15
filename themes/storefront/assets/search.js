@@ -34,10 +34,10 @@ const state = {
 
 // What the collapsed hits of a search stand for (features.collapse_type): the banner shown while
 // one group is listed.
+const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host" };
 const COLLAPSE_STATUS_LABELS = {
   minhash: "labels.similar_doc_result_status",
-  host: "labels.same_host_result_status",
-  site: "labels.same_site_result_status"
+  host: "labels.same_host_result_status"
 };
 
 // XSS-safety: this module builds every result-card DOM node with
@@ -310,6 +310,27 @@ function buildGalleryTile(doc, queryId, rank) {
 
   if (doc.brand) cap.appendChild(el("span", { className: "sf-brand", text: doc.brand }));
 
+  // The products a collapsed hit stands for. Outside a.tile__link: it is a link of its own.
+  const collapsedCount = Number(doc.collapsed_docs_count);
+  if (collapsedCount > 1 && doc.collapsed_docs_group) {
+    const type = ((api.getConfig() || {}).features || {}).collapse_type;
+    const similar = el("a", {
+      className: "sf-similar similar",
+      text: t(COLLAPSE_LABELS[type] || COLLAPSE_LABELS.minhash, { count: collapsedCount }),
+      attrs: { href: "#" }
+    });
+    similar.addEventListener("click", ev => {
+      ev.preventDefault();
+      state.collapseGroup = doc.collapsed_docs_group;
+      state.start = 0;
+      state.offset = 0;
+      // A history entry of its own: Back returns to the folded results.
+      syncUrlParams(true);
+      runSearch();
+    });
+    cap.appendChild(similar);
+  }
+
   li.appendChild(cap);
   return li;
 }
@@ -399,6 +420,7 @@ function renderSimilarDocBanner() {
     state.collapseGroup = "";
     state.start = 0;
     state.offset = 0;
+    syncUrlParams(true);
     runSearch();
   });
   banner.appendChild(closeBtn);
@@ -693,7 +715,9 @@ function syncUrlParams(push) {
   const sameExQ = current.length === clauses.length && current.every((v, i) => v === clauses[i]);
   // offset= rides along with a deep start only: it is what makes that page exact.
   const urlOffset = state.start > 0 ? state.offset : 0;
-  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ) return;
+  const sameGroup = (params.get("collapse_group") || "") === state.collapseGroup;
+  if ((Number(params.get("start")) || 0) === state.start && nonNegativeInt(params.get("offset")) === urlOffset && sameExQ && sameGroup) return;
+  if (state.collapseGroup) params.set("collapse_group", state.collapseGroup); else params.delete("collapse_group");
   if (state.start > 0) params.set("start", String(state.start)); else params.delete("start");
   if (urlOffset > 0) params.set("offset", String(urlOffset)); else params.delete("offset");
   if (!sameExQ) {

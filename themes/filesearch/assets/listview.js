@@ -22,6 +22,10 @@ import { listKey } from "./keynav.js";
 import { loadThumbnail } from "./previewload.js";
 import { describeSort, isSortSupported } from "./sorting.js";
 
+// What the collapsed hits of a search stand for (features.collapse_type): the label of the link to
+// the documents of a group.
+const COLLAPSE_LABELS = { minhash: "result.similar", host: "result.same_host" };
+
 /** Columns of the details view, in order. `sort` is the column id sorting.js knows. */
 export const COLUMNS = [
   { id: "name", labelKey: "fs.sort_name", cls: "fs-c-name", sort: "name" },
@@ -111,6 +115,21 @@ export function buildRow(d, idx0, ctx) {
   description.innerHTML = renderHighlightedSnippet(d.content_description || escapeHtml(d.digest || ""));
   block.appendChild(description);
   block.appendChild(el("div", { className: "fs-path site" })).appendChild(el("cite", { text: location }));
+  // The documents a collapsed hit stands for.
+  const collapsedCount = Number(d.collapsed_docs_count);
+  if (collapsedCount > 1 && d.collapsed_docs_group && ctx.actions.openGroup) {
+    const similar = el("a", {
+      className: "fs-similar similar",
+      text: t(COLLAPSE_LABELS[features.collapse_type] || COLLAPSE_LABELS.minhash, { count: collapsedCount }),
+      attrs: { href: "#", tabindex: "-1" },
+    });
+    similar.addEventListener("click", ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ctx.actions.openGroup(d.collapsed_docs_group);
+    });
+    block.appendChild(similar);
+  }
   name.appendChild(block);
   row.appendChild(name);
 
@@ -195,7 +214,7 @@ export function createListView({ list, head, onSelect, onTogglePreview, onFocusT
       row.setAttribute("aria-selected", on ? "true" : "false");
       row.classList.toggle("is-selected", on);
       // The row's own controls join the tab order only while the row is the active one.
-      row.querySelectorAll(".fs-name, .fs-loc-btn, .fs-act").forEach(c => c.setAttribute("tabindex", on ? "0" : "-1"));
+      row.querySelectorAll(".fs-name, .fs-similar, .fs-loc-btn, .fs-act").forEach(c => c.setAttribute("tabindex", on ? "0" : "-1"));
     });
   }
 

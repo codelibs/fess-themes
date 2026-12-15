@@ -32,14 +32,48 @@ export class NetworkError extends Error {
 
 async function unwrap(resp) {
   let body;
-  try { body = await resp.json(); } catch { throw new ApiError("NETWORK", "Invalid JSON", resp.status); }
+  try { body = await resp.json(); } catch {
+    // Not JSON: the server or a proxy in front of it answered with a page of its own (e.g. Tomcat's
+    // 400 for a request line over 8 KB). The message stays empty so each caller shows its own
+    // localized text for the status instead of a technical one.
+    throw new ApiError(resp.ok ? "PROTOCOL" : "HTTP_ERROR", "", resp.status);
+  }
+  if (body && body.error === "challenge_required") {
+    reloadForChallenge();
+    throw new ApiError("challenge_required", body.message || "", resp.status);
+  }
   const env = body && body.response;
   if (!env) throw new ApiError("PROTOCOL", "Missing response envelope", resp.status);
   if (env.status !== 0) {
     const err = env.error || {};
+    notifyPasswordChangeRequired(err.code);
     throw new ApiError(err.code || "UNKNOWN", err.message || "Unknown error", resp.status, err.details);
   }
   return env;
+}
+
+/**
+ * The bot challenge (experimental, bot.challenge.enabled) answers a search call that carries no pass cookie with
+ * { error: "challenge_required" }. The address bar already holds the search page, so reloading lets the server serve
+ * the challenge page for it. It reloads once per 10 seconds, so a browser that refuses the cookie does not loop.
+ */
+function reloadForChallenge() {
+  try {
+    const last = Number(sessionStorage.getItem("fess.challengeReload") || 0);
+    if (Date.now() - last < 10000) return;
+    sessionStorage.setItem("fess.challengeReload", String(Date.now()));
+  } catch { /* storage is unavailable: reload anyway, once per page load */ }
+  location.reload();
+}
+
+/**
+ * The session was opened with a password that must be changed, and the server serves it nothing else
+ * until then: tell auth.js (fess:auth:password-change-required), which asks for the change.
+ */
+function notifyPasswordChangeRequired(code) {
+  if (code === "password_change_required") {
+    document.dispatchEvent(new CustomEvent("fess:auth:password-change-required"));
+  }
 }
 
 function qs(params) {
@@ -217,12 +251,17 @@ export function sseStream(path, body, onEvent, onError) {
       try {
         const errBody = await resp.json();
         const env = errBody && errBody.response;
-        if (env && env.error) {
+        if (errBody && errBody.error === "challenge_required") {
+          reloadForChallenge();
+          code = "challenge_required";
+          message = errBody.message || message;
+        } else if (env && env.error) {
           code = env.error.code || code;
           message = env.error.message || message;
           details = env.error.details;
         }
       } catch { /* ignore parse failure */ }
+      notifyPasswordChangeRequired(code);
       if (onError) onError(new ApiError(code, message, resp.status, details));
       return;
     }

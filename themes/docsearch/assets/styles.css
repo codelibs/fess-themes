@@ -1008,6 +1008,8 @@ footer[role="contentinfo"] {
   #result .more .btn { min-height: 24px; padding-left: 0; }
   #result .description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #result li.is-expanded .description { overflow: visible; text-overflow: clip; white-space: normal; }
+  /* "More.." also opens the info line (date, size, cached copy, link to the collapsed documents, favorite). */
+  #result li.is-expanded .info { display: block; }
 }
 
 /* ---- Focus management (showView focuses each view root) ---- */

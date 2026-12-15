@@ -61,8 +61,7 @@ const state = {
 // one group is listed.
 const COLLAPSE_STATUS_LABELS = {
   minhash: "labels.similar_doc_result_status",
-  host: "labels.same_host_result_status",
-  site: "labels.same_site_result_status"
+  host: "labels.same_host_result_status"
 };
 
 // XSS-safety: this module builds every result-card DOM node with
@@ -162,6 +161,14 @@ function buildGoUrl(originalUrl, docId, queryId, order, rt) {
 
 /** What a row (and the preview pane) can do with the document it shows. */
 const rowActions = {
+  openGroup(group) {
+    state.collapseGroup = group;
+    state.start = 0;
+    state.offset = 0;
+    // A history entry of its own: Back returns to the folded results.
+    syncUrlParams(true);
+    runSearch();
+  },
   /** Move the folder scope to the folder the document sits in. */
   showInFolder(doc) {
     const scope = scopeOfDocParent(doc.url || doc.url_link);
@@ -295,6 +302,7 @@ function renderSimilarDocBanner() {
     state.collapseGroup = "";
     state.start = 0;
     state.offset = 0;
+    syncUrlParams(true);
     runSearch();
   });
   banner.appendChild(closeBtn);
@@ -482,7 +490,9 @@ function syncUrlParams(push) {
     && nonNegativeInt(params.get("offset")) === urlOffset;
   // The sort is written only after the user chose one: a server default stays out of the URL.
   const sameSort = !state.sortDirty || (params.get("sort") || "") === state.sort;
-  if (sameStart && sameExQ && sameSort) return;
+  const sameGroup = (params.get("collapse_group") || "") === state.collapseGroup;
+  if (sameStart && sameExQ && sameSort && sameGroup) return;
+  if (state.collapseGroup) params.set("collapse_group", state.collapseGroup); else params.delete("collapse_group");
   if (state.start > 0) params.set("start", String(state.start)); else params.delete("start");
   if (urlOffset > 0) params.set("offset", String(urlOffset)); else params.delete("offset");
   if (!sameExQ) {

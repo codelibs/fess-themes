@@ -1144,6 +1144,9 @@ footer[role="contentinfo"] {
 @media (max-width: 575.98px) {
   #result .info { display: none; }
   #result .more { display: block; }
+  /* "More.." opens the info line of its result (search.js). */
+  #result li.show-info .info { display: block; }
+  #result li.show-info .more { display: none; }
   #result .description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
@@ -1321,6 +1324,10 @@ li[id^="result"].result--keyword {
   box-shadow: var(--df-shadow-large);
   border-color: var(--df-stone-300);
 }
+/* A tile that stands for a collapsed group: the lightbox button covers it, the link lies above. */
+.tile__open { position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.tile__open:focus-visible { outline: 2px solid var(--df-secondary); outline-offset: -2px; border-radius: var(--df-radius-lg); }
+.tile__similar { position: relative; z-index: 2; display: inline-block; margin-top: .2rem; font-size: .75rem; }
 .tile:focus-visible {
   outline: 2px solid var(--df-secondary);
   outline-offset: 2px;

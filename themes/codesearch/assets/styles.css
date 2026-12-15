@@ -568,6 +568,8 @@ mark, .match {
   color: var(--muted);
 }
 .result-card .result-foot .foot-sep { color: var(--faint); }
+.result-card .result-foot .similar { color: var(--accent); }
+.result-card .result-foot .similar:hover { text-decoration: underline; }
 
 /* Generic fallback card (non-codesearch index). */
 .result-generic .result-title { flex: 1 1 auto; min-width: 0; }
@@ -755,6 +757,10 @@ mark, .match {
 .alert-danger { border-color: var(--danger); color: var(--danger); }
 .alert-warning { border-color: var(--match); color: var(--match); }
 .alert-info { border-color: var(--accent); }
+.similar-doc-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.similar-doc-banner[hidden] { display: none; }
+.similar-doc-banner .btn-close { background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; }
+.similar-doc-banner .btn-close:hover { color: var(--text); }
 .alert-success { border-color: var(--ok); color: var(--ok); }
 
 /* Passkey list on the profile page (profile.js), one row per passkey. */
