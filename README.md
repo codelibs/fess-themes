@@ -76,7 +76,7 @@ a checkout instead.
 **From a checkout:**
 
     ./scripts/package.sh docuforge
-    # → dist/docuforge-15.11.3.zip
+    # → dist/docuforge-15.11.4.zip
 
 Then open **Admin → Theme** (`/admin/theme/`) in Fess, upload the ZIP and
 activate it (or bind it to a virtual host).
