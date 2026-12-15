@@ -33,6 +33,9 @@ the Theme screen has saved one (even **(no default)**, which stores an empty val
 - **Count bars** — each facet-query group (a price band group, Updated, Size, anything the
   server defines) is drawn as bars proportional to its real counts, with the count beside
   it, instead of a bare numeric badge.
+- **Field facets** — the sidebar lists the values of the labels and of the other fields in
+  `query.facet.fields` (brand, category, availability in the configuration below), each with its
+  count; picking one narrows the search to it.
 - **Price-aware sorting** — sort by price or rating. The server cannot advertise these
   (`UiConfigHandler.buildSortOptions()` is a hardcoded list), so the theme contributes them
   itself; they require `query.additional.sort.fields=price,rating`.
@@ -73,9 +76,14 @@ Each list fails differently, and one of them fails **silently**:
   dropped and the bare range text is match-phrased against the default fields, returning
   wrong results. Nothing in the response distinguishes that from a correct range facet that
   legitimately matched nothing.
-- `facet.fields` — else `SearchQueryException("Invalid facet field")`.
+- `facet.fields` — else `SearchQueryException("Invalid facet field")`. `query.facet.fields` alone
+  is not enough: it names the facets to show, `query.additional.facet.fields` allows them.
 - `sort.fields` — else `InvalidQueryException`.
 - `not.analyzed.fields` — keyword fields only; numeric fields must not be listed.
+
+The theme learns which field facets to ask for from `facet_fields` of `GET /api/v2/ui/config`,
+which lists the fields of `query.facet.fields`. A Fess that does not send `facet_fields` yet shows
+the Label facet only; everything else works as before.
 
 ### Price bands
 
@@ -130,6 +138,9 @@ Three things that will otherwise cost you an afternoon:
 
 ## Known limitations
 
+- **A facet value with two or more spaces in a row, or with a full-width space, finds nothing.**
+  The query syntax joins the words of a quoted value with single spaces, so normalise such values
+  while crawling.
 - **The price is formatted as yen (`¥`), hardcoded.** There is no currency model; a non-yen
   shop needs a change in `assets/storefront.js`.
 - **`availability` is matched on the bare tails `InStock` / `OutOfStock`.** The crawl must

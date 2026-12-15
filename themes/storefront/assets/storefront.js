@@ -134,3 +134,36 @@ export function sortOptionsFor(cfg, fallback) {
     : list;
   return [...PRODUCT_SORT_OPTIONS, ...body];
 }
+
+/**
+ * The fields to request as field facets: label, then what /api/v2/ui/config lists in facet_fields
+ * (the server's query.facet.fields). A server that does not send the list gets label alone.
+ */
+export function facetFieldsFor(cfg) {
+  const configured = cfg && Array.isArray(cfg.facet_fields) ? cfg.facet_fields : [];
+  return [...new Set(["label", ...configured.filter(f => typeof f === "string" && f !== "")])];
+}
+
+// What the query syntax would not read as one plain term: white space, its special characters,
+// a leading operator, and the words AND, OR and NOT.
+const NEEDS_QUOTES = /[\s"\\()[\]{}:^~*?/!]|^[+\-&|<>=]|&&|\|\||^(AND|OR|NOT)$/;
+
+/** The ex_q clause that selects one value of a field facet. */
+export function facetClause(field, value) {
+  const term = String(value);
+  return field + ":" + (NEEDS_QUOTES.test(term) ? '"' + term.replace(/["\\]/g, "\\$&") + '"' : term);
+}
+
+/**
+ * The reverse of facetClause(): {field, value} when `clause` selects one value of one of `fields`,
+ * else null (a range, a boolean expression, another field), and the clause is then left as it is.
+ */
+export function parseFacetClause(clause, fields) {
+  const colon = clause.indexOf(":");
+  const field = clause.slice(0, colon);
+  if (colon < 0 || !fields.includes(field)) return null;
+  const term = clause.slice(colon + 1);
+  const quoted = term.match(/^"((?:\\.|[^"\\])+)"$/);
+  if (quoted) return { field, value: quoted[1].replace(/\\(.)/g, "$1") };
+  return term && !NEEDS_QUOTES.test(term) ? { field, value: term } : null;
+}

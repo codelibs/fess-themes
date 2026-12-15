@@ -3,7 +3,10 @@ import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { renderSnippetText, sanitizeAdminHtml } from "./format.js";
 import { navigate } from "./router.js";
-import { formatPrice, ratingStars, availabilityLabel, hasImage, barWidths, sortOptionsFor } from "./storefront.js";
+import {
+  formatPrice, ratingStars, availabilityLabel, hasImage, barWidths, sortOptionsFor,
+  facetFieldsFor, facetClause, parseFacetClause
+} from "./storefront.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload. */
 let attached = false;
@@ -675,14 +678,14 @@ function showSearchLoading(show) {
 
 /**
  * The ex_q clauses of the current filters, in request order: facet field selections
- * (label:<value>), facet query views, then the clauses that came with the URL.
+ * (<field>:<value>, see facetClause()), facet query views, then the clauses that came with the URL.
  *
  * @returns {string[]}
  */
 function exQClauses() {
   const clauses = [];
   for (const [field, values] of Object.entries(state.facets)) {
-    (values || []).forEach(v => clauses.push(field + ":" + v));
+    (values || []).forEach(v => clauses.push(facetClause(field, v)));
   }
   if (Array.isArray(state.facetQueries)) clauses.push(...state.facetQueries);
   if (Array.isArray(state.exQ)) clauses.push(...state.exQ);
@@ -805,7 +808,7 @@ async function runSearch() {
       params["geo.location.point"] = state.geo.lat + "," + state.geo.lon;
       params["geo.location.distance"] = state.geo.distance;
     }
-    // Request the "label" field facet plus every configured facet-query view
+    // Request the field facets (see facetFieldsFor()) plus every configured facet-query view
     // (timestamp / size / price bands / ...) so the sidebar can draw a count bar
     // next to each option (SRCH-4 count bars). A partial, BM25-only count under a
     // hybrid/semantic query can still under-report the true total, but a bar is
@@ -813,7 +816,7 @@ async function runSearch() {
     // unlike a bare number, which invites over-reading. File type stays separate
     // (cfg.filetype_options has no live counts) and is unaffected.
     const cfgFacet = api.getConfig() || {};
-    params["facet.field"] = ["label"];
+    params["facet.field"] = facetFieldsFor(cfgFacet);
     const facetQueryValues = [];
     (cfgFacet.facet_views || []).forEach(v =>
       (v.queries || []).forEach(qy => { if (qy && qy.value) facetQueryValues.push(qy.value); }));
@@ -1336,16 +1339,21 @@ export function runFromUrl() {
   ((api.getConfig() || {}).filetype_options || []).forEach(o => {
     if (o && o.value) facetQueryValues.add("filetype:" + o.value);
   });
+  const facetFields = facetFieldsFor(api.getConfig());
   state.exQ = [];
   for (const v of new Set(params.getAll("ex_q"))) {
     if (v === "") continue;
-    if (v.startsWith("label:") && v.length > "label:".length) {
-      (state.facets.label = state.facets.label || []).push(v.slice("label:".length));
-    } else if (facetQueryValues.has(v)) {
+    if (facetQueryValues.has(v)) {
       state.facetQueries.push(v);
-    } else {
-      state.exQ.push(v);
+      continue;
     }
+    const selection = parseFacetClause(v, facetFields);
+    if (!selection) {
+      state.exQ.push(v);
+      continue;
+    }
+    const values = (state.facets[selection.field] = state.facets[selection.field] || []);
+    if (!values.includes(selection.value)) values.push(selection.value);
   }
   // Run a search when a keyword OR any active filter is present in the URL (label /
   // other fields, geo, or ex_q). The classic JSP theme issues the request for
@@ -1930,7 +1938,7 @@ function renderFacets(env, labels) {
   // 2. Dynamic facet fields from API (excluding filetype and label — rendered separately)
   for (const field of facetField) {
     if (field.name === "filetype" || field.name === "label") continue;
-    const entries = (field.result || []).map(r => ({ labelText: r.value, value: r.value, count: r.count }));
+    const entries = (field.result || []).map(r => ({ labelText: r.label || r.value, value: r.value, count: r.count }));
     if (entries.length > 0) {
       body.appendChild(buildFacetGroup(field.name, entries, field.name));
     }
