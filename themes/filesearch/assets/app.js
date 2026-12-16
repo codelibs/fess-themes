@@ -467,16 +467,9 @@ function updateAdvanceLinks() {
   const urlParams = new URLSearchParams(location.search);
   const urlQ = urlParams.get("q") || "";
   const q = (headerVal || homeVal || urlQ || "").trim();
-  if (!q) {
-    document.querySelectorAll('a[href^="search/advance"]').forEach(a => {
-      a.setAttribute("href", "search/advance");
-    });
-    return;
-  }
-
   // Build paging/state params from URL (populated by runFromUrl on results view).
   const advParams = new URLSearchParams();
-  advParams.set("q", q);
+  if (q) advParams.set("q", q);
   // num / sort — forward if present and non-empty in URL
   const num = urlParams.get("num");
   if (num) advParams.set("num", num);
@@ -487,7 +480,8 @@ function updateAdvanceLinks() {
   // fields.label — multi-valued; forward all
   urlParams.getAll("fields.label").filter(v => v !== "").forEach(v => advParams.append("fields.label", v));
 
-  const href = "search/advance?" + advParams.toString();
+  const qs = advParams.toString();
+  const href = "search/advance" + (qs ? "?" + qs : "");
   document.querySelectorAll('a[href^="search/advance"]').forEach(a => {
     a.setAttribute("href", href);
   });

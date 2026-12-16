@@ -108,6 +108,8 @@ The suites:
 - `mosaic.gallery.test.js` — mosaic's label-filter chip and options bar for a
   label set through `ex_q`, the lightbox's no-thumbnail fallback, and the
   single popular-words request on the home view.
+- `advance-link.test.js` — the "Advanced" link of every theme that has one keeps the labels, sort,
+  page size and languages of a search, with or without a keyword.
 - `storefront.shell.test.js` — the page shell of storefront for keyboard and screen-reader
   users: the closed options drawer being `visibility: hidden` (out of the tab order), Escape
   closing it with the focus returning to its opener and opening moving the focus in, the `/`
@@ -116,6 +118,8 @@ The suites:
   `helpers/heroFamilyShell.js`, shared by the three themes with a hero home page (mosaic,
   storefront, semanticlens); `compat.js` installs document-level listeners, so each theme runs
   in a window of its own.
+- `storefront.facets.test.js` — storefront's field facets: the fields it asks for from
+  `facet_fields` of `/ui/config`, and the quoting and URL restore of their `ex_q` clauses.
 - `storefront.search.test.js` — storefront's search page (cases in `helpers/heroFamilySearch.js`,
   shared with mosaic and semanticlens): a search the server rejects with HTTP 400 clears the
   previous tiles, status line, pager, facets and related searches; the string `exec_time`; `$&` in

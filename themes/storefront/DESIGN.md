@@ -129,7 +129,7 @@ regression.
 - **Results** — `ul.gallery` of `li.tile` product cards. **Grid only.** There is no
   grid/list toggle: the list view rendered document cards with snippets, one click away and
   persisted in `localStorage`, which contradicted the whole premise.
-- **Sidebar** — label facets plus facet-query groups drawn as count bars.
+- **Sidebar** — field facets (label, brand, category, ...) plus facet-query groups drawn as count bars.
 
 ## Accessibility
 
