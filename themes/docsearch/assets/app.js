@@ -762,6 +762,7 @@ async function main() {
   document.addEventListener("fess:auth:logout", ev => {
     // JSP parity: the page size was remembered in the session that just ended.
     search.forgetNum();
+    palette.forget();
     // Leaving for the identity provider's logout: do not reload or re-gate this page, which
     // would start a second navigation and cancel single logout.
     if (ev.detail && ev.detail.redirecting) return;

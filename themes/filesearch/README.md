@@ -23,7 +23,7 @@ help) the results screen has three regions:
 The home page (no keyword, no folder) is the search box plus a tree of sources and
 the recent searches. Its tree is for picking where to search, so it shows no counts and finds
 a folder's sub-folders one at a time instead of counting documents: a folder with 100,000
-files lists completely (one request per sub-folder, at most 300 per folder). Recent searches are kept in the browser (`localStorage`).
+files lists completely (one request per sub-folder, at most 300 per folder). Recent searches are kept in the browser (`localStorage`) and cleared on logout.
 
 Keyboard: `/` focuses the search box; `↑ ↓ Home End PgUp PgDn` move through the list;
 `Enter` opens the original; `Space` shows or hides the preview; `←` from the list goes to

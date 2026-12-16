@@ -623,7 +623,11 @@ async function runSearch(opts = {}) {
     syncToolbar();
     syncTree(env);
     restoreLostFocus(focusBefore);
-    if (hasKeyword()) { pushRecent(state.q); renderRecent(); }
+    if (hasKeyword()) {
+      if (state.q !== unrecordedQ) pushRecent(state.q);
+      unrecordedQ = null;
+      renderRecent();
+    }
     // Hide inline validation error box on successful results.
     const eb = document.getElementById("search-error");
     if (eb) eb.classList.add("d-none");
@@ -1642,6 +1646,16 @@ function rememberNum(num) {
   try {
     sessionStorage.setItem(NUM_STORAGE_KEY, String(num));
   } catch { /* storage unavailable */ }
+}
+
+/** The query on screen at a logout: it runs again for the guest and is not recorded. */
+let unrecordedQ = null;
+
+/** Forget the recent searches (on logout: the next user of this browser must not see them). */
+export function forgetRecent() {
+  clearRecent();
+  unrecordedQ = document.getElementById("results-view")?.hidden === false ? state.q : null;
+  renderRecent();
 }
 
 /** Forget the remembered page size (on logout, as the JSP session attribute ended with the session). */

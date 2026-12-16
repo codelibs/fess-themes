@@ -23,6 +23,7 @@ let show;
 beforeEach(() => {
   resetDom();
   sessionStorage.clear();
+  localStorage.clear();
   window.scrollTo = () => {};
   show = vi.fn();
   vi.stubGlobal("bootstrap", { Modal: { getOrCreateInstance: vi.fn(() => ({ show, hide: vi.fn() })) } });
@@ -159,5 +160,66 @@ describe.each(themes.filter((t) => t !== "codesearch" && t !== "helpdesk"))("%s:
     expect(location.pathname).toBe("/search");
     expect(params.get("q")).toBe("hello");
     expect(params.getAll("fields.label")).toEqual(["lblA"]);
+  });
+});
+
+// docsearch and filesearch keep a search history in localStorage, which outlives the session.
+describe("search history kept in the browser", () => {
+  const signedIn = (theme, config, search) => bootApp(theme, { features: {}, notifications: {}, ...config },
+    { get: async (path, ...rest) => (path === "/search" && search ? search(...rest) : answerMe({ name: "alice" })(path)) });
+  const stored = (key) => JSON.parse(localStorage.getItem(key)) || [];
+  const logout = async () => {
+    document.getElementById("logout-btn").click();
+    await settle();
+  };
+
+  it("docsearch: forgets recent and favorite searches on logout", async () => {
+    localStorage.setItem("ds-recent", JSON.stringify(["salary"]));
+    localStorage.setItem("ds-fav", JSON.stringify(["merger"]));
+    setLocation("/");
+    app = await signedIn("docsearch", {});
+
+    await logout();
+
+    expect(stored("ds-recent")).toEqual([]);
+    expect(stored("ds-fav")).toEqual([]);
+  });
+
+  it("docsearch: keeps them when the session ends by itself", async () => {
+    localStorage.setItem("ds-fav", JSON.stringify(["merger"]));
+    setLocation("/");
+    app = await signedIn("docsearch", { login_required: true });
+
+    document.dispatchEvent(new CustomEvent("fess:auth:required"));
+    await settle();
+
+    expect(stored("ds-fav")).toEqual(["merger"]);
+  });
+
+  it("filesearch: forgets recent searches on logout, also the one on screen", async () => {
+    localStorage.setItem("filesearch.recent", JSON.stringify(["salary"]));
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    expect(stored("filesearch.recent")).toEqual(["merger", "salary"]);
+
+    await logout();
+
+    // The same search runs again for the guest; it must not come back into the history.
+    expect(app.get.mock.calls.filter((c) => c[0] === "/search").length).toBeGreaterThan(1);
+    expect(stored("filesearch.recent")).toEqual([]);
+  });
+
+  it("filesearch: records the guest's next searches", async () => {
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    await logout();
+
+    for (const q of ["budget", "merger"]) {
+      setLocation(`/search?q=${q}`);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await settle();
+    }
+
+    expect(stored("filesearch.recent")).toEqual(["merger", "budget"]);
   });
 });

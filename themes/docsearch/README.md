@@ -16,7 +16,7 @@ Activate it by choosing it as the default theme in the admin UI (**Admin > Theme
 |---|---|
 | **⌘K / Ctrl+K palette** | Opens from anywhere on the page; `/` also opens it when focus is not in a text field |
 | **Instant grouped results** | The palette fetches suggestions and top document hits in parallel; results appear in labelled groups within ~200 ms |
-| **Recent + favourite searches** | Persisted in `localStorage`; recents shown in the empty palette; starred queries surface as Favourites |
+| **Recent + favourite searches** | Persisted in `localStorage`; recents shown in the empty palette; starred queries surface as Favourites; both are cleared on logout |
 | **Content-type icons** | SVG inline icons for page, PDF, Word, Excel, PowerPoint, image, code, archive |
 | **Breadcrumb result cards** | Each hit shows a derived path breadcrumb (`site › folder › page`) |
 | **Faceted navigation** | Persistent left sidebar on desktop; offcanvas panel on mobile |

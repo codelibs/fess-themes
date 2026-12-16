@@ -15,6 +15,8 @@ const recents=()=>lsGet(RECENT_KEY), favs=()=>lsGet(FAV_KEY);
 function pushRecent(q){ q=(q||"").trim(); if(!q) return;
   const cap = favs().length ? RECENT_WITH_FAV_MAX : RECENT_MAX;
   lsSet(RECENT_KEY,[q,...recents().filter(x=>x!==q)].slice(0,cap)); }
+/** Forget the recent and favorite searches (on logout: the next user of this browser must not see them). */
+export function forget(){ try { localStorage.removeItem(RECENT_KEY); localStorage.removeItem(FAV_KEY); } catch {} }
 export function toggleFavorite(q){ q=(q||"").trim(); if(!q) return;
   const f=favs(), i=f.indexOf(q); if(i>=0) f.splice(i,1); else f.unshift(q); lsSet(FAV_KEY,f.slice(0,FAV_MAX)); }
 
