@@ -131,7 +131,7 @@ describe("navigate", () => {
     r.register((p) => p === "/go", (p) => { seen = p; });
     r.navigate("/go");
     expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith(null, "", "/go");
+    expect(push).toHaveBeenCalledWith({ logoutCount: 0 }, "", "/go");
     expect(replace).not.toHaveBeenCalled();
     expect(location.pathname).toBe("/go");
     expect(seen).toBe("/go");
@@ -144,7 +144,7 @@ describe("navigate", () => {
     r.register((p) => p === "/rep", (p) => { seen = p; });
     r.navigate("/rep", { replace: true });
     expect(replace).toHaveBeenCalledTimes(1);
-    expect(replace).toHaveBeenCalledWith(null, "", "/rep");
+    expect(replace).toHaveBeenCalledWith({ logoutCount: 0 }, "", "/rep");
     expect(push).not.toHaveBeenCalled();
     expect(location.pathname).toBe("/rep");
     expect(seen).toBe("/rep");
@@ -313,7 +313,7 @@ describe("context path", () => {
     setLocation("/fess/search?q=x");
     const replace = vi.spyOn(history, "replaceState");
     r.navigate("./", { replace: true });
-    expect(replace).toHaveBeenCalledWith(null, "", "/fess/");
+    expect(replace).toHaveBeenCalledWith({ logoutCount: 0 }, "", "/fess/");
     expect(r.currentPath()).toBe("/");
   });
 
@@ -333,6 +333,20 @@ describe("redirect", () => {
     // A same-document fragment is the one kind of navigation jsdom carries out.
     r.redirect("#signin");
     expect(location.hash).toBe("#signin");
+    setLocation("/");
+  });
+
+  it("can take the current history entry instead of adding one", async () => {
+    vi.resetModules();
+    resetDom();
+    setLocation("/");
+    const r = await import(ROUTER);
+    const entries = history.length;
+    r.redirect("#kept");
+    expect(history.length).toBe(entries + 1);
+    r.redirect("#replaced", { replace: true });
+    expect(location.hash).toBe("#replaced");
+    expect(history.length).toBe(entries + 1);
     setLocation("/");
   });
 });

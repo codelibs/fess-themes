@@ -81,7 +81,7 @@ export async function loadProfile(theme, user = { name: "alice", editable: true 
     const actual = await importOriginal();
     return { ...actual, post };
   });
-  vi.doMock(routerPath, () => ({ navigate }));
+  vi.doMock(routerPath, () => ({ navigate, historyState: (s) => ({ ...s }) }));
   vi.doMock(authPath, async (importOriginal) => {
     const actual = await importOriginal();
     return { ...actual, getCurrentUser: () => user, promptLogin, endSession };

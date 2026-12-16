@@ -23,6 +23,7 @@ const HIT = {
   mimetype: "text/html", filetype: "html",
 };
 
+let user;
 let palette;
 let redirect;
 let trigger;
@@ -39,7 +40,10 @@ async function loadPalette() {
   });
   vi.doMock(apiPath, async (importOriginal) => ({ ...(await importOriginal()), get, getConfig: () => ({ features: {} }) }));
   vi.doMock(routerPath, () => ({ redirect }));
+  const authPath = `../themes/${THEME}/assets/auth.js`;
+  vi.doMock(authPath, () => ({ getCurrentUser: () => user }));
   palette = await import(`../themes/${THEME}/assets/palette.js`);
+  vi.doUnmock(authPath);
   vi.doUnmock(apiPath);
   vi.doUnmock(routerPath);
 }
@@ -63,6 +67,7 @@ beforeEach(async () => {
   Element.prototype.scrollIntoView = () => {};
   resetDom();
   localStorage.clear();
+  user = null;
   mountIndexBody(THEME);
   await loadPalette();
   palette.init();
@@ -182,5 +187,66 @@ describe("docsearch palette: rows", () => {
     for (const row of [...suggestions, ...documents]) {
       expect(row.querySelector(".ds-palette-row-icon").innerHTML.trim()).not.toBe("");
     }
+  });
+});
+
+describe("docsearch: searches kept for signed-in users", () => {
+  /** The queries the empty palette lists. */
+  const listed = () => {
+    palette.open();
+    const texts = [...document.querySelectorAll("#palette-empty button.ds-palette-row-body")].map((b) => b.textContent);
+    palette.close();
+    return texts;
+  };
+  const alices = () => {
+    user = { name: "alice" };
+    palette.toggleFavorite("merger");
+  };
+
+  it("are not shown to a guest, nor to another user", () => {
+    alices();
+    user = null;
+    expect(listed()).toEqual([]);
+    user = { name: "bob" };
+    expect(listed()).toEqual([]);
+  });
+
+  it("are there when the same user signs in again", () => {
+    alices();
+    user = null;
+    expect(listed()).toEqual([]);
+    user = { name: "alice" };
+    expect(listed()).toEqual(["merger"]);
+  });
+
+  it("go when another user signs in, and are stored without the user name", () => {
+    alices();
+    expect(Object.keys(localStorage).join()).not.toContain("alice");
+    user = { name: "bob" };
+    listed();
+    expect(Object.values({ ...localStorage }).join()).not.toContain("merger");
+  });
+
+  it("do not take over a list stored before anyone's own, which goes", () => {
+    localStorage.setItem("ds-fav", JSON.stringify(["older"]));
+    user = { name: "alice" };
+    expect(listed()).toEqual([]);
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  it("do not include what a guest saved, for the next user to sign in", () => {
+    alices();
+    user = null;
+    palette.toggleFavorite("guest query");
+    user = { name: "bob" };
+    expect(listed()).toEqual([]);
+  });
+
+  it("are all forgotten at a logout, also once nobody is signed in", () => {
+    alices();
+    user = null;
+    localStorage.setItem("ds-recent", JSON.stringify(["guest query"]));
+    palette.forget();
+    expect(Object.keys(localStorage)).toEqual([]);
   });
 });

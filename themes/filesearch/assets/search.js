@@ -10,7 +10,7 @@
 import * as api from "./api.js";
 import { t, languageLabel } from "./i18n.js";
 import { sanitizeAdminHtml } from "./format.js";
-import { navigate } from "./router.js";
+import { historyState, navigate } from "./router.js";
 import { el, clear, copyText, iconButton } from "./dom.js";
 import { uiIcon } from "./icons.js";
 import { scopeClause, scopeKey, withBrowseAll } from "./scope.js";
@@ -505,7 +505,7 @@ function syncUrlParams(push) {
   }
   const qs = params.toString();
   const url = location.pathname + (qs ? "?" + qs : "");
-  if (push) history.pushState(null, "", url); else history.replaceState(null, "", url);
+  if (push) history.pushState(historyState(null), "", url); else history.replaceState(historyState(null), "", url);
 }
 
 /** A change the user made to the folder, filters or sort: back to the first page, a history entry, a new search. */
@@ -539,6 +539,9 @@ function restoreLostFocus(before) {
 }
 
 async function runSearch(opts = {}) {
+  // Only the run that follows a logout is left out of the history, whatever becomes of it.
+  const skipRecord = unrecordedQ;
+  unrecordedQ = null;
   const focusBefore = document.activeElement;
   ensureUi();
   syncUrlParams(false);
@@ -578,6 +581,8 @@ async function runSearch(opts = {}) {
       ? api.get("/search", typeFacetParams(), { signal }).catch(e => { if (e && e.name === "AbortError") throw e; return null; })
       : Promise.resolve(null);
     const [env, typeFacet] = await Promise.all([mainRequest, typesToo]);
+    // Superseded, or the user logged out meanwhile: the answer is no longer anyone's to see.
+    if (signal.aborted) return;
     // The offset belongs to the query: the latest response is authoritative, and the address
     // bar and the page links below follow it.
     const prevOffset = state.offset;
@@ -618,12 +623,16 @@ async function runSearch(opts = {}) {
     renderResults(env);
     renderPagination(env);
     const labels = await loadLabels();
+    if (signal.aborted) return;
     renderFilters(env, labels);
     renderLocation();
     syncToolbar();
     syncTree(env);
     restoreLostFocus(focusBefore);
-    if (hasKeyword()) { pushRecent(state.q); renderRecent(); }
+    if (hasKeyword()) {
+      if (state.q !== skipRecord) pushRecent(state.q);
+      renderRecent();
+    }
     // Hide inline validation error box on successful results.
     const eb = document.getElementById("search-error");
     if (eb) eb.classList.add("d-none");
@@ -1017,7 +1026,7 @@ export function renderHomeBrowse() {
 
 // ── recent searches ──
 
-function renderRecent() {
+export function renderRecent() {
   const items = getRecent();
   for (const id of ["fs-recent", "home-recent"]) {
     const section = $(id);
@@ -1642,6 +1651,29 @@ function rememberNum(num) {
   try {
     sessionStorage.setItem(NUM_STORAGE_KEY, String(num));
   } catch { /* storage unavailable */ }
+}
+
+/** The query on screen at a logout: it runs again for the guest and is not recorded. */
+let unrecordedQ = null;
+/** The same query, kept for the next login: that runs it once more, for someone else. */
+let carriedQ = null;
+
+/** Forget the recent searches (on logout: the next user of this browser must not see them). */
+export function forgetRecent() {
+  // A search still waiting for its answer belongs to the user who is leaving.
+  if (currentSearchAbort) currentSearchAbort.abort();
+  clearRecent();
+  carriedQ = document.getElementById("results-view")?.hidden === false ? state.q : null;
+  unrecordedQ = carriedQ;
+  renderRecent();
+}
+
+/** Call before the route runs again after a login: a query left from the last logout stays out of the history. */
+export function skipCarriedQuery() {
+  // Not when the guest has left those results: nothing runs now, and the flag would wait for a later search.
+  const onScreen = document.getElementById("results-view")?.hidden === false && state.q === carriedQ;
+  unrecordedQ = onScreen ? carriedQ : null;
+  carriedQ = null;
 }
 
 /** Forget the remembered page size (on logout, as the JSP session attribute ended with the session). */

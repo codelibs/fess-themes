@@ -14,6 +14,8 @@ import { bootApp, settle } from "./helpers/loadShell.js";
 const answerMe = (user) => async (path) =>
   path === "/auth/me" ? (user ? { authenticated: true, user } : { authenticated: false }) : {};
 const searched = (get) => get.mock.calls.some((c) => c[0] === "/search");
+/** The views on screen, which the login dialog only covers. */
+const shownViews = () => [...document.querySelectorAll('#page-root > section[id$="-view"]:not([hidden])')].map((el) => el.id);
 
 let app;
 let show;
@@ -21,6 +23,7 @@ let show;
 beforeEach(() => {
   resetDom();
   sessionStorage.clear();
+  localStorage.clear();
   window.scrollTo = () => {};
   show = vi.fn();
   vi.stubGlobal("bootstrap", { Modal: { getOrCreateInstance: vi.fn(() => ({ show, hide: vi.fn() })) } });
@@ -85,17 +88,63 @@ describe.each(themes)("%s: app.js and login", (theme) => {
     await settle();
 
     expect(redirect).toHaveBeenCalledTimes(1);
-    expect(redirect).toHaveBeenCalledWith("https://idp.example.com/slo?x=1");
+    expect(redirect).toHaveBeenCalledWith("https://idp.example.com/slo?x=1", { replace: true });
     expect(apiInit).toHaveBeenCalledTimes(1);
   });
 
   it("asks for login again when a search reports that the session is gone", async () => {
     setLocation("/search?q=foo");
     await boot({ login_required: true }, { name: "alice" });
+    expect(shownViews()).toEqual(["results-view"]);
     document.dispatchEvent(new CustomEvent("fess:auth:required"));
     await settle();
     expect(show).toHaveBeenCalledTimes(1);
     expect(document.getElementById("logout-btn")).toBeNull();
+    expect(shownViews()).toEqual([]);
+  });
+
+  it("leaves for the top page after a logout when login is required, showing no view meanwhile", async () => {
+    setLocation("/search?q=foo");
+    const { apiInit, redirect } = await boot({ login_required: true }, { name: "alice" });
+    expect(shownViews()).toEqual(["results-view"]);
+
+    document.getElementById("logout-btn").click();
+    await settle();
+
+    expect(shownViews()).toEqual([]);
+    expect(redirect).toHaveBeenCalledTimes(1);
+    // Not the current URL: that would carry this search over to the next login.
+    // Replacing the entry: Back must not return to the search of the user who logged out.
+    expect(redirect).toHaveBeenCalledWith("./", { replace: true });
+    // The new page fetches the config itself.
+    expect(apiInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves for the top page after a logout when login is optional too", async () => {
+    setLocation("/search?q=foo");
+    const { get, apiInit, redirect } = await boot({}, { name: "alice" });
+    get.mockClear();
+
+    document.getElementById("logout-btn").click();
+    await settle();
+
+    expect(shownViews()).toEqual([]);
+    expect(redirect).toHaveBeenCalledWith("./", { replace: true });
+    expect(searched(get)).toBe(false);
+    expect(apiInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no view, without loading the page again, for a logout the page itself made", async () => {
+    setLocation("/search?q=foo");
+    const { redirect } = await boot({ login_required: true }, { name: "alice" });
+    expect(shownViews()).toEqual(["results-view"]);
+
+    // auth.js ends the session itself here and keeps its own message in the login dialog.
+    document.dispatchEvent(new CustomEvent("fess:auth:password-change-required"));
+    await settle();
+
+    expect(shownViews()).toEqual([]);
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("ignores a lost session when login is optional", async () => {
@@ -126,5 +175,151 @@ describe.each(themes.filter((t) => t !== "codesearch" && t !== "helpdesk"))("%s:
     expect(location.pathname).toBe("/search");
     expect(params.get("q")).toBe("hello");
     expect(params.getAll("fields.label")).toEqual(["lblA"]);
+  });
+});
+
+// docsearch and filesearch keep a search history in localStorage, which outlives the session.
+describe("search history kept in the browser", () => {
+  const signedIn = (theme, config, search) => bootApp(theme, { features: {}, notifications: {}, ...config },
+    { get: async (path, ...rest) => (path === "/search" && search ? search(...rest) : answerMe({ name: "alice" })(path)) });
+  // The guest's list and each signed-in user's own, whatever their keys are.
+  const stored = (base) => Object.keys(localStorage).filter((k) => k === base || k.startsWith(base + ":"))
+    .flatMap((k) => JSON.parse(localStorage.getItem(k)));
+  const logout = async () => {
+    document.getElementById("logout-btn").click();
+    await settle();
+  };
+  // A logout the page makes itself (a password change) keeps the page and runs the search again.
+  const pageLogout = async () => {
+    document.dispatchEvent(new CustomEvent("fess:auth:logout"));
+    await settle();
+  };
+
+  it("docsearch: forgets recent and favorite searches on logout", async () => {
+    localStorage.setItem("ds-recent", JSON.stringify(["salary"]));
+    localStorage.setItem("ds-fav", JSON.stringify(["merger"]));
+    setLocation("/");
+    app = await signedIn("docsearch", {});
+
+    await logout();
+
+    expect(stored("ds-recent")).toEqual([]);
+    expect(stored("ds-fav")).toEqual([]);
+  });
+
+  it("docsearch: keeps them for their user when the session ends by itself", async () => {
+    localStorage.setItem("ds-fav", JSON.stringify(["merger"]));
+    setLocation("/");
+    app = await signedIn("docsearch", { login_required: true });
+
+    document.dispatchEvent(new CustomEvent("fess:auth:required"));
+    await settle();
+
+    expect(stored("ds-fav")).toEqual(["merger"]);
+  });
+
+  it("filesearch: forgets recent searches on logout, also the one on screen", async () => {
+    localStorage.setItem("filesearch.recent", JSON.stringify(["salary"]));
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    // "salary" was stored for nobody in particular, so it went at alice's sign-in.
+    expect(stored("filesearch.recent")).toEqual(["merger"]);
+
+    app.get.mockClear();
+
+    await logout();
+
+    expect(app.redirect).toHaveBeenCalledWith("./", { replace: true });
+    expect(app.get.mock.calls.some((c) => c[0] === "/search")).toBe(false);
+    expect(stored("filesearch.recent")).toEqual([]);
+  });
+
+  it("filesearch: records that search when the guest asks again after its re-run failed", async () => {
+    setLocation("/search?q=merger");
+    let fail = false;
+    app = await signedIn("filesearch", {}, async () => { if (fail) throw new Error("boom"); return {}; });
+    fail = true;
+    await pageLogout();
+
+    fail = false;
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await settle();
+
+    expect(stored("filesearch.recent")).toEqual(["merger"]);
+  });
+
+  it("filesearch: does not record the previous user's search when the next one logs in", async () => {
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    await pageLogout();
+    app.get.mockClear();
+
+    document.dispatchEvent(new CustomEvent("fess:auth:login"));
+    await settle();
+
+    expect(app.get.mock.calls.some((c) => c[0] === "/search")).toBe(true);
+    expect(stored("filesearch.recent")).toEqual([]);
+  });
+
+  it("filesearch: records the next user's own search when the guest had left the results before the login", async () => {
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    await pageLogout();
+    const visit = async (url) => {
+      setLocation(url);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await settle();
+    };
+
+    await visit("/");
+    document.dispatchEvent(new CustomEvent("fess:auth:login"));
+    await settle();
+    await visit("/search?q=merger");
+
+    expect(stored("filesearch.recent")).toEqual(["merger"]);
+  });
+
+  it("filesearch: an answer that arrives after the logout records nothing", async () => {
+    setLocation("/search?q=merger");
+    let answer;
+    app = await signedIn("filesearch", { login_required: true }, () => new Promise((resolve) => { answer = resolve; }));
+
+    await logout();
+    answer({});
+    await settle();
+
+    expect(stored("filesearch.recent")).toEqual([]);
+  });
+
+  it("filesearch: nor does a search still waiting for the labels at the logout", async () => {
+    setLocation("/search?q=merger");
+    let answer;
+    const me = answerMe({ name: "alice" });
+    app = await bootApp("filesearch", { features: { display_label_type: true }, notifications: {}, login_required: true }, {
+      get: (path) => (path === "/labels" && !answer ? new Promise((resolve) => { answer = resolve; }) : me(path)),
+    });
+    // The results are in; only the labels are still to come.
+    expect(answer).toBeDefined();
+    expect(stored("filesearch.recent")).toEqual([]);
+
+    await logout();
+    answer({ labels: [] });
+    await settle();
+
+    expect(stored("filesearch.recent")).toEqual([]);
+  });
+
+  it("filesearch: records the guest's next searches", async () => {
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    await pageLogout();
+
+    for (const q of ["budget", "merger"]) {
+      setLocation(`/search?q=${q}`);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await settle();
+    }
+
+    expect(stored("filesearch.recent")).toEqual(["merger", "budget"]);
   });
 });

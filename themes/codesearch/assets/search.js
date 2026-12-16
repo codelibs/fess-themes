@@ -22,7 +22,7 @@
 import * as api from "./api.js";
 import { t, getLocale } from "./i18n.js";
 import { escapeHtml, formatFileSize, formatDate, renderHighlightedSnippet } from "./format.js";
-import { navigate } from "./router.js";
+import { historyState, navigate } from "./router.js";
 import { parseQuery, toFessQuery, qualifierToFess, qualifierText, addQualifier, removeQualifier, QUALIFIER_MAP } from "./query.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload / re-attach. */
@@ -1029,7 +1029,7 @@ function syncOffsetParam() {
   if (params.get("offset") === want) return;
   if (want === null) params.delete("offset"); else params.set("offset", want);
   const qs = params.toString();
-  history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+  history.replaceState(historyState(null), "", location.pathname + (qs ? "?" + qs : ""));
 }
 
 /**

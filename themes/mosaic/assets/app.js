@@ -562,6 +562,15 @@ function hasUnconsumedErrorMeta() {
   return !errorMetaConsumed && document.querySelector('meta[name="x-fess-error-code"]') !== null;
 }
 
+/**
+ * Ask for login with no view behind the dialog: the one on screen may still show what was
+ * searched for before the session ended.
+ */
+function showLoginGate() {
+  showView("");
+  auth.promptLogin();
+}
+
 /** Run the route for the current URL, or ask for login first when that page needs it. */
 function dispatchOrGate() {
   // The server marked this response as an error: show it even on a login-gated path (an
@@ -571,7 +580,7 @@ function dispatchOrGate() {
     return;
   }
   if (auth.isLoginGateClosed() && isLoginGatedPath(router.currentPath())) {
-    auth.promptLogin();
+    showLoginGate();
     return;
   }
   router.dispatch();
@@ -760,13 +769,21 @@ async function main() {
     // Leaving for the identity provider's logout: do not reload or re-gate this page, which
     // would start a second navigation and cancel single logout.
     if (ev.detail && ev.detail.redirecting) return;
+    // A logout from the user menu: start over at the top page, so that whoever uses the browser
+    // next finds neither what was on screen (results, chat, cached copy) nor the search in the
+    // address bar.
+    if (ev.detail?.fromUserMenu) {
+      showView("");
+      router.redirect("./", { replace: true });
+      return;
+    }
     refreshForUser();
   });
   // A search answered auth_required: the session ended while the site requires login.
   document.addEventListener("fess:auth:required", async () => {
     if (!auth.isLoginRequired()) return;
     await auth.endSession();
-    auth.promptLogin();
+    showLoginGate();
   });
 
   // Close the search-options drawer on client-side navigation. The JSP dismisses it
