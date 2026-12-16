@@ -27,6 +27,7 @@ vi.mock("../themes/docuforge/assets/api.js", () => ({
 vi.mock("../themes/docuforge/assets/router.js", () => ({
   redirect: vi.fn(),
   currentPath: vi.fn(() => "/"),
+  markLogout: vi.fn(),
 }));
 
 import * as api from "../themes/docuforge/assets/api.js";

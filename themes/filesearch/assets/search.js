@@ -10,7 +10,7 @@
 import * as api from "./api.js";
 import { t, languageLabel } from "./i18n.js";
 import { sanitizeAdminHtml } from "./format.js";
-import { navigate } from "./router.js";
+import { historyState, navigate } from "./router.js";
 import { el, clear, copyText, iconButton } from "./dom.js";
 import { uiIcon } from "./icons.js";
 import { scopeClause, scopeKey, withBrowseAll } from "./scope.js";
@@ -505,7 +505,7 @@ function syncUrlParams(push) {
   }
   const qs = params.toString();
   const url = location.pathname + (qs ? "?" + qs : "");
-  if (push) history.pushState(null, "", url); else history.replaceState(null, "", url);
+  if (push) history.pushState(historyState(null), "", url); else history.replaceState(historyState(null), "", url);
 }
 
 /** A change the user made to the folder, filters or sort: back to the first page, a history entry, a new search. */
@@ -1026,7 +1026,7 @@ export function renderHomeBrowse() {
 
 // ── recent searches ──
 
-function renderRecent() {
+export function renderRecent() {
   const items = getRecent();
   for (const id of ["fs-recent", "home-recent"]) {
     const section = $(id);

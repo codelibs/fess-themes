@@ -78,7 +78,7 @@ export async function loadSearchFlow(theme, config = {}) {
     const actual = await importOriginal();
     return { ...actual, getConfig: () => config, get, post, isAuthenticated };
   });
-  vi.doMock(routerPath, () => ({ navigate }));
+  vi.doMock(routerPath, () => ({ navigate, historyState: (s) => ({ ...s }) }));
   const mod = await import(`../../themes/${theme}/assets/search.js`);
   vi.doUnmock(apiPath);
   vi.doUnmock(routerPath);

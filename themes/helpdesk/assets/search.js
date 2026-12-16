@@ -2,7 +2,7 @@
 import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { formatFileSize, formatDate, sanitizeAdminHtml } from "./format.js";
-import { navigate } from "./router.js";
+import { historyState, navigate } from "./router.js";
 import { excerptHtml, titleHtml, cacheHref, bestBets, plainTitle, crumbParts, fileType, siteName as siteNameOf, pageTitle } from "./helpdesk.js";
 import * as summary from "./summary.js";
 
@@ -785,7 +785,7 @@ function syncUrlParams(push) {
   }
   const qs = params.toString();
   const url = location.pathname + (qs ? "?" + qs : "");
-  if (push) history.pushState(null, "", url); else history.replaceState(null, "", url);
+  if (push) history.pushState(historyState(null), "", url); else history.replaceState(historyState(null), "", url);
 }
 
 /**

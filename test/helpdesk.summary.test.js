@@ -150,7 +150,7 @@ describe("helpdesk summary: the card in the page", () => {
       const actual = await importOriginal();
       return { ...actual, getConfig: () => ({ features }), get, post: vi.fn(async () => ({})), isAuthenticated: () => false, sseStream };
     });
-    vi.doMock(routerPath, () => ({ navigate: vi.fn() }));
+    vi.doMock(routerPath, () => ({ navigate: vi.fn(), historyState: (s) => ({ ...s }) }));
     const mod = await import(`../themes/${THEME}/assets/search.js`);
     vi.doUnmock(apiPath);
     vi.doUnmock(routerPath);

@@ -120,6 +120,20 @@ describe.each(themes)("%s: app.js and login", (theme) => {
     expect(apiInit).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves for the top page after a logout when login is optional too", async () => {
+    setLocation("/search?q=foo");
+    const { get, apiInit, redirect } = await boot({}, { name: "alice" });
+    get.mockClear();
+
+    document.getElementById("logout-btn").click();
+    await settle();
+
+    expect(shownViews()).toEqual([]);
+    expect(redirect).toHaveBeenCalledWith("./", { replace: true });
+    expect(searched(get)).toBe(false);
+    expect(apiInit).toHaveBeenCalledTimes(1);
+  });
+
   it("shows no view, without loading the page again, for a logout the page itself made", async () => {
     setLocation("/search?q=foo");
     const { redirect } = await boot({ login_required: true }, { name: "alice" });
@@ -168,9 +182,16 @@ describe.each(themes.filter((t) => t !== "codesearch" && t !== "helpdesk"))("%s:
 describe("search history kept in the browser", () => {
   const signedIn = (theme, config, search) => bootApp(theme, { features: {}, notifications: {}, ...config },
     { get: async (path, ...rest) => (path === "/search" && search ? search(...rest) : answerMe({ name: "alice" })(path)) });
-  const stored = (key) => JSON.parse(localStorage.getItem(key)) || [];
+  // The guest's list and each signed-in user's own, whatever their keys are.
+  const stored = (base) => Object.keys(localStorage).filter((k) => k === base || k.startsWith(base + ":"))
+    .flatMap((k) => JSON.parse(localStorage.getItem(k)));
   const logout = async () => {
     document.getElementById("logout-btn").click();
+    await settle();
+  };
+  // A logout the page makes itself (a password change) keeps the page and runs the search again.
+  const pageLogout = async () => {
+    document.dispatchEvent(new CustomEvent("fess:auth:logout"));
     await settle();
   };
 
@@ -186,7 +207,7 @@ describe("search history kept in the browser", () => {
     expect(stored("ds-fav")).toEqual([]);
   });
 
-  it("docsearch: keeps them when the session ends by itself", async () => {
+  it("docsearch: keeps them for their user when the session ends by itself", async () => {
     localStorage.setItem("ds-fav", JSON.stringify(["merger"]));
     setLocation("/");
     app = await signedIn("docsearch", { login_required: true });
@@ -203,10 +224,12 @@ describe("search history kept in the browser", () => {
     app = await signedIn("filesearch", {});
     expect(stored("filesearch.recent")).toEqual(["merger", "salary"]);
 
+    app.get.mockClear();
+
     await logout();
 
-    // The same search runs again for the guest; it must not come back into the history.
-    expect(app.get.mock.calls.filter((c) => c[0] === "/search").length).toBeGreaterThan(1);
+    expect(app.redirect).toHaveBeenCalledWith("./", { replace: true });
+    expect(app.get.mock.calls.some((c) => c[0] === "/search")).toBe(false);
     expect(stored("filesearch.recent")).toEqual([]);
   });
 
@@ -215,7 +238,7 @@ describe("search history kept in the browser", () => {
     let fail = false;
     app = await signedIn("filesearch", {}, async () => { if (fail) throw new Error("boom"); return {}; });
     fail = true;
-    await logout();
+    await pageLogout();
 
     fail = false;
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -227,7 +250,7 @@ describe("search history kept in the browser", () => {
   it("filesearch: does not record the previous user's search when the next one logs in", async () => {
     setLocation("/search?q=merger");
     app = await signedIn("filesearch", {});
-    await logout();
+    await pageLogout();
     app.get.mockClear();
 
     document.dispatchEvent(new CustomEvent("fess:auth:login"));
@@ -240,7 +263,7 @@ describe("search history kept in the browser", () => {
   it("filesearch: records the next user's own search when the guest had left the results before the login", async () => {
     setLocation("/search?q=merger");
     app = await signedIn("filesearch", {});
-    await logout();
+    await pageLogout();
     const visit = async (url) => {
       setLocation(url);
       window.dispatchEvent(new PopStateEvent("popstate"));
@@ -288,7 +311,7 @@ describe("search history kept in the browser", () => {
   it("filesearch: records the guest's next searches", async () => {
     setLocation("/search?q=merger");
     app = await signedIn("filesearch", {});
-    await logout();
+    await pageLogout();
 
     for (const q of ["budget", "merger"]) {
       setLocation(`/search?q=${q}`);
