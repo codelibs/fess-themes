@@ -743,7 +743,10 @@ async function main() {
   // intentionally not called. (#chat-column stays d-none as defined in index.html.)
   // The config depends on the user (label options, default labels and sort), so fetch it
   // again after a login or logout and run the current route for the new user.
-  document.addEventListener("fess:auth:login", () => refreshForUser());
+  document.addEventListener("fess:auth:login", () => {
+    search.skipCarriedQuery();
+    refreshForUser();
+  });
   document.addEventListener("fess:auth:logout", ev => {
     // JSP parity: the page size was remembered in the session that just ended.
     search.forgetNum();
@@ -756,7 +759,7 @@ async function main() {
     // the search in the address bar.
     if (ev.detail?.fromUserMenu && auth.isLoginRequired()) {
       showView("");
-      router.redirect("./");
+      router.redirect("./", { replace: true });
       return;
     }
     refreshForUser();

@@ -114,7 +114,8 @@ describe.each(themes)("%s: app.js and login", (theme) => {
     expect(shownViews()).toEqual([]);
     expect(redirect).toHaveBeenCalledTimes(1);
     // Not the current URL: that would carry this search over to the next login.
-    expect(redirect).toHaveBeenCalledWith("./");
+    // Replacing the entry: Back must not return to the search of the user who logged out.
+    expect(redirect).toHaveBeenCalledWith("./", { replace: true });
     // The new page fetches the config itself.
     expect(apiInit).toHaveBeenCalledTimes(1);
   });
@@ -221,6 +222,31 @@ describe("search history kept in the browser", () => {
     await settle();
 
     expect(stored("filesearch.recent")).toEqual(["merger"]);
+  });
+
+  it("filesearch: does not record the previous user's search when the next one logs in", async () => {
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    await logout();
+    app.get.mockClear();
+
+    document.dispatchEvent(new CustomEvent("fess:auth:login"));
+    await settle();
+
+    expect(app.get.mock.calls.some((c) => c[0] === "/search")).toBe(true);
+    expect(stored("filesearch.recent")).toEqual([]);
+  });
+
+  it("filesearch: an answer that arrives after the logout records nothing", async () => {
+    setLocation("/search?q=merger");
+    let answer;
+    app = await signedIn("filesearch", { login_required: true }, () => new Promise((resolve) => { answer = resolve; }));
+
+    await logout();
+    answer({});
+    await settle();
+
+    expect(stored("filesearch.recent")).toEqual([]);
   });
 
   it("filesearch: records the guest's next searches", async () => {

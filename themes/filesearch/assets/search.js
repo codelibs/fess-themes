@@ -581,6 +581,8 @@ async function runSearch(opts = {}) {
       ? api.get("/search", typeFacetParams(), { signal }).catch(e => { if (e && e.name === "AbortError") throw e; return null; })
       : Promise.resolve(null);
     const [env, typeFacet] = await Promise.all([mainRequest, typesToo]);
+    // Superseded, or the user logged out meanwhile: the answer is no longer anyone's to see.
+    if (signal.aborted) return;
     // The offset belongs to the query: the latest response is authoritative, and the address
     // bar and the page links below follow it.
     const prevOffset = state.offset;
@@ -1652,12 +1654,23 @@ function rememberNum(num) {
 
 /** The query on screen at a logout: it runs again for the guest and is not recorded. */
 let unrecordedQ = null;
+/** The same query, kept for the next login: that runs it once more, for someone else. */
+let carriedQ = null;
 
 /** Forget the recent searches (on logout: the next user of this browser must not see them). */
 export function forgetRecent() {
+  // A search still waiting for its answer belongs to the user who is leaving.
+  if (currentSearchAbort) currentSearchAbort.abort();
   clearRecent();
-  unrecordedQ = document.getElementById("results-view")?.hidden === false ? state.q : null;
+  carriedQ = document.getElementById("results-view")?.hidden === false ? state.q : null;
+  unrecordedQ = carriedQ;
   renderRecent();
+}
+
+/** Call before the route runs again after a login: a query left from the last logout stays out of the history. */
+export function skipCarriedQuery() {
+  unrecordedQ = carriedQ;
+  carriedQ = null;
 }
 
 /** Forget the remembered page size (on logout, as the JSP session attribute ended with the session). */
