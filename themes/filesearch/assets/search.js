@@ -1669,7 +1669,9 @@ export function forgetRecent() {
 
 /** Call before the route runs again after a login: a query left from the last logout stays out of the history. */
 export function skipCarriedQuery() {
-  unrecordedQ = carriedQ;
+  // Not when the guest has left those results: nothing runs now, and the flag would wait for a later search.
+  const onScreen = document.getElementById("results-view")?.hidden === false && state.q === carriedQ;
+  unrecordedQ = onScreen ? carriedQ : null;
   carriedQ = null;
 }
 

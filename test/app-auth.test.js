@@ -88,7 +88,7 @@ describe.each(themes)("%s: app.js and login", (theme) => {
     await settle();
 
     expect(redirect).toHaveBeenCalledTimes(1);
-    expect(redirect).toHaveBeenCalledWith("https://idp.example.com/slo?x=1");
+    expect(redirect).toHaveBeenCalledWith("https://idp.example.com/slo?x=1", { replace: true });
     expect(apiInit).toHaveBeenCalledTimes(1);
   });
 
@@ -235,6 +235,24 @@ describe("search history kept in the browser", () => {
 
     expect(app.get.mock.calls.some((c) => c[0] === "/search")).toBe(true);
     expect(stored("filesearch.recent")).toEqual([]);
+  });
+
+  it("filesearch: records the next user's own search when the guest had left the results before the login", async () => {
+    setLocation("/search?q=merger");
+    app = await signedIn("filesearch", {});
+    await logout();
+    const visit = async (url) => {
+      setLocation(url);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await settle();
+    };
+
+    await visit("/");
+    document.dispatchEvent(new CustomEvent("fess:auth:login"));
+    await settle();
+    await visit("/search?q=merger");
+
+    expect(stored("filesearch.recent")).toEqual(["merger"]);
   });
 
   it("filesearch: an answer that arrives after the logout records nothing", async () => {
