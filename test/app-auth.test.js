@@ -222,7 +222,8 @@ describe("search history kept in the browser", () => {
     localStorage.setItem("filesearch.recent", JSON.stringify(["salary"]));
     setLocation("/search?q=merger");
     app = await signedIn("filesearch", {});
-    expect(stored("filesearch.recent")).toEqual(["merger", "salary"]);
+    // "salary" was stored for nobody in particular, so it went at alice's sign-in.
+    expect(stored("filesearch.recent")).toEqual(["merger"]);
 
     app.get.mockClear();
 

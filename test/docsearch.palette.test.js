@@ -227,11 +227,18 @@ describe("docsearch: searches kept for signed-in users", () => {
     expect(Object.values({ ...localStorage }).join()).not.toContain("merger");
   });
 
-  it("take over a list stored before anyone's own", () => {
+  it("do not take over a list stored before anyone's own, which goes", () => {
     localStorage.setItem("ds-fav", JSON.stringify(["older"]));
     user = { name: "alice" };
-    expect(listed()).toEqual(["older"]);
+    expect(listed()).toEqual([]);
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  it("do not include what a guest saved, for the next user to sign in", () => {
+    alices();
     user = null;
+    palette.toggleFavorite("guest query");
+    user = { name: "bob" };
     expect(listed()).toEqual([]);
   });
 

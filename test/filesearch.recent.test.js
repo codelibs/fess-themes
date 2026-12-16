@@ -95,11 +95,18 @@ describe("recent searches of signed-in users", () => {
     expect(Object.keys(alices().data).join()).not.toContain("alice");
   });
 
-  it("take over a list stored before anyone's own", () => {
+  it("do not take over a list stored before anyone's own, which goes", () => {
     const store = memory(JSON.stringify(["older"]));
     user = { name: "alice" };
-    expect(getRecent(() => store)).toEqual(["older"]);
+    expect(getRecent(() => store)).toEqual([]);
+    expect(store.data).toEqual({});
+  });
+
+  it("do not include what a guest searched, for the next user to sign in", () => {
+    const store = alices();
     user = null;
+    pushRecent("guest query", () => store);
+    user = { name: "bob" };
     expect(getRecent(() => store)).toEqual([]);
   });
 

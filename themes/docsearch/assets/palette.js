@@ -22,16 +22,13 @@ function slot(store, base) {
   let hash = 2166136261;
   for (const c of name) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
   const key = base + ":" + (hash >>> 0).toString(36);
-  // Another user's list goes, and one under the plain key becomes this user's.
+  // Another user's list goes, and so does the one under the plain key: a guest, or an earlier
+  // version of the theme, wrote it, and nobody knows for whom.
   for (let i = store.length - 1; i >= 0; i--) {
     const other = store.key(i);
     if (other.startsWith(base + ":") && other !== key) store.removeItem(other);
   }
-  const plain = store.getItem(base);
-  if (plain !== null) {
-    if (store.getItem(key) === null) store.setItem(key, plain);
-    store.removeItem(base);
-  }
+  store.removeItem(base);
   return key;
 }
 /** Remove the guest's list and every user's. */
