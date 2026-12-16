@@ -14,6 +14,8 @@ import { bootApp, settle } from "./helpers/loadShell.js";
 const answerMe = (user) => async (path) =>
   path === "/auth/me" ? (user ? { authenticated: true, user } : { authenticated: false }) : {};
 const searched = (get) => get.mock.calls.some((c) => c[0] === "/search");
+/** The views on screen, which the login dialog only covers. */
+const shownViews = () => [...document.querySelectorAll('#page-root > section[id$="-view"]:not([hidden])')].map((el) => el.id);
 
 let app;
 let show;
@@ -92,10 +94,41 @@ describe.each(themes)("%s: app.js and login", (theme) => {
   it("asks for login again when a search reports that the session is gone", async () => {
     setLocation("/search?q=foo");
     await boot({ login_required: true }, { name: "alice" });
+    expect(shownViews()).toEqual(["results-view"]);
     document.dispatchEvent(new CustomEvent("fess:auth:required"));
     await settle();
     expect(show).toHaveBeenCalledTimes(1);
     expect(document.getElementById("logout-btn")).toBeNull();
+    expect(shownViews()).toEqual([]);
+  });
+
+  it("leaves for the top page after a logout when login is required, showing no view meanwhile", async () => {
+    setLocation("/search?q=foo");
+    const { apiInit, redirect } = await boot({ login_required: true }, { name: "alice" });
+    expect(shownViews()).toEqual(["results-view"]);
+
+    document.getElementById("logout-btn").click();
+    await settle();
+
+    expect(shownViews()).toEqual([]);
+    expect(redirect).toHaveBeenCalledTimes(1);
+    // Not the current URL: that would carry this search over to the next login.
+    expect(redirect).toHaveBeenCalledWith("./");
+    // The new page fetches the config itself.
+    expect(apiInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no view, without loading the page again, for a logout the page itself made", async () => {
+    setLocation("/search?q=foo");
+    const { redirect } = await boot({ login_required: true }, { name: "alice" });
+    expect(shownViews()).toEqual(["results-view"]);
+
+    // auth.js ends the session itself here and keeps its own message in the login dialog.
+    document.dispatchEvent(new CustomEvent("fess:auth:password-change-required"));
+    await settle();
+
+    expect(shownViews()).toEqual([]);
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("ignores a lost session when login is optional", async () => {
