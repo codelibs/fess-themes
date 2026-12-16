@@ -623,6 +623,7 @@ async function runSearch(opts = {}) {
     renderResults(env);
     renderPagination(env);
     const labels = await loadLabels();
+    if (signal.aborted) return;
     renderFilters(env, labels);
     renderLocation();
     syncToolbar();

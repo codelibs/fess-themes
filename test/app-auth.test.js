@@ -267,6 +267,24 @@ describe("search history kept in the browser", () => {
     expect(stored("filesearch.recent")).toEqual([]);
   });
 
+  it("filesearch: nor does a search still waiting for the labels at the logout", async () => {
+    setLocation("/search?q=merger");
+    let answer;
+    const me = answerMe({ name: "alice" });
+    app = await bootApp("filesearch", { features: { display_label_type: true }, notifications: {}, login_required: true }, {
+      get: (path) => (path === "/labels" && !answer ? new Promise((resolve) => { answer = resolve; }) : me(path)),
+    });
+    // The results are in; only the labels are still to come.
+    expect(answer).toBeDefined();
+    expect(stored("filesearch.recent")).toEqual([]);
+
+    await logout();
+    answer({ labels: [] });
+    await settle();
+
+    expect(stored("filesearch.recent")).toEqual([]);
+  });
+
   it("filesearch: records the guest's next searches", async () => {
     setLocation("/search?q=merger");
     app = await signedIn("filesearch", {});
