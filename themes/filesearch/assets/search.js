@@ -539,6 +539,9 @@ function restoreLostFocus(before) {
 }
 
 async function runSearch(opts = {}) {
+  // Only the run that follows a logout is left out of the history, whatever becomes of it.
+  const skipRecord = unrecordedQ;
+  unrecordedQ = null;
   const focusBefore = document.activeElement;
   ensureUi();
   syncUrlParams(false);
@@ -624,8 +627,7 @@ async function runSearch(opts = {}) {
     syncTree(env);
     restoreLostFocus(focusBefore);
     if (hasKeyword()) {
-      if (state.q !== unrecordedQ) pushRecent(state.q);
-      unrecordedQ = null;
+      if (state.q !== skipRecord) pushRecent(state.q);
       renderRecent();
     }
     // Hide inline validation error box on successful results.

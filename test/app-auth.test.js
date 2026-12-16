@@ -209,6 +209,20 @@ describe("search history kept in the browser", () => {
     expect(stored("filesearch.recent")).toEqual([]);
   });
 
+  it("filesearch: records that search when the guest asks again after its re-run failed", async () => {
+    setLocation("/search?q=merger");
+    let fail = false;
+    app = await signedIn("filesearch", {}, async () => { if (fail) throw new Error("boom"); return {}; });
+    fail = true;
+    await logout();
+
+    fail = false;
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await settle();
+
+    expect(stored("filesearch.recent")).toEqual(["merger"]);
+  });
+
   it("filesearch: records the guest's next searches", async () => {
     setLocation("/search?q=merger");
     app = await signedIn("filesearch", {});
