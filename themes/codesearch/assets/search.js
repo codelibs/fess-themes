@@ -1460,6 +1460,9 @@ export function attachSuggest(input, dropdown, opts = {}) {
   input.addEventListener("input", () => {
     if (timer) clearTimeout(timer);
     if (pending) { pending.abort(); pending = null; }
+    // The list on screen is for the text before this keystroke: Enter must not take from it.
+    index = -1;
+    highlight();
     const v = input.value;
     timer = setTimeout(() => render(v), 150);
   });
@@ -1467,6 +1470,8 @@ export function attachSuggest(input, dropdown, opts = {}) {
     // An IME conversion owns the arrows, Enter, Tab and Escape until it is confirmed. (Safari
     // reports the confirming Enter with isComposing already false, but still keyCode 229.)
     if (ev.isComposing || ev.keyCode === 229) return;
+    // Shift+Tab, Shift+arrows and other modified keys keep the browser's meaning.
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
     const items = options();
     // Only steer keys while the list is actually on screen. Both hiding regimes
     // count: the home/header dropdowns toggle .visually-hidden, while advance.js

@@ -68,7 +68,7 @@ export function open(prefill){
   if(prefill) onInput(); else renderEmpty();
 }
 export function close(){ if(el.root.hidden) return;
-  el.root.hidden=true; el.root.classList.remove("is-open"); document.body.style.overflow=""; clearTimeout(debTimer); clearTimeout(stallTimer);
+  el.root.hidden=true; el.root.classList.remove("is-open"); document.body.style.overflow=""; clearTimeout(debTimer); clearTimeout(stallTimer); reqSeq++;
   el.status.textContent=""; activeIndex=-1; rows=[]; if(lastFocused&&lastFocused.focus) lastFocused.focus(); }
 
 function clearList(){ el.listbox.replaceChildren(); rows=[]; activeIndex=-1; el.input.removeAttribute("aria-activedescendant"); }
@@ -112,7 +112,7 @@ function renderEmpty(){
 
 function onInput(){
   const q=el.input.value.trim(); clearTimeout(debTimer); clearTimeout(stallTimer);
-  if(!q){ renderEmpty(); return; }
+  if(!q){ reqSeq++; renderEmpty(); return; }   // drop the answer still on the wire
   el.empty.hidden=true; el.listbox.hidden=false; el.input.setAttribute("aria-expanded","true");
   stallTimer=setTimeout(()=>{ el.status.textContent=t("palette.loading"); }, STALL);
   debTimer=setTimeout(()=>runQuery(q), DEBOUNCE);

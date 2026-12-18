@@ -611,6 +611,8 @@ mark, .match {
   border-radius: var(--r-sm);
 }
 .suggest-item {
+  /* A long candidate with no space must wrap, not widen the page on a phone. */
+  overflow-wrap: anywhere;
   font-family: var(--mono);
   font-size: 13px;
   padding: 4px 8px;
