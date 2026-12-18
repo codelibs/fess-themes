@@ -176,6 +176,20 @@ describe("docsearch palette: Escape and focus", () => {
 });
 
 describe("docsearch palette: rows", () => {
+  it("drops the answer still on the wire when the box is emptied", async () => {
+    palette.open("");
+    input.value = "install";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    vi.advanceTimersByTime(250); // the request is sent, its answer not yet handled
+    input.value = "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(document.querySelectorAll("#palette-listbox .ds-palette-row")).toHaveLength(0);
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    keydown(input, "Enter");
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("gives a suggestion row an icon, as a document row has one", async () => {
     palette.open("");
     await type("install");
