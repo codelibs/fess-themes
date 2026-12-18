@@ -68,7 +68,7 @@ export function open(prefill){
   if(prefill) onInput(); else renderEmpty();
 }
 export function close(){ if(el.root.hidden) return;
-  el.root.hidden=true; el.root.classList.remove("is-open"); document.body.style.overflow=""; clearTimeout(debTimer); clearTimeout(stallTimer);
+  el.root.hidden=true; el.root.classList.remove("is-open"); document.body.style.overflow=""; clearTimeout(debTimer); clearTimeout(stallTimer); reqSeq++;
   el.status.textContent=""; activeIndex=-1; rows=[]; if(lastFocused&&lastFocused.focus) lastFocused.focus(); }
 
 function clearList(){ el.listbox.replaceChildren(); rows=[]; activeIndex=-1; el.input.removeAttribute("aria-activedescendant"); }

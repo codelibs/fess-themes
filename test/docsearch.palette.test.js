@@ -190,6 +190,19 @@ describe("docsearch palette: rows", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
+  it("drops the answer still on the wire when the palette is closed and opened again", async () => {
+    palette.open("");
+    input.value = "install";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    vi.advanceTimersByTime(250); // the request is sent, its answer not yet handled
+    palette.close();
+    palette.open("");
+    await vi.advanceTimersByTimeAsync(250);
+    expect(document.querySelectorAll("#palette-listbox .ds-palette-row")).toHaveLength(0);
+    keydown(input, "Enter");
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("gives a suggestion row an icon, as a document row has one", async () => {
     palette.open("");
     await type("install");
