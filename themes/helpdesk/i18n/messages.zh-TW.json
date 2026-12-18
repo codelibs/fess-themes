@@ -381,6 +381,7 @@
   "summary.sources_heading": "參考來源",
   "summary.status_writing": "正在產生摘要",
   "summary.status_done": "摘要已產生",
+  "summary.rate_limited": "目前請求過多，暫時無法顯示 AI 摘要。請稍後再試。",
   "brand.generic": "站內搜尋",
   "search.sort_label": "排序"
 }

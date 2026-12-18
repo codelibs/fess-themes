@@ -144,9 +144,16 @@ clauses as the visible search). Events:
 | `sources` | `{sources: [{rank, doc_id, title, url, url_link, go_url, snippet}]}` | sent first; shows the card (skeleton) and tags the result cards whose `doc_id` is a source |
 | `chunk` | `{content}` | appended to the answer; the whole text is re-rendered, so a `[1` split over two chunks resolves when `]` arrives |
 | `done` | `{cached}` | final: source cards, notice, buttons, chat link appear; the card is released (`aria-busy` off) and the status says it is ready |
-| `no_answer`, `error` | `{}` / `{error_code}` | final: the card and the badges are removed |
+| `no_answer`, `error` | `{}` / `{error_code}` | final: the card and the badges are removed (but see the rate limit notice below) |
 
-**The card disappears on any failure.** Besides `no_answer` and `error`, it is removed on a
+**A rate limit may say so.** With `features.ai_summary_rate_limit_notice` on (Fess property
+`rag.summary.rate.limit.notice.enabled`), an `error` with `error_code: rate_limit` and an HTTP 429
+before the stream replace the card with its heading and one line, "too many requests, try again
+later", which is also announced through the status element. The badges are removed, and a new search
+or route change removes the notice. The line names no provider or quota: the same code is sent when
+Fess's own limits refuse the request. With the flag off or absent, these are failures like any other.
+
+**The card disappears on any other failure.** Besides `no_answer` and `error`, it is removed on a
 transport/HTTP error (`RATE_LIMITED`, a network drop), when the stream ends without `done`,
 when no first `chunk` arrives within 30 s of the request (`FIRST_CHUNK_MS`; `sources` does not
 stop this clock, since it is sent before the model is called), and when a started answer is
@@ -182,7 +189,8 @@ cards (the title as the link, the address under it), the notice and the icon but
   out token by token. `#ai-summary` has no `aria-live`; it carries `aria-busy="true"` while the
   answer streams, and a separate `#ai-summary-status` (`role="status"`, visually hidden, outside
   the slot) says only "Writing the summary" when the card first appears and "The summary is
-  ready" when `done` arrives. It is emptied when the card is removed.
+  ready" when `done` arrives. It is emptied when the card is removed, and carries the rate limit
+  line while that notice is shown.
 - The icon buttons, the source cards and the chat link are at least 44px tall; the `[n]` chips
   inside a sentence are smaller by design (the WCAG 2.5.8 inline exception) and carry the source
   title in their name.

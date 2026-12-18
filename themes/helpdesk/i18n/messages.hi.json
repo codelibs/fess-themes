@@ -381,6 +381,7 @@
   "summary.sources_heading": "उपयोग किए गए स्रोत",
   "summary.status_writing": "सारांश तैयार किया जा रहा है",
   "summary.status_done": "सारांश तैयार है",
+  "summary.rate_limited": "बहुत अधिक अनुरोधों के कारण अभी AI सारांश उपलब्ध नहीं है। कृपया बाद में फिर प्रयास करें।",
   "brand.generic": "साइट खोज",
   "search.sort_label": "क्रमबद्ध करें"
 }

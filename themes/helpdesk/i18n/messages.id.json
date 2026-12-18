@@ -381,6 +381,7 @@
   "summary.sources_heading": "Sumber yang dirujuk",
   "summary.status_writing": "Sedang membuat ringkasan",
   "summary.status_done": "Ringkasan selesai dibuat",
+  "summary.rate_limited": "Ringkasan AI tidak tersedia saat ini karena terlalu banyak permintaan. Silakan coba lagi nanti.",
   "brand.generic": "Pencarian situs",
   "search.sort_label": "Urutkan"
 }

@@ -381,6 +381,7 @@
   "summary.sources_heading": "Fuentes consultadas",
   "summary.status_writing": "Redactando el resumen",
   "summary.status_done": "El resumen está listo",
+  "summary.rate_limited": "El resumen de IA no está disponible en este momento porque hay demasiadas solicitudes. Inténtelo de nuevo más tarde.",
   "brand.generic": "Búsqueda en el sitio",
   "search.sort_label": "Ordenar por"
 }

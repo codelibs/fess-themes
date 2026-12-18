@@ -7,7 +7,8 @@
 //   2. The card in the page: nothing is requested while features.ai_summary_enabled is off; the
 //      results are on the page before the request is made; the card shows on `done`, and is
 //      removed (with the result-card badges) on no_answer, error, a transport failure, an end
-//      of stream without `done`, and a first chunk that does not come in time; a new search
+//      of stream without `done`, and a first chunk that does not come in time; a rate limit
+//      leaves a notice instead when features.ai_summary_rate_limit_notice is on; a new search
 //      aborts the stream and ignores its late events; model text never becomes markup.
 //
 // api.sseStream is a double that records the request and hands the test the onEvent / onError
@@ -127,6 +128,25 @@ describe("helpdesk summary: pure helpers", () => {
       const done = run({ type: "chunk", data: { content: "x" } }, { type: "done", data: {} });
       expect(reduce(done, { type: "eof", data: null })).toBe(done);
       expect(reduce(done, { type: "error", data: {} })).toBe(done);
+    });
+
+    it.each([
+      ["a rate_limit error event", { type: "error", data: { error_code: "rate_limit" } }],
+      ["an HTTP 429 before the stream", { type: "failure", data: { status: 429 } }],
+    ])("with the notice on, %s ends in limited, which is final", (_, ev) => {
+      const limited = reduce(initialModel(true), ev);
+      expect(limited.phase).toBe("limited");
+      expect(reduce(limited, { type: "eof", data: null })).toBe(limited);
+      expect(reduce(initialModel(false), ev).phase).toBe("gone");
+    });
+
+    it.each([
+      ["another error code", { type: "error", data: { error_code: "connection_error" } }],
+      ["another HTTP status", { type: "failure", data: { status: 500 } }],
+      ["a network failure", { type: "failure" }],
+      ["a timeout", { type: "timeout" }],
+    ])("with the notice on, %s still ends in gone", (_, ev) => {
+      expect(reduce(initialModel(true), ev).phase).toBe("gone");
     });
   });
 });
@@ -335,6 +355,60 @@ describe("helpdesk summary: the card in the page", () => {
     // The results themselves stay.
     expect($("results").children.length).toBe(SAMPLE_DOCS.length);
     expect(b.controllers[0].abort).toHaveBeenCalled();
+  });
+
+  describe("when the summary is rate limited", () => {
+    const WITH_NOTICE = { ai_summary_enabled: true, ai_summary_rate_limit_notice: true };
+    const rateLimited = [
+      ["a rate_limit error event", (s) => s.emit("error", { error_code: "rate_limit" })],
+      ["an HTTP 429 before the stream", (s) => s.fail(Object.assign(new Error("too many"), { httpStatus: 429 }))],
+    ];
+    const notice = () => $("ai-summary").querySelector(".hd-ai-notice");
+
+    it.each(rateLimited)("says so in place of the card on %s", async (_, fail) => {
+      const b = await boot(WITH_NOTICE);
+      await search(b);
+      const [stream] = b.streams;
+      stream.emit("sources", { sources: SOURCES });
+      fail(stream);
+      expect($("ai-summary").children.length).toBe(1);
+      expect(notice().textContent).toBe(ENGLISH["summary.rate_limited"]);
+      expect($("ai-summary").querySelector(".hd-ai-skeleton, .hd-ai-text, .hd-ai-sources")).toBeNull();
+      expect($("ai-summary").hasAttribute("aria-busy")).toBe(false);
+      expect($("ai-summary-status").textContent).toBe(ENGLISH["summary.rate_limited"]);
+      expect(badges().length).toBe(0);
+      expect($("results").children.length).toBe(SAMPLE_DOCS.length);
+      expect(b.controllers[0].abort).toHaveBeenCalled();
+      // No timer takes it away.
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(notice()).not.toBeNull();
+    });
+
+    it.each(rateLimited)("removes the card silently on %s when the server turns the notice off", async (_, fail) => {
+      const b = await boot({ ai_summary_enabled: true, ai_summary_rate_limit_notice: false });
+      await search(b);
+      b.streams[0].emit("sources", { sources: SOURCES });
+      fail(b.streams[0]);
+      expect($("ai-summary").children.length).toBe(0);
+      expect($("ai-summary-status").textContent).toBe("");
+    });
+
+    it("takes the notice away on a new search and on a route change", async () => {
+      const b = await boot(WITH_NOTICE);
+      await search(b);
+      b.streams[0].emit("error", { error_code: "rate_limit" });
+      expect(notice()).not.toBeNull();
+
+      b.mod._state.q = "bar";
+      await b.mod.runSearch();
+      expect($("ai-summary").children.length).toBe(0);
+      expect($("ai-summary-status").textContent).toBe("");
+
+      b.streams[1].emit("error", { error_code: "rate_limit" });
+      expect(notice()).not.toBeNull();
+      document.dispatchEvent(new CustomEvent("fess:route:change", { detail: { path: "/chat" } }));
+      expect($("ai-summary").children.length).toBe(0);
+    });
   });
 
   it("removes the card when no first chunk comes within FIRST_CHUNK_MS", async () => {

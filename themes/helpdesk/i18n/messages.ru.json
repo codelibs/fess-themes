@@ -381,6 +381,7 @@
   "summary.sources_heading": "Использованные источники",
   "summary.status_writing": "Составляется сводка",
   "summary.status_done": "Сводка готова",
+  "summary.rate_limited": "Сводка от ИИ сейчас недоступна из-за слишком большого числа запросов. Повторите попытку позже.",
   "brand.generic": "Поиск по сайту",
   "search.sort_label": "Сортировка"
 }

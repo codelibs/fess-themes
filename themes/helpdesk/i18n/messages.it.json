@@ -381,6 +381,7 @@
   "summary.sources_heading": "Fonti consultate",
   "summary.status_writing": "Riepilogo in preparazione",
   "summary.status_done": "Il riepilogo è pronto",
+  "summary.rate_limited": "Il riepilogo IA non è al momento disponibile a causa di troppe richieste. Riprova più tardi.",
   "brand.generic": "Ricerca nel sito",
   "search.sort_label": "Ordina per"
 }

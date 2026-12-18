@@ -381,6 +381,7 @@
   "summary.sources_heading": "Wykorzystane źródła",
   "summary.status_writing": "Trwa tworzenie podsumowania",
   "summary.status_done": "Podsumowanie jest gotowe",
+  "summary.rate_limited": "Podsumowanie AI jest teraz niedostępne z powodu zbyt dużej liczby żądań. Spróbuj ponownie później.",
   "brand.generic": "Wyszukiwanie w witrynie",
   "search.sort_label": "Sortuj według"
 }
