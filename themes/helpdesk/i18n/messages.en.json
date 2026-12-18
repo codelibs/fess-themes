@@ -381,6 +381,7 @@
   "summary.sources_heading": "Sources",
   "summary.status_writing": "Writing the summary",
   "summary.status_done": "The summary is ready",
+  "summary.rate_limited": "The AI summary is unavailable right now because there are too many requests. Please try again later.",
   "brand.generic": "Site search",
   "search.sort_label": "Sort by"
 }

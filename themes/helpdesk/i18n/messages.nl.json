@@ -381,6 +381,7 @@
   "summary.sources_heading": "Geraadpleegde bronnen",
   "summary.status_writing": "Samenvatting wordt gemaakt",
   "summary.status_done": "De samenvatting is klaar",
+  "summary.rate_limited": "De AI-samenvatting is nu niet beschikbaar vanwege te veel verzoeken. Probeer het later opnieuw.",
   "brand.generic": "Zoeken op de site",
   "search.sort_label": "Sorteren op"
 }

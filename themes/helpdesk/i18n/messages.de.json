@@ -381,6 +381,7 @@
   "summary.sources_heading": "Verwendete Quellen",
   "summary.status_writing": "Zusammenfassung wird erstellt",
   "summary.status_done": "Die Zusammenfassung ist fertig",
+  "summary.rate_limited": "Die KI-Zusammenfassung ist derzeit wegen zu vieler Anfragen nicht verfügbar. Bitte versuchen Sie es später erneut.",
   "brand.generic": "Websitesuche",
   "search.sort_label": "Sortieren nach"
 }
