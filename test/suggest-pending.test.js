@@ -7,6 +7,8 @@
 //    the list over a box nobody was typing in (the list closed 120-150 ms after blur, the
 //    fetch ran at 150 ms).
 //  - a slower answer for older text replaced the list of the newer text.
+//  - the entry selected in the list of the older text was still taken by Enter after more typing.
+// The modified keys (Shift+Tab, Shift/Ctrl/Meta+arrows) are checked on the same lists.
 // Checked in the header box (attach()) and in attachSuggest (the home box and the
 // advanced-search "all words" box). codesearch aborts its request instead and is the control.
 
@@ -22,8 +24,11 @@ const boxOf = (theme) => BOX[theme] || { input: "query", dropdown: "suggest-drop
 // codesearch hides its lists with .visually-hidden, the other themes with .d-none.
 const hiddenClass = (theme) => (theme === "codesearch" ? "visually-hidden" : "d-none");
 
-const key = (target, name) =>
-  target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+const key = (target, name, modifiers = {}) => {
+  const ev = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...modifiers });
+  target.dispatchEvent(ev);
+  return ev;
+};
 const type = (input, value) => {
   input.value = value;
   input.dispatchEvent(new Event("input"));
@@ -152,6 +157,47 @@ describe.each(themes)("%s: a pending suggest fetch does not open a stale list", 
       await vi.advanceTimersByTimeAsync(300);
       expect(input.getAttribute("aria-expanded")).toBe("true");
       expect(options(dd)).toEqual(["sug-a", "sug-b"]);
+    });
+
+    // A list for "su" on screen with its first entry selected by the arrow key.
+    async function selected() {
+      const { mod, held } = await flow();
+      const { input, dd } = await boxes[box](mod);
+      let submits = 0;
+      input.form.addEventListener("submit", (e) => { e.preventDefault(); submits++; });
+      type(input, "su");
+      await vi.advanceTimersByTimeAsync(200);
+      held[0].answer();
+      await vi.advanceTimersByTimeAsync(0);
+      key(input, "ArrowDown");
+      expect(dd.querySelectorAll('[aria-selected="true"]')).toHaveLength(1);
+      return { input, dd, submits: () => submits };
+    }
+
+    it("typing on drops the selection, so Enter before the new list searches the text in the box", async () => {
+      const { input, dd, submits } = await selected();
+      type(input, "sugar");
+      expect(dd.querySelectorAll('[aria-selected="true"], .active')).toHaveLength(0);
+      expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+      const ev = key(input, "Enter");
+      expect(ev.defaultPrevented).toBe(false);
+      expect(input.value).toBe("sugar");
+      expect(submits()).toBe(0);
+    });
+
+    it("Shift+Tab with a selected entry is left to the browser", async () => {
+      const { input, submits } = await selected();
+      const ev = key(input, "Tab", { shiftKey: true });
+      expect(ev.defaultPrevented).toBe(false);
+      expect(input.value).toBe("su");
+      expect(submits()).toBe(0);
+    });
+
+    it.each(["shiftKey", "ctrlKey", "metaKey"])("arrows with %s are left to the browser", async (modifier) => {
+      const { input, dd } = await selected();
+      const ev = key(input, "ArrowDown", { [modifier]: true });
+      expect(ev.defaultPrevented).toBe(false);
+      expect(dd.querySelectorAll('[role="option"]')[0].getAttribute("aria-selected")).toBe("true");
     });
   });
 });

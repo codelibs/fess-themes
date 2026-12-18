@@ -381,6 +381,7 @@
   "summary.sources_heading": "参照した情報",
   "summary.status_writing": "要約を作成中です",
   "summary.status_done": "要約を作成しました",
+  "summary.rate_limited": "アクセスが集中しているため、現在 AI 要約を表示できません。しばらくしてからもう一度お試しください。",
   "brand.generic": "サイト内検索",
   "search.sort_label": "並び替え"
 }

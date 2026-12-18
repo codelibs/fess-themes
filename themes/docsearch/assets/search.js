@@ -1088,6 +1088,15 @@ function cancelPendingSuggest() {
   suggestSeq++;
 }
 
+/** Unmark the highlighted entry of a suggest list that stays on screen. */
+function dropHighlight(input, dropdown) {
+  dropdown.querySelectorAll('[role="option"]').forEach(it => {
+    it.classList.remove("active");
+    it.setAttribute("aria-selected", "false");
+  });
+  input.removeAttribute("aria-activedescendant");
+}
+
 /** How long after a header search the same search submitted again counts as a double submit. */
 const REPEAT_SUBMIT_MS = 3000;
 let lastSubmitAt = 0;
@@ -1179,6 +1188,8 @@ export function attachSuggest(input, dropdown, opts = {}) {
   input.addEventListener("input", () => {
     // An answer for the text before this keystroke must not replace the list of this one.
     cancelPending();
+    active = -1;
+    dropHighlight(input, dropdown);
     const v = input.value.trim();
     const mine = seq;
     timer = setTimeout(() => render(v, () => mine === seq), 150);
@@ -1187,6 +1198,8 @@ export function attachSuggest(input, dropdown, opts = {}) {
   // highlighted entry and Escape closes the list; without a highlighted entry Enter submits as usual.
   input.addEventListener("keydown", ev => {
     if (ev.isComposing || ev.keyCode === 229) return;
+    // Shift+Tab, Shift+arrows and other modified keys keep the browser's meaning.
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
     const items = dropdown.querySelectorAll(".list-group-item");
     const listShown = items.length > 0 && !dropdown.classList.contains("d-none");
     if (ev.key === "Escape") {
@@ -1751,6 +1764,9 @@ export function attach() {
     input.addEventListener("input", () => {
       // An answer for the text before this keystroke must not replace the list of this one.
       cancelPendingSuggest();
+      // The list on screen is for the text before this keystroke: Enter must not take from it.
+      suggestIndex = -1;
+      dropHighlight(input, dropdown);
       const v = input.value.trim();
       const seq = suggestSeq;
       suggestTimer = setTimeout(() => showSuggest(v, () => seq === suggestSeq), 150);
@@ -1758,6 +1774,8 @@ export function attach() {
     input.addEventListener("keydown", ev => {
       // An IME conversion owns Enter, Tab and the arrows until it is confirmed.
       if (ev.isComposing || ev.keyCode === 229) return;
+      // Shift+Tab, Shift+arrows and other modified keys keep the browser's meaning.
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
       const items = dropdown.querySelectorAll(".list-group-item");
       const listShown = items.length > 0 && !dropdown.classList.contains("d-none");
       if (ev.key === "Escape") {

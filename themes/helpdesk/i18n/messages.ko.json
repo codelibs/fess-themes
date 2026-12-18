@@ -381,6 +381,7 @@
   "summary.sources_heading": "참조한 정보",
   "summary.status_writing": "요약을 작성하는 중입니다",
   "summary.status_done": "요약을 작성했습니다",
+  "summary.rate_limited": "요청이 많아 지금은 AI 요약을 표시할 수 없습니다. 잠시 후 다시 시도해 주세요.",
   "brand.generic": "사이트 검색",
   "search.sort_label": "정렬"
 }

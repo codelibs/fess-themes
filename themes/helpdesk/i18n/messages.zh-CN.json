@@ -381,6 +381,7 @@
   "summary.sources_heading": "参考来源",
   "summary.status_writing": "正在生成摘要",
   "summary.status_done": "摘要已生成",
+  "summary.rate_limited": "当前请求过多，暂时无法显示 AI 摘要。请稍后再试。",
   "brand.generic": "站内搜索",
   "search.sort_label": "排序"
 }

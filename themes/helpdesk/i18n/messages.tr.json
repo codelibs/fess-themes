@@ -381,6 +381,7 @@
   "summary.sources_heading": "Başvurulan kaynaklar",
   "summary.status_writing": "Özet hazırlanıyor",
   "summary.status_done": "Özet hazır",
+  "summary.rate_limited": "Çok fazla istek olduğu için yapay zekâ özeti şu anda gösterilemiyor. Lütfen daha sonra tekrar deneyin.",
   "brand.generic": "Site içi arama",
   "search.sort_label": "Sırala"
 }

@@ -381,6 +381,7 @@
   "summary.sources_heading": "Sources consultées",
   "summary.status_writing": "Rédaction du résumé en cours",
   "summary.status_done": "Le résumé est prêt",
+  "summary.rate_limited": "Le résumé par IA est momentanément indisponible en raison d'un trop grand nombre de requêtes. Veuillez réessayer plus tard.",
   "brand.generic": "Recherche dans le site",
   "search.sort_label": "Trier par"
 }

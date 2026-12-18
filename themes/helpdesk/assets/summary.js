@@ -10,6 +10,9 @@
 //   done     {cached}                                                     terminal: the answer is complete
 //   no_answer {}   |   error {error_code}                                 terminal: the card is removed
 //
+// A rate limit (error_code rate_limit, or HTTP 429 before the stream) leaves a short notice
+// where the card was when features.ai_summary_rate_limit_notice is on.
+//
 // The results never wait for it. The card is removed again, and the result cards lose their
 // "summary source" badge, on no_answer, on error, on a transport failure, when the stream ends
 // without done, and when no first chunk arrives in time. A new search or a route change aborts
@@ -145,15 +148,24 @@ export function requestBody(ctx) {
   return { q: ctx.q, fields: { label: labels }, extra_queries: extra };
 }
 
-/** @returns {{phase:string,sources:object[],text:string,cached:boolean}} */
-export function initialModel() {
-  return { phase: "waiting", sources: [], text: "", cached: false };
+/**
+ * @param {boolean} [noticeOnRateLimit] features.ai_summary_rate_limit_notice
+ * @returns {{phase:string,sources:object[],text:string,cached:boolean,noticeOnRateLimit:boolean}}
+ */
+export function initialModel(noticeOnRateLimit = false) {
+  return { phase: "waiting", sources: [], text: "", cached: false, noticeOnRateLimit };
+}
+
+/** Whether the event says the summary was refused for too many requests: by the LLM or by Fess itself. */
+function isRateLimited(ev, data) {
+  return (ev.type === "error" && data.error_code === "rate_limit") || (ev.type === "failure" && data.status === 429);
 }
 
 /**
  * The state machine behind the card. Phases: waiting (nothing to show yet), skeleton (sources
- * known, no text yet), streaming, done, gone (failed or nothing to say: the card is removed).
- * done and gone are final; events after them change nothing.
+ * known, no text yet), streaming, done, gone (failed or nothing to say: the card is removed),
+ * limited (rate limited, with the notice on: the card gives way to the notice).
+ * done, gone and limited are final; events after them change nothing.
  *
  * @param {object} model
  * @param {{type:string,data?:*}} ev an SSE event as api.sseStream reports it, or one of the
@@ -161,7 +173,7 @@ export function initialModel() {
  * @returns {object} the next model (a new object when anything changed)
  */
 export function reduce(model, ev) {
-  if (model.phase === "done" || model.phase === "gone") return model;
+  if (model.phase === "done" || model.phase === "gone" || model.phase === "limited") return model;
   const data = ev && ev.data && typeof ev.data === "object" ? ev.data : {};
   switch (ev && ev.type) {
     case "sources":
@@ -177,7 +189,7 @@ export function reduce(model, ev) {
       return { ...model, phase: "done", cached: data.cached === true };
     default:
       // no_answer, error, eof before done, timeout, failure: nothing trustworthy to show.
-      return { ...model, phase: "gone" };
+      return { ...model, phase: model.noticeOnRateLimit && isRateLimited(ev, data) ? "limited" : "gone" };
   }
 }
 
@@ -314,7 +326,8 @@ function buildFooter(run) {
   return foot;
 }
 
-function buildCard() {
+/** The card with its heading only. */
+function buildShell() {
   const card = h("section", "hd-ai-card");
   card.setAttribute("aria-labelledby", "ai-summary-title");
 
@@ -324,6 +337,11 @@ function buildCard() {
   head.appendChild(title);
   head.appendChild(h("span", "hd-ai-experimental", t("summary.experimental")));
   card.appendChild(head);
+  return card;
+}
+
+function buildCard() {
+  const card = buildShell();
 
   card.appendChild(h("div", "hd-ai-text"));
 
@@ -377,6 +395,18 @@ function teardown(run) {
   if (current === run) current = null;
 }
 
+/** Put the rate limit notice where the card was. The run stays current, so cancel() takes it away. */
+function showNotice(run) {
+  teardown(run);
+  current = run;
+  const slot = slotEl();
+  if (!slot) return;
+  const card = buildShell();
+  card.appendChild(h("p", "hd-ai-notice", t("summary.rate_limited")));
+  slot.appendChild(card);
+  announce(t("summary.rate_limited"));
+}
+
 function render(run, prev) {
   const { model } = run;
   const slot = slotEl();
@@ -428,9 +458,10 @@ function handle(gen, ev) {
   const prev = run.model;
   run.model = reduce(prev, ev);
   if (run.model === prev) return;
-  if (run.model.phase === "gone") {
+  if (run.model.phase === "gone" || run.model.phase === "limited") {
     if (run.controller) { try { run.controller.abort(); } catch { /* already closed */ } }
-    teardown(run);
+    if (run.model.phase === "limited") showNotice(run);
+    else teardown(run);
     return;
   }
   if (run.model.phase === "done") clearTimers(run);
@@ -468,7 +499,7 @@ export function start(ctx, opts = {}) {
   }
   const run = {
     gen: generation,
-    model: initialModel(),
+    model: initialModel(features.ai_summary_rate_limit_notice === true),
     controller: null,
     card: null,
     timer: null,
@@ -480,7 +511,7 @@ export function start(ctx, opts = {}) {
   try {
     run.controller = api.sseStream("/search/summary", body,
       ev => handle(run.gen, ev || {}),
-      () => handle(run.gen, { type: "failure" }));
+      err => handle(run.gen, { type: "failure", data: { status: err && err.httpStatus } }));
   } catch {
     handle(run.gen, { type: "failure" });
   }
