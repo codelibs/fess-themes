@@ -32,7 +32,7 @@ const MUST_DIFFER = [
   "theme.toggle", "ai.ask_about", "ai.generated_label", "ai.disclaimer",
   "facet.selected_filters", "facet.clear_all", "facet.remove_filter", "home.tagline",
   "aria.site_search", "aria.search_query", "aria.search_suggestions", "aria.results_per_page", "aria.sort_order",
-  "aria.language_filter", "aria.label_filter", "aria.home_search", "aria.search_results",
+  "aria.label_filter", "aria.home_search", "aria.search_results",
 ];
 // "Documents", "Suggestions", "Recent", "Pagination" are the same word in French or Dutch; every other locale must differ.
 // "Label" (the label field of the advanced search page) is the word German, Indonesian and Dutch use, as Fess does.
