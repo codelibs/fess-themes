@@ -42,6 +42,7 @@ helpdesk/
 ├── thumbnail.png       # shown in /admin/theme/ (≤512KB, ≤512x512)
 ├── assets/
 │   ├── compat.js       # Bootstrap-JS-API shim (Modal/Collapse/Dropdown/Offcanvas/Tooltip)
+│   ├── theme-init.js   # classic head script: hides the page until app.js has set it up
 │   ├── styles.css      # self-contained stylesheet: --hd-* tokens, utilities, components
 │   ├── textsize-init.js# classic head script: applies the saved text size before first paint
 │   ├── textsize.js     # the header text-size buttons (aria-pressed, localStorage in try/catch)

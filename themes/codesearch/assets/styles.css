@@ -86,6 +86,11 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+/* Nothing but the header's bar shows until app.js has set the page up (see theme-init.js): the contents of the header
+   and everything else in <body> (the main area, the footer, the skip link, the page heading) are hidden.
+   visibility, not display: the header keeps its height, which app.js measures. */
+html[data-fess-loading] .app-header > *,
+html[data-fess-loading] body > :not(header) { visibility: hidden; }
 
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }

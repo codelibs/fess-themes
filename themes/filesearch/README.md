@@ -205,6 +205,7 @@ filesearch/
 ├── index.html             # SPA shell: header, tree, location bar, list, preview, home
 ├── assets/
 │   ├── styles.css         # tokens (light + dark) + utilities + file-search components
+│   ├── theme-init.js      # classic head script: hides the page until app.js has set it up
 │   ├── app.js             # entry point; routes
 │   ├── search.js          # search state, the URL round trip, the request pipeline, wiring
 │   ├── scope.js           # folder scope <-> ex_q, query escaping, "browse without a keyword"

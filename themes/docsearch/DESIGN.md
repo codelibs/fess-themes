@@ -136,7 +136,7 @@ intentional divergence are:
 | `chat.js` | `prefillFromResult` accepts an explicit `prefillArg` for integration with result cards. |
 | `app.js` | Imports and calls `initThemeToggle()` from `docsearch.js`; wires theme toggle in `main()`. |
 | `assets/fonts/` | Self-hosted Inter + JetBrains Mono woff2 subsets (OFL). Not present in docuforge. |
-| `assets/theme-init.js` | Classic synchronous FOUC-prevention script. Not present in docuforge. |
+| `assets/theme-init.js` | Classic synchronous FOUC-prevention script: the colour scheme (docsearch only), then the page hiding until `app.js` has set it up (every theme has that second block in its own `theme-init.js`). |
 | `DESIGN.md` | This file. |
 
 ## Maintenance Note
