@@ -32,7 +32,7 @@ import {
 // Themes that keep the bootstrap runSearch contract (d-none visibility, #results-status).
 const DNONE_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox",
+  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox",
 ];
 // filesearch has no facet sidebar (#facet-body): its filters are a panel of toggle buttons
 // and its file-type selection is a facet field, not a facet query view. The sidebar-bound
@@ -43,11 +43,11 @@ const facetFieldsOf = (theme) => (theme === "filesearch" ? ["filetype", "label"]
 // Themes that keep the bootstrap facet DOM (renderFacetQueryViews → ul.list-group)
 // and a #result <li> card the chip/current-filter renderers were written against.
 const STD_THEMES = [
-  "docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "voicebox",
+  "docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "scholarly", "voicebox",
 ];
 
 // Themes whose favorite star is add-only: a starred document's star is disabled, not a toggle.
-const ADD_ONLY_FAVORITE = ["docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "voicebox"];
+const ADD_ONLY_FAVORITE = ["docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "scholarly", "voicebox"];
 
 beforeEach(() => {
   resetDom();
@@ -650,7 +650,12 @@ describe.each(ENDPOINT_RELATED_THEMES)("runSearch related content [%s]", (theme)
 
 // ─── Active filters: chips, current-filter badges and the reset control (STD) ────
 
-describe.each(STD_THEMES)("runSearch active filters [%s]", (theme) => {
+// scholarly is not listed for the chip and current-filter cases: it names a label by its name and a facet field by its
+// heading ("Subject: Label A", "Author: ..."), where these cases assert the raw value, and its sort options are its own
+// (Newest first / Oldest first); scholarly.results.test.js asserts the chips.
+const CHIP_THEMES = STD_THEMES.filter((t) => t !== "scholarly");
+
+describe.each(CHIP_THEMES)("runSearch active filters [%s]", (theme) => {
   async function bootFiltered() {
     const flow = await loadSearchFlow(theme, FULL_CFG);
     installDispatch(flow.get, { search: makeSearchEnv([{ doc_id: "d1", title: "T", url: "https://e.com/1" }]) });

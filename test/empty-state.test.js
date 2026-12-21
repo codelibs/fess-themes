@@ -12,7 +12,7 @@ import { loadSearchFlow } from "./helpers/loadSearch.js";
 import { resetDom, mountBody, setLocation } from "./helpers/dom.js";
 import { SEARCH_FIXTURE, FULL_CFG, makeSearchEnv, installDispatch, settle } from "./helpers/searchFlow.js";
 
-const THEMES = ["docsearch", "docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox"];
+const THEMES = ["docsearch", "docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox"];
 const popularCalls = (get) => get.mock.calls.filter((c) => c[0] === "/popular-words").length;
 const CFG = { ...FULL_CFG, features: { ...FULL_CFG.features, popular_word: true } };
 

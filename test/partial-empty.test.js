@@ -8,7 +8,7 @@ import { loadSearchFlow } from "./helpers/loadSearch.js";
 import { resetDom, mountBody, setLocation } from "./helpers/dom.js";
 import { SEARCH_FIXTURE, FULL_CFG, makeSearchEnv, installDispatch, settle } from "./helpers/searchFlow.js";
 
-const THEMES = ["docsearch", "docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox"];
+const THEMES = ["docsearch", "docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox"];
 
 // codesearch hides the empty state and the warning with the `hidden` attribute, the others with d-none.
 const hidden = (theme, el) => (theme === "codesearch" ? el.hidden : el.classList.contains("d-none"));

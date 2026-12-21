@@ -25,10 +25,10 @@ import {
 
 const THEMES = [
   "codesearch", "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox",
+  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox",
 ];
 // Themes whose facet sidebar entries reset to the first page when clicked (bootstrap facet DOM).
-const FACET_THEMES = ["docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "voicebox"];
+const FACET_THEMES = ["docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "scholarly", "voicebox"];
 
 const cfgOf = (theme) => (theme === "codesearch" ? {} : FULL_CFG);
 

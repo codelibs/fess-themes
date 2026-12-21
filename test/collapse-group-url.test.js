@@ -10,7 +10,7 @@ import { SEARCH_FIXTURE, FULL_CFG, makeSearchEnv, installDispatch, settle } from
 
 const LINK_THEMES = [
   "codesearch", "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox",
+  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox",
 ];
 const HIT = { doc_id: "d1", title: "T", url: "https://e.com/1", collapsed_docs_count: 3, collapsed_docs_group: "example.com" };
 const groupInUrl = () => new URLSearchParams(location.search).get("collapse_group");
