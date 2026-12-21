@@ -649,6 +649,9 @@ body.modal-open { overflow: hidden; }
   display: flex; align-items: center; min-height: var(--hd-touch);
   cursor: pointer; text-align: left; border-left: 6px solid transparent;
 }
+/* A long candidate with no space wraps inside the home and advanced search lists instead of widening the page on a phone.
+   Not the header list: it is narrow on a phone and fixed with the header, so wrapped rows could leave the screen. */
+.suggest-dropdown .list-group-item { overflow-wrap: anywhere; }
 #suggest-dropdown .list-group-item + .list-group-item, .suggest-dropdown .list-group-item + .list-group-item { border-top: 1px solid var(--hd-border); }
 #suggest-dropdown .list-group-item.active, #suggest-dropdown .list-group-item:hover,
 .suggest-dropdown .list-group-item.active, .suggest-dropdown .list-group-item:hover {
