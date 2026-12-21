@@ -16,7 +16,7 @@
 import { describe, it, expect } from "vitest";
 import { loadSearch } from "./helpers/loadSearch.js";
 
-const THEMES = ["docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox"];
+const THEMES = ["docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox", "wikisearch"];
 const DEFAULT_SCHEMES = ["http", "https", "ftp", "ftps", "file", "smb", "smb1", "storage", "s3", "gcs"];
 
 describe.each(THEMES)("%s: result_link_schemes decides which result links are made", (THEME) => {

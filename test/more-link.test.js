@@ -8,7 +8,7 @@ import { loadSearch } from "./helpers/loadSearch.js";
 import { resetDom } from "./helpers/dom.js";
 import { modulePath } from "./helpers/themes.js";
 
-const THEMES = ["docuforge", "mosaic", "nomadkit", "rawblock", "semanticlens", "voicebox"];
+const THEMES = ["docuforge", "mosaic", "nomadkit", "rawblock", "semanticlens", "voicebox", "wikisearch"];
 
 beforeEach(() => resetDom());
 
