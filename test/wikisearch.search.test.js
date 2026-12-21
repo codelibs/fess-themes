@@ -271,6 +271,43 @@ describe("the space navigation", () => {
   });
 });
 
+describe("a space that came as ex_q=label:<value> (a JSP link, the facet of another theme)", () => {
+  async function fromUrl(url) {
+    setLocation(url);
+    const f = await loadSearchFlow(THEME, CFG);
+    installDispatch(f.get, { search: ENV({ record_count: 4, facet_field: [{ name: "label", result: [{ value: "eng", count: 4 }] }] }) });
+    mountBody(SEARCH_FIXTURE);
+    f.mod.runFromUrl();
+    await settle();
+    return f;
+  }
+
+  it("marks the space chosen and leaves All spaces unmarked, as for fields.label", async () => {
+    await fromUrl("/search?q=foo&ex_q=label%3Aeng");
+    const block = navBlock("wiki.spaces");
+    expect(block.querySelector("li.active .wk-nav-name").textContent).toBe("Engineering");
+    expect([...block.querySelectorAll("li.active")].length).toBe(1);
+    const counts = [...block.querySelectorAll("li.list-group-item")].map((li) => li.querySelector(".badge")?.textContent ?? null);
+    expect(counts).toEqual([null, "4", null, null]); // All spaces carries no count while a space is chosen
+    expect(names(block)).toEqual(["wiki.all_spaces", "Engineering", "People", "IT"]);
+  });
+
+  it("drops the label clause when the choice changes, or it would be ANDed with the new space", async () => {
+    await fromUrl("/search?q=foo&ex_q=label%3Aeng&ex_q=title%3Afoo");
+    const hrefs = [...navBlock("wiki.spaces").querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs[0]).toBe("search?q=foo&ex_q=title%3Afoo"); // All spaces
+    expect(hrefs[1]).toBe("search?q=foo&ex_q=title%3Afoo"); // the chosen one again
+    expect(hrefs[2]).toBe("search?q=foo&ex_q=title%3Afoo&fields.label=hr"); // another space
+  });
+
+  it("shows the space in the active chips and in the reset, which clear it", async () => {
+    const f = await fromUrl("/search?q=foo&ex_q=label%3Aeng");
+    expect(document.querySelector("#active-chips .active-chip").textContent).toContain("wiki.space_chip");
+    document.querySelector("#facet-body .facet-reset").click();
+    expect(f.navigate).toHaveBeenCalledWith("search?q=foo");
+  });
+});
+
 describe("the Updated filters", () => {
   it("ask for their counts with the search, ahead of the configured facet queries", async () => {
     const flow = await boot();
@@ -469,6 +506,14 @@ describe("the shelves of the home view", () => {
     await home(ENV({ data: [], facet_field: [] }), { ...CFG, label_options: [] });
     expect(document.getElementById("home-spaces-section").classList.contains("d-none")).toBe(true);
     expect(document.getElementById("home-recent-section").classList.contains("d-none")).toBe(true);
+  });
+
+  it("makes no request when index.html has no shelves, so the search log gets no empty search", async () => {
+    const flow = await loadSearchFlow(THEME, CFG);
+    installDispatch(flow.get, { search: ENV() });
+    mountBody("<p>no shelves</p>");
+    await flow.mod.renderHomeShelves();
+    expect(flow.get).not.toHaveBeenCalled();
   });
 
   it("leaves the recent shelf hidden, and keeps the spaces, when the request fails", async () => {

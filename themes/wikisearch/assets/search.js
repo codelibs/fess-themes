@@ -249,6 +249,13 @@ function searchHref(mutate) {
 /** Choose one space (a label), or none: the mutation behind a space entry and a space chip. */
 function chooseSpace(value) {
   return params => {
+    // A space can also come as ex_q=label:<value> (a link made for the JSP pages, or by the facet of another theme):
+    // left in the address it would be ANDed with the space chosen now and find nothing.
+    const clauses = params.getAll("ex_q");
+    if (clauses.some(v => v.startsWith("label:"))) {
+      params.delete("ex_q");
+      clauses.filter(v => !v.startsWith("label:")).forEach(v => params.append("ex_q", v));
+    }
     if (value) {
       params.set("fields.label", value);
     } else if (Array.isArray((api.getConfig() || {}).default_label_values) && api.getConfig().default_label_values.length > 0) {
@@ -1974,6 +1981,9 @@ const HOME_RECENT = 6;
  * view is then the search box alone.
  */
 export async function renderHomeShelves() {
+  // A home view without the shelves (index.html edited to leave them out) makes no request at all: the search
+  // log would otherwise get one search with an empty keyword per visit.
+  if (!document.getElementById("home-spaces") && !document.getElementById("home-recent")) return;
   const cfg = api.getConfig() || {};
   // What the last visitor of this page saw is not the next one's: both shelves are emptied before the request.
   for (const id of ["home-spaces", "home-recent"]) document.getElementById(id)?.replaceChildren();
@@ -2266,7 +2276,8 @@ function renderFacets(env, labels) {
   const mobileBody = document.getElementById("facet-body-mobile");
   const toggleWrap = document.getElementById("facet-toggle-wrap");
   const hasResults = (env.data || []).length > 0;
-  const activeLabels = (state.fields.label || []).filter(Boolean);
+  // The chosen spaces: explicit fields.label, and the label clauses that came as ex_q=label:<value>.
+  const activeLabels = [...new Set([...(state.fields.label || []), ...(state.facets.label || [])])].filter(Boolean);
   const anyActive =
     Object.values(state.facets).some(arr => Array.isArray(arr) && arr.length > 0) ||
     Object.values(state.fields).some(arr => Array.isArray(arr) && arr.length > 0) ||
