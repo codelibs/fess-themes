@@ -1,0 +1,30 @@
+apiVersion: fess.codelibs.org/v1
+kind: StaticTheme
+name: intraportal
+displayName: "IntraPortal"
+version: "15.11.0"
+author: "CodeLibs Project"
+description: "Intranet portal theme for Fess. Self-contained (no Bootstrap), built on /api/v2/*."
+license: "Apache-2.0"
+homepage: "https://fess.codelibs.org/"
+minFessVersion: "15.11"
+supportedLocales:
+  - en
+  - ja
+  - de
+  - es
+  - fr
+  - ko
+  - pt-BR
+  - zh-CN
+  - hi
+  - id
+  - it
+  - nl
+  - pl
+  - ru
+  - tr
+  - zh-TW
+entry: index.html
+spaFallback: true
+type: static
