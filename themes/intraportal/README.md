@@ -59,7 +59,7 @@ Everything the portal shows that is *yours* — the title, the tiles, the notice
 - **Languages.** Any text is a plain string, or an object keyed by locale (`en`, `ja`, `pt-BR`, …):
   the visitor's locale, then its language, then `en`, then the first value.
 - **Addresses (`url`).** A relative path (`search?q=…`, `help`, `/wiki/`), `http`, `https`, `mailto` or
-  `tel`. Anything else (`javascript:`, `data:`, `file:`, `//host/…`, an address with a backslash) makes the tile or the link disappear.
+  `tel`. A web address is written with its two slashes (`https://host/…`). Anything else (`javascript:`, `data:`, `file:`, `//host/…`, `https:host`, an address with a backslash) makes the tile or the link disappear.
   `search…`, `search/advance`, `help`, `chat` and `./` are followed inside the page; an `http(s)` address
   opens in a tab of its own (`rel="noopener noreferrer"`, announced to a screen reader).
 - **Safe by construction.** Every text is put on the page as text, never as HTML: a title with `<b>` shows
@@ -211,7 +211,7 @@ modules set.
 ## Building and installing
 
 ```bash
-./scripts/package.sh intraportal        # → dist/intraportal-15.11.0.zip
+./scripts/package.sh intraportal        # → dist/intraportal-15.11.1.zip
 # Fess admin → System → Theme → upload the ZIP, then choose it as the default theme.
 # (or theme.default=intraportal in system.properties)
 ```

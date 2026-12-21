@@ -49,13 +49,31 @@ describe("safeLink(): an address a tile or a notice may carry", () => {
     "javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "java\tscript:alert(1)", "data:text/html,<script>1</script>",
     "vbscript:msgbox(1)", "file:///etc/passwd", "ftp://example.com/x", "smb://server/share", "blob:https://x/1", "",
     "http://[bad", "https://x/\u0000", "https://x/\nfoo", "//evil.example/x",
-    "\\\\evil.example/x", "/\\evil.example/x", "\\evil.example", "search?q=a\\b"
+    "\\\\evil.example/x", "/\\evil.example/x", "\\evil.example", "search?q=a\\b",
+    "https:evil.example", "HTTPS:evil.example", "http:evil.example", "http:/evil.example", "https:/evil.example/x", "https:\\\\evil.example", "http:?q=x"
   ])("refuses %j", (input) => {
     expect(safeLink(input)).toBe("");
   });
   it("refuses what is not a string, and an address longer than the limit", () => {
     for (const v of [null, undefined, 5, {}, [], ["https://x/"]]) expect(safeLink(v)).toBe("");
     expect(safeLink("https://x/" + "a".repeat(LIMITS.url))).toBe("");
+  });
+});
+
+describe("what safeLink() lets through leaves the site only as an external link", () => {
+  // The page's own origin is the base the browser resolves a relative address against.
+  const BASE = "http://portal.invalid/";
+  const candidates = [
+    "https://evil.example/x", "http://evil.example", "HTTPS://EVIL.example/", "https:///evil.example", "https://evil.example\\@x/",
+    "https:evil.example", "http:/evil.example", "https:/evil.example", "//evil.example", "\\\\evil.example", "/\\evil.example", "http:evil.example",
+    "search?q=x", "help", "/wiki/", "./", "mailto:a@b.example", "tel:+81312345678", "javascript:alert(1)", "data:text/html,x"
+  ];
+  it.each(candidates)("%s", (u) => {
+    const link = safeLink(u);
+    if (!link) return;
+    const origin = new URL(link, BASE).origin;
+    if (origin !== "http://portal.invalid" && origin !== "null") expect(isExternalLink(link), `${link} -> ${origin}`).toBe(true);
+    if (origin === "http://portal.invalid") expect(isExternalLink(link)).toBe(false);
   });
 });
 

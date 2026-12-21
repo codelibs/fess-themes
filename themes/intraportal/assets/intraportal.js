@@ -58,7 +58,13 @@ export function safeLink(url) {
   if (text.includes("\\")) return "";
   let parsed;
   try { parsed = new URL(text, "http://portal.invalid/"); } catch { return ""; }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return SAFE_SCHEMES.has(parsed.protocol) ? text : "";
+  if (/^[a-z][a-z0-9+.-]*:/i.test(text)) {
+    if (!SAFE_SCHEMES.has(parsed.protocol)) return "";
+    // A web address is written with its two slashes. A browser also reads "https:host" and "http:/host" as another host,
+    // which isExternalLink() would not see (no new tab, no rel): they are refused.
+    if (/^https?:/i.test(text) && !/^https?:\/\//i.test(text)) return "";
+    return text;
+  }
   // A scheme-relative address ("//host/x") would leave the site under whatever scheme the page has: not allowed.
   // What is left is relative: it must resolve to the page's own origin.
   if (text.startsWith("//") || parsed.origin !== "http://portal.invalid") return "";
