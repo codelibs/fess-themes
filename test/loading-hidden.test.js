@@ -19,7 +19,8 @@ const root = document.documentElement;
 const loading = () => root.hasAttribute("data-fess-loading");
 
 // The bar of the header keeps its colour and height; the contents of the header and everything else in <body> (the
-// main area, the footer, the skip link, the page heading, whatever a theme puts between them) are hidden.
+// main area, the footer, the skip link, the page heading, whatever a theme puts between them) are hidden - except the
+// login dialog: with login required it is the first thing app.js opens, and a control that is hidden cannot take the focus.
 const BAR = { codesearch: ".app-header", helpdesk: ".hd-header" };
 const barOf = (theme) => BAR[theme] || "header .navbar";
 const HIDDEN_AFTER_LOADING_GONE = ["#brand-link", 'a[href="#page-root"]', "#page-root", "footer"];
@@ -98,11 +99,13 @@ describe.each(themes)("%s: the page stays hidden until it is set up", (theme) =>
       document.body.innerHTML = "";
     });
 
-    it("hides the contents of the header and everything else in <body> but not the bar of the header, and shows them once the mark is gone", () => {
+    it("hides the contents of the header and everything else in <body> but not the bar of the header or the login dialog, and shows them once the mark is gone", () => {
       root.setAttribute("data-fess-loading", "");
       expect(visibility(barOf(theme))).toBe("visible");
+      expect(visibility("#login-modal")).toBe("visible");
+      expect(visibility("#login-username")).toBe("visible");
       expect(visibility("#brand-link")).toBe("hidden");
-      const others = [...document.body.children].filter((el) => el.tagName !== "HEADER");
+      const others = [...document.body.children].filter((el) => el.tagName !== "HEADER" && el.id !== "login-modal");
       expect(others.length).toBeGreaterThan(3);
       for (const el of others) expect(getComputedStyle(el).visibility, `${el.tagName}#${el.id}.${el.className}`).toBe("hidden");
       root.removeAttribute("data-fess-loading");
@@ -114,19 +117,20 @@ describe.each(themes)("%s: the page stays hidden until it is set up", (theme) =>
     let added;
     let realAdd;
     let boot;
+    let style;
 
     /**
      * Import the theme's app.js against its own index.html with the network stubbed. main() is not exported and
      * runs at import time; readyState "loading" makes app.js hand it to DOMContentLoaded instead, which is
      * where it is caught, so that a test can wait for it and see it reject.
      */
-    async function load({ i18nInit = async () => {}, dispatch = () => {} } = {}) {
+    async function load({ i18nInit = async () => {}, dispatch = () => {}, config = { features: {}, notifications: {} }, withStyles = false, withCompat = false } = {}) {
       vi.resetModules();
       const at = (name) => `../themes/${theme}/assets/${name}`;
       vi.doMock(at("api.js"), async (importOriginal) => ({
         ...(await importOriginal()),
         init: async () => {},
-        getConfig: () => ({ features: {}, notifications: {} }),
+        getConfig: () => config,
         get: async () => ({ authenticated: false }),
         post: async () => ({}),
         isAuthenticated: () => false,
@@ -136,6 +140,14 @@ describe.each(themes)("%s: the page stays hidden until it is set up", (theme) =>
       vi.doMock(at("router.js"), async (importOriginal) => ({ ...(await importOriginal()), dispatch, redirect: () => {} }));
       mountIndexBody(theme);
       Object.defineProperty(document, "readyState", { configurable: true, get: () => "loading" });
+      if (withStyles) {
+        style = document.createElement("style");
+        style.textContent = readFileSync(modulePath(theme, "styles.css"), "utf8");
+        document.head.appendChild(style);
+      }
+      // The Bootstrap shim of the theme (a classic script that is loaded before app.js): its Modal moves the focus.
+      if (withCompat) runClassicScript(theme, "compat.js");
+      boot = undefined;
       await import(`../themes/${theme}/assets/app.js`);
       expect(boot, "main() handed to DOMContentLoaded").toBeTypeOf("function");
       return boot;
@@ -156,6 +168,9 @@ describe.each(themes)("%s: the page stays hidden until it is set up", (theme) =>
       document.addEventListener = realAdd;
       for (const [type, listener, options] of added) document.removeEventListener(type, listener, options);
       delete document.readyState;
+      delete window.bootstrap;
+      style?.remove();
+      style = undefined;
       for (const name of ["api.js", "i18n.js", "router.js"]) vi.doUnmock(`../themes/${theme}/assets/${name}`);
       vi.resetModules();
       root.removeAttribute("data-fess-loading");
@@ -200,6 +215,22 @@ describe.each(themes)("%s: the page stays hidden until it is set up", (theme) =>
       await expect(main()).resolves.toBeUndefined();
       expect(dispatch).toHaveBeenCalledTimes(1);
       expect(loading()).toBe(false);
+    });
+
+    it("opens the login dialog with the focus in it while the page is still marked, when login is required", async () => {
+      const dialog = () => document.getElementById("login-modal");
+      const main = await load({ config: { login_required: true, features: {}, notifications: {} }, withStyles: true, withCompat: true });
+      let at;
+      document.addEventListener("shown.bs.modal", () => {
+        at = { loading: loading(), visibility: getComputedStyle(dialog()).visibility, active: document.activeElement && document.activeElement.id };
+      });
+      await main();
+      // The dialog opened before main() ended, so while the page was marked ...
+      expect(at).toEqual({ loading: true, visibility: "visible", active: "login-username" });
+      // ... and it keeps the focus when the page is shown.
+      expect(loading()).toBe(false);
+      expect(document.activeElement.id).toBe("login-username");
+      expect(dialog().classList.contains("show")).toBe(true);
     });
   });
 });
