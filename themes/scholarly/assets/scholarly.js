@@ -180,11 +180,28 @@ export function citationText(source, words) {
   return parts.join(" ");
 }
 
-const BIBTEX_ESCAPES = { "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_", "~": "\\~{}", "^": "\\^{}" };
+const BIBTEX_ESCAPES = { "\\": "\\textbackslash{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_", "~": "\\~{}", "^": "\\^{}" };
 
-/** A value for a BibTeX field written between braces. */
+/**
+ * A value for a BibTeX field written between braces. BibTeX counts the braces of a field and takes no notice of a backslash
+ * before one, so a brace that has no partner would keep the field open and swallow the entries after it. Braces that pair
+ * up are written as \{ and \} (they balance), a lone one as \textbraceleft{} or \textbraceright{}.
+ */
 export function bibtexEscape(value) {
-  return String(value).replace(/[\\{}&%$#_~^]/g, c => BIBTEX_ESCAPES[c]).replace(/\s+/g, " ").trim();
+  const text = String(value).replace(/\s+/g, " ").trim();
+  const open = [];
+  const paired = new Set();
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "{") open.push(i);
+    else if (text[i] === "}" && open.length > 0) { paired.add(open.pop()); paired.add(i); }
+  }
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "{" || c === "}") out += paired.has(i) ? "\\" + c : (c === "{" ? "\\textbraceleft{}" : "\\textbraceright{}");
+    else out += Object.prototype.hasOwnProperty.call(BIBTEX_ESCAPES, c) ? BIBTEX_ESCAPES[c] : c;
+  }
+  return out;
 }
 
 const BIBTEX_ENTRY = Object.freeze({
@@ -241,12 +258,12 @@ export function citationBibtex(source) {
 
 /** The most bars the timeline has: each is a control and has to stay wide enough to hit. */
 export const TIMELINE_BARS = 10;
-const TIMELINE_WIDTHS = [1, 2, 5, 10, 20, 25, 50, 100];
+const TIMELINE_WIDTHS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
 
 /**
  * The bars of the publication-year timeline from the buckets of the pub_year facet ({value, count}).
  * There are at most 10 bars, so that each is wide enough to be a control of its own: the span of the
- * years is cut into buckets of 1, 2, 5, 10, 20, 25, 50 or 100 years (the smallest width that fits),
+ * years is cut into buckets of 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500 or 1000 years (the smallest width that fits),
  * aligned to a multiple of the width. A bucket without a record in the results is a bar of count 0, so the
  * axis has no gaps. A value that is not a year is left out.
  *
@@ -265,7 +282,8 @@ export function timelineOf(buckets) {
   const min = Math.min(...years);
   const max = Math.max(...years);
   const bucketsFor = w => Math.floor(max / w) - Math.floor(min / w) + 1;
-  const width = TIMELINE_WIDTHS.find(w => bucketsFor(w) <= TIMELINE_BARS) || 100;
+  // 1000 always fits: a year has four digits, so the years run from 1000 to 2999 and cover at most three buckets of 1000
+  const width = TIMELINE_WIDTHS.find(w => bucketsFor(w) <= TIMELINE_BARS) || 1000;
   const bars = [];
   for (let from = Math.floor(min / width) * width; from <= max; from += width) {
     const to = from + width - 1;

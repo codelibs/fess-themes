@@ -170,6 +170,36 @@ describe("citationBibtex", () => {
     const out = S.citationBibtex({ title: "T", url: "", record: { ...S.recordOf(FULL), type: { kind: "conference", raw: "", format: "" } } });
     expect(out).toContain("booktitle = {Taylor's Scientific Memoirs}");
   });
+  it("never leaves a brace without its partner, whatever the title, the authors and the publisher hold", () => {
+    // BibTeX counts the braces of a field and ignores a backslash in front of one.
+    const depthOk = (entry) => {
+      let depth = 0;
+      let opened = false;
+      for (let i = 0; i < entry.length; i++) {
+        if (entry[i] === "{") { depth++; opened = true; } else if (entry[i] === "}") depth--;
+        if (depth < 0) return false;
+        if (opened && depth === 0 && i < entry.length - 1) return false;   // the entry closes at its last character and not before
+      }
+      return opened && depth === 0;
+    };
+    const nasty = [
+      "lone { brace", "lone } brace", "} before {", "{{ two open", "}} two close", "{balanced} and { lone", "a {b {c} d",
+      "\\{ \\} \\ % & # _ $ ~ ^", "line\nbreak { and\r\n} more", "{", "}", "{}", "}{",
+    ];
+    for (const text of nasty) {
+      const rec = { ...S.recordOf(FULL), authors: [text, "B, " + text], publisher: text };
+      for (const kind of ["article", "book", "chapter", "conference", "thesis", ""]) {
+        const entry = S.citationBibtex({ title: text, url: "https://x.example/{a}", record: { ...rec, type: { kind, raw: kind, format: "" }, doi: "10.5555/{x" } });
+        expect(depthOk(entry), JSON.stringify(text) + " as " + kind + "\n" + entry).toBe(true);
+      }
+    }
+  });
+  it("writes a lone brace as text and keeps the braces that pair up", () => {
+    expect(S.bibtexEscape("lone { brace")).toBe("lone \\textbraceleft{} brace");
+    expect(S.bibtexEscape("lone } brace")).toBe("lone \\textbraceright{} brace");
+    expect(S.bibtexEscape("a {b} c } {")).toBe("a \\{b\\} c \\textbraceright{} \\textbraceleft{}");
+    expect(S.bibtexEscape("{pure} title")).toBe("\\{pure\\} title");
+  });
   it("escapes the characters BibTeX reads as markup, but keeps URL and DOI as they are", () => {
     const rec = { ...S.recordOf(FULL), authors: ["A & B"], doi: "10.5555/a_b#1" };
     const out = S.citationBibtex({ title: "100% {pure} C_sharp ~ $", url: "https://x.example/?a=1&b=2", record: rec });
@@ -210,13 +240,22 @@ describe("timelineOf", () => {
     expect(t.max).toBe(5);
   });
   it("never has more than ten bars, however long the span", () => {
-    for (const [from, to] of [[2008, 2025], [1800, 2025], [1200, 2025], [2010, 2019], [2000, 2019], [1500, 2025]]) {
+    // 1066-2024 and 1000-2999 are the spans that used to leave 11 to 20 bars
+    for (const [from, to] of [[2008, 2025], [1800, 2025], [1200, 2025], [2010, 2019], [2000, 2019], [1500, 2025], [1066, 2024], [1000, 2999]]) {
       const t = S.timelineOf(buckets(Array.from({ length: to - from + 1 }, (_, i) => [String(from + i), 1])));
       expect(t.bars.length).toBeLessThanOrEqual(S.TIMELINE_BARS);
       expect(t.bars.reduce((n, b) => n + b.count, 0)).toBe(to - from + 1);
       // the buckets are contiguous and equally wide
       t.bars.forEach((b, i) => { expect(b.to - b.from + 1).toBe(t.width); if (i) expect(b.from).toBe(t.bars[i - 1].to + 1); });
     }
+  });
+  it("widens the bars to 200 years and more for a span of a thousand years, so there are still ten at most", () => {
+    const t = S.timelineOf(buckets([["1066", 1], ["2024", 2]]));
+    expect(t.width).toBe(200);
+    expect(t.bars.length).toBeLessThanOrEqual(10);
+    expect(t.bars[0]).toEqual({ label: "1000\u20131199", from: 1000, to: 1199, count: 1 });
+    expect(t.bars.at(-1)).toEqual({ label: "2000\u20132199", from: 2000, to: 2199, count: 2 });
+    expect(S.timelineOf(buckets([["1000", 1], ["2999", 1]])).width).toBe(200);
   });
   it("aligns wider buckets to a multiple of their width and labels them from-to", () => {
     const t = S.timelineOf(buckets([["2008", 1], ["2025", 2]]));
