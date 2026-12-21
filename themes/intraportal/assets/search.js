@@ -3,6 +3,8 @@ import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { escapeHtml, formatFileSize, formatDate, renderHighlightedSnippet, renderSnippetText, sanitizeAdminHtml } from "./format.js";
 import { historyState, navigate } from "./router.js";
+import { hitTags } from "./intraportal.js";
+import { rememberFavorite } from "./portal.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload. */
 let attached = false;
@@ -212,6 +214,32 @@ function plainTitle(d) {
   return d.title || d.url || "";
 }
 
+/**
+ * The tag row of a hit: its labels by display name (label_options of the config), then the file type as a
+ * quiet badge. Both come from the server's own fields; a hit with neither has no row.
+ *
+ * @param {object} d a hit
+ * @returns {HTMLElement|null}
+ */
+function buildTagBar(d) {
+  const tags = hitTags(d, (api.getConfig() || {}).label_options);
+  const type = typeof d.filetype === "string" ? d.filetype.trim().toLowerCase() : "";
+  let typeName = "";
+  if (type && type !== "html") {
+    const key = "labels.facet_filetype_" + type;
+    typeName = t(key) !== key ? t(key) : type.toUpperCase();
+  }
+  if (!tags.length && !typeName) return null;
+  const bar = el("div", { className: "ip-tags" });
+  if (tags.length) {
+    const list = el("ul", { className: "ip-taglist", attrs: { "aria-label": t("search.labels") } });
+    tags.forEach(name => list.appendChild(el("li", { className: "ip-tag", text: name })));
+    bar.appendChild(list);
+  }
+  if (typeName) bar.appendChild(el("span", { className: "ip-type", text: typeName }));
+  return bar;
+}
+
 function buildResultCard(d, queryId, order) {
   // Tag-parity with searchResults.jsp result item:
   //   li#result{n}
@@ -256,6 +284,10 @@ function buildResultCard(d, queryId, order) {
   }
   h3.appendChild(a);
   li.appendChild(h3);
+
+  // --- div.ip-tags: the labels of the hit (department, area, ...) by their display names, and its file type ---
+  const tagBar = buildTagBar(d);
+  if (tagBar) li.appendChild(tagBar);
 
   // --- div.body > (thumbnail)? + div.description ---
   const body = el("div", { className: "body" });
@@ -708,7 +740,14 @@ function renderResults(env) {
     const btn = li.querySelector(".favorite-btn");
     const docId = li.dataset.docId;
     if (!btn || !docId) return;
-    btn.addEventListener("click", () => addFavorite(docId, btn, li.dataset.queryId || ""));
+    btn.addEventListener("click", () => {
+      const link = li.querySelector("h3.title a.link");
+      addFavorite(docId, btn, li.dataset.queryId || "", () => ({
+        id: docId,
+        title: link ? link.textContent.trim() : "",
+        url: link ? (link.getAttribute("data-uri") || link.getAttribute("href") || "") : ""
+      }));
+    });
   });
   // Bulk-sync the *per-user* favorited state (solid vs outline star) for all result cards in
   // one request (Feature 5). Only logged-in users can own favorites (adding requires login),
@@ -2465,12 +2504,14 @@ function setFavoriteUi(btn, on, count) {
   }
 }
 
-async function addFavorite(docId, btn, queryId) {
+async function addFavorite(docId, btn, queryId, entry) {
   if (btn.getAttribute("aria-pressed") === "true") return;
   try {
     // #3 (parity js/search.js:137): include query_id so the click is attributed to its query.
     const env = await api.post("/documents/" + encodeURIComponent(docId) + "/favorite", { query_id: queryId || "" });
     setFavoriteUi(btn, !!env.favorite, env.count || 0);
+    // The server can only add a favorite, never list them: the home page's list is kept here, in this browser.
+    if (env.favorite && entry) rememberFavorite(entry());
   } catch (e) {
     if (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401) {
       if (!window.bootstrap || !bootstrap.Modal) {
