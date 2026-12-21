@@ -2143,8 +2143,9 @@ function renderFacetQueryViews(body, env) {
         || (state.facetQueries || []).includes(qy.value))
       : allQueries;
     // ul.list-group.mb-2 > li.list-group-item.text-uppercase(title) + entries.
-    // A group with no matching results still renders its title li (JSP parity:
-    // the sidebar keeps the group header even when empty).
+    // A group with nothing to choose is left out: a heading with no value under it only looks broken
+    // (the JSP sidebar kept it).
+    if (queries.length === 0) return;
     const ul = el("ul", { className: "list-group mb-2" });
     ul.appendChild(el("li", { className: "list-group-item text-uppercase", text: title }));
     queries.forEach(qy => {

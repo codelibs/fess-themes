@@ -417,6 +417,20 @@ describe("scholarly: the refine rail", () => {
     expect(names.at(-1)).toMatch(/^Author 11/);
   });
 
+  it("leaves out a server group that has nothing to choose, so no heading stands over nothing", async () => {
+    const flow = await searched({ facet_query: [{ value: "filetype:html", count: 0 }, { value: "filetype:pdf", count: 0 }] }, {
+      ...CFG,
+      facet_views: [{ group_name: "labels.facet_filetype_title", queries: [{ value: "filetype:html", label_key: "labels.facet_filetype_html" }, { value: "filetype:pdf", label_key: "labels.facet_filetype_pdf" }] }],
+    });
+    expect(groupTitles($("facet-body"))).not.toContain("File Type");
+    // while a group that has a value under it keeps its heading
+    flow.get.mockClear();
+    installDispatch(flow.get, { search: makeSearchEnv([FULL], { facet_field: FACETS, facet_query: [{ value: "filetype:html", count: 3 }, { value: "filetype:pdf", count: 0 }] }) });
+    await flow.mod.runSearch();
+    await settle();
+    expect(groupTitles($("facet-body"))).toContain("File Type");
+  });
+
   it("shows no rail group for a field the response has no value for, and none of the catalogue ones on a stock Fess", async () => {
     await searched({ facet_field: [{ name: "label", result: [{ value: "lblA", count: 5 }] }] });
     expect(groupTitles($("facet-body"))).toEqual(["Subject"]);

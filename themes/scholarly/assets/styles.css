@@ -1012,7 +1012,7 @@ footer[role="contentinfo"] {
 #options-bar { margin: .25rem 0 .5rem; font-size: .85rem; color: var(--sc-zinc-600); gap: .25rem 1rem; }
 #options-bar .badge, #options-bar .badge.text-bg-primary { background: transparent !important; color: var(--sc-primary) !important; font-family: var(--sc-font-body); font-size: .85rem; font-weight: 600; padding: 0; margin-left: .25rem; text-decoration: underline; }
 #options-bar .sc-sort label { font-weight: 600; color: var(--sc-zinc-700); }
-#options-bar .sc-sort select { min-height: 32px; padding: .15rem 1.6rem .15rem .5rem; font-size: .85rem; width: auto; display: inline-block; }
+#options-bar .sc-sort select { border: 1px solid var(--sc-zinc-400); border-radius: var(--sc-radius); background-color: var(--sc-surface); color: var(--sc-zinc-900); min-height: 32px; padding: .15rem 1.6rem .15rem .5rem; font-size: .85rem; width: auto; display: inline-block; }
 #active-chips { margin-bottom: .75rem; }
 .active-chip { background: var(--sc-primary-subtle); color: var(--sc-primary); border: 1px solid var(--sc-primary); font-family: var(--sc-font-body); font-weight: 600; padding: .4em .5em .4em .8em; }
 .active-chip .active-chip-remove { min-width: 24px; min-height: 24px; width: 24px; height: 24px; color: var(--sc-primary); }
