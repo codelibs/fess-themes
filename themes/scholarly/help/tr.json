@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Faset Filtreleri",
-      "html": "<p>Aramanızı etikete, zaman aralığına, dosya boyutuna veya dosya türüne göre daraltmak için kenar çubuğundaki fasetleri kullanın. Uygulamak için bir faset öğesine tıklayın; kaldırmak için sonuçların üst kısmındaki çipe tıklayın.</p>"
+      "title": "Sonuçları Daraltma",
+      "html": "<p>Sonuçları yıla, türe, yazara veya konuya göre daraltmak için soldaki sütunu kullanın. Yalnızca o yılı göstermek için yıl zaman çizelgesindeki bir çubuğa tıklayın; seçimi kaldırmak için tekrar tıklayın. Birden çok yazar veya konu birleştirilebilir ve her biri sonuçları daha da daraltır. Bir filtreyi kaldırmak için sonuçların üstündeki çipe tıklayın.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Atıflar",
+      "html": "<p>Bir kayıtta <b>Atıf yap</b> seçeneğini seçerek atfı düz metin veya BibTeX olarak görebilir, <b>Atıfı kopyala</b> seçeneğiyle panoya alabilirsiniz. Yazarlar, yayıncı, yıl ve DOI belgenin katalog alanlarından gelir. Bunlar olmayan bir kayıt, elindeki bilgilerle atıflanır: başlık ve bağlantı ile eriştiğiniz tarih.</p>"
     },
     {
       "id": "shortcuts",

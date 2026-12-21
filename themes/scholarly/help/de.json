@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Facettenfilter",
-      "html": "<p>Verwenden Sie die Facetten in der Seitenleiste, um Ihre Suche nach Label, Zeitraum, Dateigröße oder Dateityp einzuschränken. Klicken Sie auf ein Facettenelement, um es anzuwenden, und klicken Sie auf den Chip oben in den Ergebnissen, um es zu entfernen.</p>"
+      "title": "Ergebnisse eingrenzen",
+      "html": "<p>Verwenden Sie die linke Spalte, um die Ergebnisse nach Jahr, Typ, Autor oder Thema einzugrenzen. Klicken Sie auf einen Balken der Jahres-Zeitleiste, um nur dieses Jahr anzuzeigen, und klicken Sie erneut darauf, um die Auswahl aufzuheben. Mehrere Autoren oder Themen lassen sich kombinieren, und jede Auswahl grenzt die Ergebnisse weiter ein. Klicken Sie auf den Chip über den Ergebnissen, um einen Filter zu entfernen.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Zitate",
+      "html": "<p>Wählen Sie bei einem Eintrag <b>Zitieren</b>, um das Zitat als reinen Text oder als BibTeX anzuzeigen, und <b>Zitat kopieren</b>, um es in die Zwischenablage zu übernehmen. Autoren, Verlag, Jahr und DOI stammen aus den Katalogfeldern des Dokuments. Ein Eintrag ohne diese Angaben wird mit dem zitiert, was vorhanden ist: dem Titel und dem Link samt dem Datum des Abrufs.</p>"
     },
     {
       "id": "shortcuts",

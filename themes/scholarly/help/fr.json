@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Filtres par facettes",
-      "html": "<p>Utilisez les facettes de la barre latérale pour affiner votre recherche par étiquette, période, taille de fichier ou type de fichier. Cliquez sur un élément de facette pour l'appliquer, et cliquez sur la pastille en haut des résultats pour le supprimer.</p>"
+      "title": "Affiner les résultats",
+      "html": "<p>Utilisez la colonne de gauche pour affiner les résultats par année, type, auteur ou sujet. Cliquez sur une barre de la frise chronologique des années pour n'afficher que cette année, et cliquez à nouveau dessus pour l'annuler. Plusieurs auteurs ou sujets peuvent être combinés, et chacun restreint davantage les résultats. Cliquez sur la pastille au-dessus des résultats pour supprimer un filtre.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Citations",
+      "html": "<p>Choisissez <b>Citer</b> sur une notice pour afficher sa citation en texte brut ou au format BibTeX, puis <b>Copier la citation</b> pour la placer dans le presse-papiers. Les auteurs, l'éditeur, l'année et le DOI proviennent des champs de catalogue du document. Une notice qui en est dépourvue est citée avec ce dont elle dispose : le titre et le lien, avec la date de consultation.</p>"
     },
     {
       "id": "shortcuts",

@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Filtry faset",
-      "html": "<p>Użyj faset na pasku bocznym, aby zawęzić wyszukiwanie według etykiety, okresu, rozmiaru pliku lub typu pliku. Kliknij element fasety, aby go zastosować, a następnie kliknij chip nad wynikami, aby go usunąć.</p>"
+      "title": "Zawężanie wyników",
+      "html": "<p>Użyj lewej kolumny, aby zawęzić wyniki według roku, typu, autora lub tematu. Kliknij słupek osi czasu lat, aby pokazać tylko dany rok, i kliknij go ponownie, aby wyczyścić wybór. Można łączyć kilku autorów lub tematów, a każdy z nich dodatkowo zawęża wyniki. Kliknij chip nad wynikami, aby usunąć filtr.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Cytowania",
+      "html": "<p>Wybierz <b>Cytuj</b> przy rekordzie, aby zobaczyć jego cytowanie jako zwykły tekst lub BibTeX, a <b>Kopiuj cytowanie</b>, aby umieścić je w schowku. Autorzy, wydawca, rok i DOI pochodzą z pól katalogowych dokumentu. Rekord bez nich jest cytowany tym, co ma: tytułem i linkiem wraz z datą pobrania.</p>"
     },
     {
       "id": "shortcuts",

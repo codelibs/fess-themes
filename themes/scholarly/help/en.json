@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Facet Filters",
-      "html": "<p>Use the sidebar facets to narrow your search by label, time period, file size, or file type. Click a facet item to apply it, and click the chip at the top of the results to remove it.</p>"
+      "title": "Refine Results",
+      "html": "<p>Use the left column to narrow the results by year, type, author or subject. Click a bar of the year timeline to show that year only, and click it again to clear it. Several authors or subjects can be combined, and each one narrows the results further. Click the chip above the results to remove a filter.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Citations",
+      "html": "<p>Choose <b>Cite</b> on a record to see its citation as plain text or as BibTeX, and <b>Copy citation</b> to put it on the clipboard. The authors, publisher, year and DOI come from the catalogue fields of the document. A record without them is cited with what it has: the title and the link, with the date you retrieved it.</p>"
     },
     {
       "id": "shortcuts",

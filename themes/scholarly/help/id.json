@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Filter Faset",
-      "html": "<p>Gunakan faset di bilah samping untuk mempersempit pencarian berdasarkan label, periode waktu, ukuran berkas, atau jenis berkas. Klik item faset untuk menerapkannya, dan klik chip di bagian atas hasil untuk menghapusnya.</p>"
+      "title": "Persempit Hasil",
+      "html": "<p>Gunakan kolom kiri untuk mempersempit hasil berdasarkan tahun, jenis, penulis, atau subjek. Klik sebuah batang pada lini masa tahun untuk menampilkan tahun itu saja, dan klik lagi untuk membatalkannya. Beberapa penulis atau subjek dapat digabungkan, dan masing-masing mempersempit hasil lebih jauh. Klik chip di atas hasil untuk menghapus sebuah filter.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Kutipan",
+      "html": "<p>Pilih <b>Kutip</b> pada sebuah entri untuk melihat kutipannya sebagai teks biasa atau BibTeX, dan <b>Salin kutipan</b> untuk menaruhnya di papan klip. Penulis, penerbit, tahun, dan DOI diambil dari bidang katalog dokumen. Entri tanpa data tersebut dikutip dengan data yang ada: judul dan tautan, beserta tanggal Anda mengaksesnya.</p>"
     },
     {
       "id": "shortcuts",

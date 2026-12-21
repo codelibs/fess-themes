@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Facetfilters",
-      "html": "<p>Gebruik de facetten in de zijbalk om uw zoekopdracht te verfijnen op label, periode, bestandsgrootte of bestandstype. Klik op een facetitem om het toe te passen en klik op de chip boven de resultaten om het te verwijderen.</p>"
+      "title": "Resultaten verfijnen",
+      "html": "<p>Gebruik de linkerkolom om de resultaten te verfijnen op jaar, type, auteur of onderwerp. Klik op een balk van de jaartijdlijn om alleen dat jaar te tonen en klik er nogmaals op om de keuze te wissen. Meerdere auteurs of onderwerpen kunnen worden gecombineerd en elk daarvan verfijnt de resultaten verder. Klik op de chip boven de resultaten om een filter te verwijderen.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Bronvermeldingen",
+      "html": "<p>Kies <b>Citeren</b> bij een record om de bronvermelding als platte tekst of als BibTeX te bekijken en <b>Bronvermelding kopiëren</b> om deze naar het klembord te kopiëren. De auteurs, uitgever, het jaar en de DOI komen uit de catalogusvelden van het document. Een record zonder deze gegevens wordt geciteerd met wat het heeft: de titel en de link, met de datum waarop u het hebt geraadpleegd.</p>"
     },
     {
       "id": "shortcuts",

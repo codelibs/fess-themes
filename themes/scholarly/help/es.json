@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Filtros de facetas",
-      "html": "<p>Use las facetas de la barra lateral para acotar su búsqueda por etiqueta, período de tiempo, tamaño de archivo o tipo de archivo. Haga clic en un elemento de faceta para aplicarlo y haga clic en el chip en la parte superior de los resultados para eliminarlo.</p>"
+      "title": "Refinar resultados",
+      "html": "<p>Use la columna izquierda para acotar los resultados por año, tipo, autor o materia. Haga clic en una barra de la línea de tiempo de años para mostrar solo ese año y vuelva a hacer clic en ella para quitarlo. Se pueden combinar varios autores o materias, y cada uno acota aún más los resultados. Haga clic en el chip situado sobre los resultados para eliminar un filtro.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Citas",
+      "html": "<p>Elija <b>Citar</b> en un registro para ver su cita como texto sin formato o como BibTeX, y <b>Copiar cita</b> para llevarla al portapapeles. Los autores, la editorial, el año y el DOI proceden de los campos de catálogo del documento. Un registro que no los tiene se cita con lo que hay: el título y el enlace, junto con la fecha en que se recuperó.</p>"
     },
     {
       "id": "shortcuts",

@@ -22,8 +22,13 @@
     },
     {
       "id": "facets",
-      "title": "Filtri a faccette",
-      "html": "<p>Usare le faccette nella barra laterale per restringere la ricerca per etichetta, periodo di tempo, dimensione del file o tipo di file. Fare clic su un elemento della faccetta per applicarlo e fare clic sul chip nella parte superiore dei risultati per rimuoverlo.</p>"
+      "title": "Affina i risultati",
+      "html": "<p>Usare la colonna a sinistra per restringere i risultati per anno, tipo, autore o soggetto. Fare clic su una barra della sequenza temporale degli anni per mostrare solo quell'anno e fare di nuovo clic per rimuoverlo. È possibile combinare più autori o soggetti e ciascuno restringe ulteriormente i risultati. Fare clic sul chip sopra i risultati per rimuovere un filtro.</p>"
+    },
+    {
+      "id": "citation",
+      "title": "Citazioni",
+      "html": "<p>Scegliere <b>Cita</b> su un record per vederne la citazione come testo semplice o come BibTeX e <b>Copia citazione</b> per metterla negli appunti. Autori, editore, anno e DOI provengono dai campi di catalogo del documento. Un record che ne è privo viene citato con ciò che ha: il titolo e il link, con la data in cui è stato recuperato.</p>"
     },
     {
       "id": "shortcuts",
