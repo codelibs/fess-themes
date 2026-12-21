@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Shell脚本",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "重置",
-  "aria.close": "关闭"
+  "aria.close": "关闭",
+  "home.heading": "您想查找什么？",
+  "search.query_label": "搜索关键词",
+  "portal.links": "快捷链接",
+  "portal.notices": "公告",
+  "portal.important": "重要",
+  "portal.new_tab": "（在新标签页中打开）",
+  "portal.popular": "热门搜索",
+  "portal.favorites": "收藏",
+  "portal.favorites_link": "收藏",
+  "portal.favorites_empty": "在搜索结果中加星标的文档会显示在这里。",
+  "portal.favorites_scope": "在此浏览器中加星标的文档。",
+  "portal.favorites_remove": "从此列表中移除“{title}”"
 }

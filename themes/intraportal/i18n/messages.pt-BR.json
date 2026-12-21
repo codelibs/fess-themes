@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Script de shell",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Redefinir",
-  "aria.close": "Fechar"
+  "aria.close": "Fechar",
+  "home.heading": "O que você está procurando?",
+  "search.query_label": "Palavras-chave da pesquisa",
+  "portal.links": "Links rápidos",
+  "portal.notices": "Avisos",
+  "portal.important": "Importante",
+  "portal.new_tab": "(abre em uma nova guia)",
+  "portal.popular": "Pesquisas populares",
+  "portal.favorites": "Favoritos",
+  "portal.favorites_link": "Favoritos",
+  "portal.favorites_empty": "Os documentos que você marcar com estrela nos resultados da pesquisa aparecem aqui.",
+  "portal.favorites_scope": "Documentos que você marcou com estrela neste navegador.",
+  "portal.favorites_remove": "Remover {title} desta lista"
 }

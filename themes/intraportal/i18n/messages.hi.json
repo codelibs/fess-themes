@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Shell स्क्रिप्ट",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "रीसेट",
-  "aria.close": "बंद करें"
+  "aria.close": "बंद करें",
+  "home.heading": "आप क्या खोज रहे हैं?",
+  "search.query_label": "खोज कीवर्ड",
+  "portal.links": "क्विक लिंक",
+  "portal.notices": "सूचनाएँ",
+  "portal.important": "महत्वपूर्ण",
+  "portal.new_tab": "(नए टैब में खुलता है)",
+  "portal.popular": "लोकप्रिय खोजें",
+  "portal.favorites": "पसंदीदा",
+  "portal.favorites_link": "पसंदीदा",
+  "portal.favorites_empty": "खोज परिणामों में जिन दस्तावेज़ों पर आप तारा लगाते हैं, वे यहाँ दिखाई देते हैं।",
+  "portal.favorites_scope": "इस ब्राउज़र में तारा लगाए गए दस्तावेज़।",
+  "portal.favorites_remove": "इस सूची से {title} हटाएँ"
 }

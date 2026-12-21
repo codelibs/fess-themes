@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Скрипт оболочки",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Сброс",
-  "aria.close": "Закрыть"
+  "aria.close": "Закрыть",
+  "home.heading": "Что вы ищете?",
+  "search.query_label": "Ключевые слова для поиска",
+  "portal.links": "Быстрые ссылки",
+  "portal.notices": "Объявления",
+  "portal.important": "Важно",
+  "portal.new_tab": "(открывается в новой вкладке)",
+  "portal.popular": "Популярные запросы",
+  "portal.favorites": "Избранное",
+  "portal.favorites_link": "Избранное",
+  "portal.favorites_empty": "Документы, отмеченные звёздочкой в результатах поиска, отображаются здесь.",
+  "portal.favorites_scope": "Документы, отмеченные звёздочкой в этом браузере.",
+  "portal.favorites_remove": "Удалить «{title}» из этого списка"
 }

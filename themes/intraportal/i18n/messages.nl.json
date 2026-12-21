@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Shellscript",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Reset",
-  "aria.close": "Sluiten"
+  "aria.close": "Sluiten",
+  "home.heading": "Waar bent u naar op zoek?",
+  "search.query_label": "Zoekwoorden",
+  "portal.links": "Snelkoppelingen",
+  "portal.notices": "Mededelingen",
+  "portal.important": "Belangrijk",
+  "portal.new_tab": "(opent in een nieuw tabblad)",
+  "portal.popular": "Populaire zoekopdrachten",
+  "portal.favorites": "Favorieten",
+  "portal.favorites_link": "Favorieten",
+  "portal.favorites_empty": "Documenten waaraan u in de zoekresultaten een ster geeft, verschijnen hier.",
+  "portal.favorites_scope": "Documenten waaraan u in deze browser een ster hebt gegeven.",
+  "portal.favorites_remove": "{title} uit deze lijst verwijderen"
 }

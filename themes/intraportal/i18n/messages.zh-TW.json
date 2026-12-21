@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Shell腳本",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "重置",
-  "aria.close": "關閉"
+  "aria.close": "關閉",
+  "home.heading": "您想找什麼？",
+  "search.query_label": "搜尋關鍵字",
+  "portal.links": "快速連結",
+  "portal.notices": "公告",
+  "portal.important": "重要",
+  "portal.new_tab": "（在新分頁中開啟）",
+  "portal.popular": "熱門搜尋",
+  "portal.favorites": "我的最愛",
+  "portal.favorites_link": "我的最愛",
+  "portal.favorites_empty": "在搜尋結果中加上星號的文件會顯示在這裡。",
+  "portal.favorites_scope": "在此瀏覽器中加上星號的文件。",
+  "portal.favorites_remove": "從此清單中移除「{title}」"
 }

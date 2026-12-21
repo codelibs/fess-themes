@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Kabuk Betiği",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Sıfırla",
-  "aria.close": "Kapat"
+  "aria.close": "Kapat",
+  "home.heading": "Ne arıyorsunuz?",
+  "search.query_label": "Arama anahtar sözcükleri",
+  "portal.links": "Hızlı bağlantılar",
+  "portal.notices": "Duyurular",
+  "portal.important": "Önemli",
+  "portal.new_tab": "(yeni sekmede açılır)",
+  "portal.popular": "Popüler aramalar",
+  "portal.favorites": "Favoriler",
+  "portal.favorites_link": "Favoriler",
+  "portal.favorites_empty": "Arama sonuçlarında yıldızladığınız belgeler burada görünür.",
+  "portal.favorites_scope": "Bu tarayıcıda yıldızladığınız belgeler.",
+  "portal.favorites_remove": "{title} öğesini bu listeden kaldır"
 }

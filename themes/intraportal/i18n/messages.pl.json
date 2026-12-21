@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Skrypt shell",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Resetuj",
-  "aria.close": "Zamknij"
+  "aria.close": "Zamknij",
+  "home.heading": "Czego szukasz?",
+  "search.query_label": "Słowa kluczowe wyszukiwania",
+  "portal.links": "Szybkie linki",
+  "portal.notices": "Ogłoszenia",
+  "portal.important": "Ważne",
+  "portal.new_tab": "(otwiera się w nowej karcie)",
+  "portal.popular": "Popularne wyszukiwania",
+  "portal.favorites": "Ulubione",
+  "portal.favorites_link": "Ulubione",
+  "portal.favorites_empty": "Dokumenty oznaczone gwiazdką w wynikach wyszukiwania pojawiają się tutaj.",
+  "portal.favorites_scope": "Dokumenty oznaczone gwiazdką w tej przeglądarce.",
+  "portal.favorites_remove": "Usuń „{title}” z tej listy"
 }

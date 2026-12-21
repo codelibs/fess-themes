@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "シェルスクリプト",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "リセット",
-  "aria.close": "閉じる"
+  "aria.close": "閉じる",
+  "home.heading": "探したいものは何ですか？",
+  "search.query_label": "検索キーワード",
+  "portal.links": "クイックリンク",
+  "portal.notices": "お知らせ",
+  "portal.important": "重要",
+  "portal.new_tab": "（新しいタブで開きます）",
+  "portal.popular": "人気ワード",
+  "portal.favorites": "お気に入り",
+  "portal.favorites_link": "お気に入り",
+  "portal.favorites_empty": "検索結果で星印を付けた文書がここに表示されます。",
+  "portal.favorites_scope": "このブラウザーで星印を付けた文書です。",
+  "portal.favorites_remove": "「{title}」をこの一覧から外す"
 }

@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "Shell Script",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Atur Ulang",
-  "aria.close": "Tutup"
+  "aria.close": "Tutup",
+  "home.heading": "Apa yang Anda cari?",
+  "search.query_label": "Kata kunci pencarian",
+  "portal.links": "Tautan cepat",
+  "portal.notices": "Pengumuman",
+  "portal.important": "Penting",
+  "portal.new_tab": "(dibuka di tab baru)",
+  "portal.popular": "Pencarian populer",
+  "portal.favorites": "Favorit",
+  "portal.favorites_link": "Favorit",
+  "portal.favorites_empty": "Dokumen yang Anda beri bintang di hasil pencarian muncul di sini.",
+  "portal.favorites_scope": "Dokumen yang Anda beri bintang di peramban ini.",
+  "portal.favorites_remove": "Hapus {title} dari daftar ini"
 }

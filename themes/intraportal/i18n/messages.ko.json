@@ -369,5 +369,17 @@
   "labels.facet_filetype_shell": "셸 스크립트",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "리셋",
-  "aria.close": "닫기"
+  "aria.close": "닫기",
+  "home.heading": "무엇을 찾고 계신가요?",
+  "search.query_label": "검색어",
+  "portal.links": "바로가기",
+  "portal.notices": "공지사항",
+  "portal.important": "중요",
+  "portal.new_tab": "(새 탭에서 열림)",
+  "portal.popular": "인기 검색어",
+  "portal.favorites": "즐겨찾기",
+  "portal.favorites_link": "즐겨찾기",
+  "portal.favorites_empty": "검색 결과에서 별표를 누른 문서가 여기에 표시됩니다.",
+  "portal.favorites_scope": "이 브라우저에서 별표를 누른 문서입니다.",
+  "portal.favorites_remove": "목록에서 {title} 제거"
 }
