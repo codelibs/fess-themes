@@ -381,5 +381,6 @@
   "portal.favorites_link": "Favorites",
   "portal.favorites_empty": "Documents you star in the search results appear here.",
   "portal.favorites_scope": "Documents you starred in this browser.",
-  "portal.favorites_remove": "Remove {title} from this list"
+  "portal.favorites_remove": "Remove {title} from this list",
+  "search.results": "Search results"
 }

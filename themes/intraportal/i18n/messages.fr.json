@@ -381,5 +381,6 @@
   "portal.favorites_link": "Favoris",
   "portal.favorites_empty": "Les documents que vous marquez d'une étoile dans les résultats de recherche apparaissent ici.",
   "portal.favorites_scope": "Documents marqués d'une étoile dans ce navigateur.",
-  "portal.favorites_remove": "Retirer {title} de cette liste"
+  "portal.favorites_remove": "Retirer {title} de cette liste",
+  "search.results": "Résultats de recherche"
 }

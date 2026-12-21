@@ -381,5 +381,6 @@
   "portal.favorites_link": "Favoritos",
   "portal.favorites_empty": "Os documentos que você marcar com estrela nos resultados da pesquisa aparecem aqui.",
   "portal.favorites_scope": "Documentos que você marcou com estrela neste navegador.",
-  "portal.favorites_remove": "Remover {title} desta lista"
+  "portal.favorites_remove": "Remover {title} desta lista",
+  "search.results": "Resultados da pesquisa"
 }

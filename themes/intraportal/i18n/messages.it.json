@@ -381,5 +381,6 @@
   "portal.favorites_link": "Preferiti",
   "portal.favorites_empty": "I documenti contrassegnati con una stella nei risultati di ricerca compaiono qui.",
   "portal.favorites_scope": "Documenti contrassegnati con una stella in questo browser.",
-  "portal.favorites_remove": "Rimuovi {title} da questo elenco"
+  "portal.favorites_remove": "Rimuovi {title} da questo elenco",
+  "search.results": "Risultati della ricerca"
 }

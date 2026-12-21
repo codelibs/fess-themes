@@ -381,5 +381,6 @@
   "portal.favorites_link": "お気に入り",
   "portal.favorites_empty": "検索結果で星印を付けた文書がここに表示されます。",
   "portal.favorites_scope": "このブラウザーで星印を付けた文書です。",
-  "portal.favorites_remove": "「{title}」をこの一覧から外す"
+  "portal.favorites_remove": "「{title}」をこの一覧から外す",
+  "search.results": "検索結果"
 }

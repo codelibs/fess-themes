@@ -381,5 +381,6 @@
   "portal.favorites_link": "Ulubione",
   "portal.favorites_empty": "Dokumenty oznaczone gwiazdką w wynikach wyszukiwania pojawiają się tutaj.",
   "portal.favorites_scope": "Dokumenty oznaczone gwiazdką w tej przeglądarce.",
-  "portal.favorites_remove": "Usuń „{title}” z tej listy"
+  "portal.favorites_remove": "Usuń „{title}” z tej listy",
+  "search.results": "Wyniki wyszukiwania"
 }

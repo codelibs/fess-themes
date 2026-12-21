@@ -381,5 +381,6 @@
   "portal.favorites_link": "收藏",
   "portal.favorites_empty": "在搜索结果中加星标的文档会显示在这里。",
   "portal.favorites_scope": "在此浏览器中加星标的文档。",
-  "portal.favorites_remove": "从此列表中移除“{title}”"
+  "portal.favorites_remove": "从此列表中移除“{title}”",
+  "search.results": "搜索结果"
 }

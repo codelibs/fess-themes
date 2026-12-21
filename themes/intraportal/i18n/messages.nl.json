@@ -381,5 +381,6 @@
   "portal.favorites_link": "Favorieten",
   "portal.favorites_empty": "Documenten waaraan u in de zoekresultaten een ster geeft, verschijnen hier.",
   "portal.favorites_scope": "Documenten waaraan u in deze browser een ster hebt gegeven.",
-  "portal.favorites_remove": "{title} uit deze lijst verwijderen"
+  "portal.favorites_remove": "{title} uit deze lijst verwijderen",
+  "search.results": "Zoekresultaten"
 }

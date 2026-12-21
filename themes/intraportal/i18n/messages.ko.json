@@ -381,5 +381,6 @@
   "portal.favorites_link": "즐겨찾기",
   "portal.favorites_empty": "검색 결과에서 별표를 누른 문서가 여기에 표시됩니다.",
   "portal.favorites_scope": "이 브라우저에서 별표를 누른 문서입니다.",
-  "portal.favorites_remove": "목록에서 {title} 제거"
+  "portal.favorites_remove": "목록에서 {title} 제거",
+  "search.results": "검색 결과"
 }

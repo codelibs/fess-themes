@@ -381,5 +381,6 @@
   "portal.favorites_link": "Favoriler",
   "portal.favorites_empty": "Arama sonuçlarında yıldızladığınız belgeler burada görünür.",
   "portal.favorites_scope": "Bu tarayıcıda yıldızladığınız belgeler.",
-  "portal.favorites_remove": "{title} öğesini bu listeden kaldır"
+  "portal.favorites_remove": "{title} öğesini bu listeden kaldır",
+  "search.results": "Arama sonuçları"
 }

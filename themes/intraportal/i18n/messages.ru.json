@@ -381,5 +381,6 @@
   "portal.favorites_link": "Избранное",
   "portal.favorites_empty": "Документы, отмеченные звёздочкой в результатах поиска, отображаются здесь.",
   "portal.favorites_scope": "Документы, отмеченные звёздочкой в этом браузере.",
-  "portal.favorites_remove": "Удалить «{title}» из этого списка"
+  "portal.favorites_remove": "Удалить «{title}» из этого списка",
+  "search.results": "Результаты поиска"
 }

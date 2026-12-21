@@ -1099,8 +1099,10 @@ a.ip-notice-title { color: var(--ip-primary); }
 #result .favorite-btn[aria-pressed="true"] { color: var(--ip-warning); }
 #subheader p { margin: 0 0 .5rem; font-size: .9rem; color: var(--ip-zinc-700); }
 .facet-group h3, #facet-body .list-group-item.text-uppercase { color: var(--ip-zinc-700); }
-#facet-body .list-group { border: 1px solid var(--ip-line); border-radius: var(--ip-radius); background: var(--ip-surface); }
-#facet-body .list-group-item { font-size: .85rem; padding: .35rem .6rem; border-color: var(--ip-line); }
+#facet-body .list-group { border: 1px solid var(--ip-line); border-radius: var(--ip-radius); background: var(--ip-surface); box-shadow: none; }
+#facet-body .list-group-item { font-size: .85rem; padding: .35rem .6rem; border-color: var(--ip-line); border-left: 0; border-right: 0; }
+#facet-body .list-group-item:first-child { border-top: 0; }
+#facet-body .list-group-item:last-child { border-bottom: 0; }
 #facet-body .list-group-item.text-uppercase { font-size: .72rem; font-weight: 700; letter-spacing: .06em; background: var(--ip-zinc-100); }
 #facet-body .list-group-item a { display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-height: 1.5rem; color: var(--ip-zinc-800); text-decoration: none; }
 #facet-body .list-group-item.active a { color: var(--ip-primary-hover); font-weight: 700; }
@@ -1109,6 +1111,12 @@ a.ip-notice-title { color: var(--ip-primary); }
   #results > li { padding: .55rem .6rem; }
   #result .description { display: block; white-space: nowrap; }
 }
+
+/* ---- Small controls: a target of at least 24px (WCAG 2.5.8) ---- */
+.form-check-input { width: 1.5rem; height: 1.5rem; }
+#results-popular-words a, #popular-words a { display: inline-block; min-height: 1.5rem; line-height: 1.5rem; }
+#result .url-copy-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.5rem; }
+#options-bar .badge { min-height: 1.5rem; padding: 0 .65rem; font-family: inherit; font-size: .8rem; font-weight: 600; }
 
 /* ---- The options drawer: the header's green ---- */
 #searchOptions .container { background-color: var(--ip-zinc-900); }

@@ -381,5 +381,6 @@
   "portal.favorites_link": "पसंदीदा",
   "portal.favorites_empty": "खोज परिणामों में जिन दस्तावेज़ों पर आप तारा लगाते हैं, वे यहाँ दिखाई देते हैं।",
   "portal.favorites_scope": "इस ब्राउज़र में तारा लगाए गए दस्तावेज़।",
-  "portal.favorites_remove": "इस सूची से {title} हटाएँ"
+  "portal.favorites_remove": "इस सूची से {title} हटाएँ",
+  "search.results": "खोज परिणाम"
 }

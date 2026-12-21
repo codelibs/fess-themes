@@ -381,5 +381,6 @@
   "portal.favorites_link": "Favorit",
   "portal.favorites_empty": "Dokumen yang Anda beri bintang di hasil pencarian muncul di sini.",
   "portal.favorites_scope": "Dokumen yang Anda beri bintang di peramban ini.",
-  "portal.favorites_remove": "Hapus {title} dari daftar ini"
+  "portal.favorites_remove": "Hapus {title} dari daftar ini",
+  "search.results": "Hasil pencarian"
 }

@@ -978,6 +978,8 @@ async function runSearch() {
     document.dispatchEvent(new CustomEvent("fess:search:after", { detail: env }));
   } catch (e) {
     if (e && e.name === "AbortError") return; // request superseded — newer request owns the UI
+    // Whatever the failure, the previous search's results answer a different question: they do not stay under the message.
+    clearResultsView();
     const errBox = document.getElementById("search-error");
     if (e && (e.code === "invalid_request" || e.code === "INVALID_REQUEST" || e.httpStatus === 400)) {
       // The rejected search has no results of its own; the previous search's would sit
@@ -2106,9 +2108,17 @@ function renderActiveChips() {
     (Array.isArray(values) ? values : []).forEach(v => { (chipFieldSets[field] = chipFieldSets[field] || new Set()).add(v); });
   }
 
+  // A label chip shows the label's display name (label_options: the department), as the tags of the results do,
+  // falling back to its value; the value is what the address and the request carry.
+  const labelOptions = (api.getConfig() || {}).label_options || [];
+  const chipText = (field, v) => {
+    if (field !== "label") return field + ": " + v;
+    const opt = labelOptions.find(o => o.value === v);
+    return t("labels.facet_label_title") + ": " + (opt ? (opt.name || opt.value) : v);
+  };
   for (const [field, valueSet] of Object.entries(chipFieldSets)) {
     valueSet.forEach(v => chips.push({
-      label: field + ": " + v,
+      label: chipText(field, v),
       remove: () => {
         // Remove from whichever store(s) hold this value.
         if (state.facets[field]) {
