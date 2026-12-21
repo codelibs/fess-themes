@@ -33,7 +33,7 @@
        and the right-side ul.nav.navbar-nav.collapse.d-md-flex of li.nav-item
        entries (warnings + auth + chat + help).  The search box is shown on
        EVERY view (only hidden on /chat — toggled by app.js setSearchFormVisible).
-       WikiSearch restyles this as a slim, dark docs top-bar (.wk-header).
+       WikiSearch restyles this as a slim evergreen top-bar (.wk-header).
        =================================================================== -->
   <header>
     <nav class="navbar navbar-expand-md fixed-top wk-header d-print-none">
@@ -83,7 +83,7 @@
        =================================================================== -->
   <div id="searchOptions" class="collapse">
     <div class="container" tabindex="-1">
-      <h3 id="searchOptionsLabel" data-i18n="search.options_title">Search Options</h3>
+      <h2 id="searchOptionsLabel" data-i18n="search.options_title">Search Options</h2>
       <div>
         <fieldset class="mb-3">
           <legend data-i18n="search.num">Display Count</legend>
@@ -138,12 +138,14 @@
        =================================================================== -->
   <main id="page-root" role="main">
     <section id="home-view" hidden>
-      <form id="home-search-form" class="container" role="search" aria-label="Home search">
-        <div class="row">
-          <div class="col text-center searchFormBox">
+      <div class="container wk-home">
+        <form id="home-search-form" role="search" aria-label="Home search">
+          <div class="searchFormBox">
             <h1 class="mainLogo">
-              <img src="themes/wikisearch/assets/logo.png" alt="" data-i18n-alt="page.heading" class="home-logo">
+              <img src="themes/wikisearch/assets/logo.png" alt="" class="home-logo">
+              <span data-i18n="wiki.home_title">Find what your team knows</span>
             </h1>
+            <p class="wk-home-lead" data-i18n="wiki.home_lead">Search the pages of every space, newest edits first when you want them.</p>
             <!-- Notification banner (parity index.jsp .notification) — rendered by
                  app.js renderNotifications() from config.notifications.search_top. -->
             <div class="notification" id="home-notification" role="status" aria-live="polite"></div>
@@ -152,8 +154,8 @@
             <fieldset>
               <!-- Legend hidden via CSS (legend{display:none}); kept for semantics. -->
               <legend data-i18n="nav.search">Search</legend>
-              <div class="clearfix">
-                <div class="mx-auto col-10 col-sm-8 col-md-8 col-lg-6 position-relative">
+              <div class="wk-home-box">
+                <div class="wk-home-input position-relative">
                   <input id="contentQuery" type="search" class="query form-control"
                          name="q" maxlength="1000" autocomplete="off"
                          data-i18n-placeholder="search.placeholder"
@@ -162,23 +164,37 @@
                   <ul class="list-group suggest-dropdown position-absolute top-100 start-0 end-0 mt-1 d-none shadow-sm"
                       id="home-suggest-dropdown" role="listbox" aria-label="Search suggestions"></ul>
                 </div>
+                <div class="searchButtonBox btn-group">
+                  <button type="submit" name="search" id="home-search-submit" class="btn btn-primary"><i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="search.button">Search</span></button>
+                  <button type="button" class="btn btn-outline-secondary" id="home-options-toggle"
+                          data-bs-toggle="collapse" data-bs-target="#searchOptions"
+                          aria-expanded="false" aria-controls="searchOptions">
+                    <i class="fa fa-cog" aria-hidden="true"></i> <span data-i18n="search.options">Options</span>
+                  </button>
+                </div>
               </div>
               <!-- Popular words (parity index.jsp:140-156). -->
               <div class="clearfix">
                 <p class="text-truncate" id="home-popular-words"></p>
               </div>
-              <div class="clearfix searchButtonBox btn-group">
-                <button type="submit" name="search" id="home-search-submit" class="btn btn-primary"><i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="search.button">Search</span></button>
-                <button type="button" class="btn btn-outline-secondary" id="home-options-toggle"
-                        data-bs-toggle="collapse" data-bs-target="#searchOptions"
-                        aria-expanded="false" aria-controls="searchOptions">
-                  <i class="fa fa-cog" aria-hidden="true"></i> <span data-i18n="search.options">Options</span>
-                </button>
-              </div>
             </fieldset>
           </div>
+        </form>
+
+        <!-- The two shelves of the home view, filled by search.js renderHomeShelves():
+             the spaces (labels) of the site, and the pages edited last. Hidden until they have content. -->
+        <div class="wk-shelves">
+          <section id="home-spaces-section" class="wk-shelf d-none" aria-labelledby="home-spaces-title">
+            <h2 id="home-spaces-title" class="wk-shelf-title" data-i18n="wiki.spaces">Spaces</h2>
+            <ul id="home-spaces" class="wk-tiles"></ul>
+          </section>
+          <section id="home-recent-section" class="wk-shelf d-none" aria-labelledby="home-recent-title">
+            <h2 id="home-recent-title" class="wk-shelf-title" data-i18n="wiki.recent_title">Recently updated</h2>
+            <ol id="home-recent" class="wk-recent"></ol>
+            <a id="home-recent-more" class="wk-more" href="search" data-spa data-i18n="wiki.see_recent">See all recent updates</a>
+          </section>
         </div>
-      </form>
+      </div>
     </section>
 
     <!-- ===================================================================
@@ -203,15 +219,21 @@
           <span data-i18n="labels.search_loading">Searching…</span>
         </div>
 
-        <!-- Options bar (parity searchResults.jsp ul.list-inline). -->
-        <ul class="list-inline" id="options-bar"></ul>
-
-        <!-- Status line (parity searchResults.jsp div#subheader.row). -->
-        <div id="subheader" class="row">
-          <div class="col">
-            <p id="results-status" aria-live="polite" aria-atomic="true"></p>
-            <div id="results-popular-words" class="d-none text-muted small" aria-live="polite"></div>
+        <!-- The heading of the results (the page has an h1 above and the hits are h3): keeps the heading
+             levels in order when the navigation is behind the Filters button, as on a phone. -->
+        <h2 class="visually-hidden" id="results-heading" data-i18n="wiki.results_heading">Search results</h2>
+        <!-- The bar above the results: the count of hits on the left, the sort buttons and the
+             display options on the right. -->
+        <div class="wk-toolbar">
+          <!-- Status line (parity searchResults.jsp div#subheader.row). -->
+          <div id="subheader" class="row">
+            <div class="col">
+              <p id="results-status" aria-live="polite" aria-atomic="true"></p>
+              <div id="results-popular-words" class="d-none text-muted small" aria-live="polite"></div>
+            </div>
           </div>
+          <!-- Options bar (parity searchResults.jsp ul.list-inline): sort buttons, display count, language. -->
+          <ul class="list-inline" id="options-bar"></ul>
         </div>
 
         <!-- Mobile facet toggle (parity searchResults.jsp div.d-md-none.mb-2). -->
@@ -224,7 +246,7 @@
              facet-body-mobile is a mirror of the desktop facet body. -->
         <div class="offcanvas offcanvas-end d-md-none" tabindex="-1" id="facetOffcanvas" aria-labelledby="facetOffcanvasLabel" aria-hidden="true">
           <div class="offcanvas-header">
-            <h5 class="offcanvas-title" id="facetOffcanvasLabel" data-i18n="facet.title">Filter</h5>
+            <h2 class="offcanvas-title" id="facetOffcanvasLabel" data-i18n="wiki.nav_label">Spaces and filters</h2>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close" data-i18n-aria-label="aria.close"></button>
           </div>
           <div class="offcanvas-body" id="facet-body-mobile"></div>
@@ -243,7 +265,7 @@
         <div id="result" class="row">
           <input type="hidden" id="queryId" value="">
           <input type="hidden" id="rt" value="">
-          <aside class="col-md-4 d-none d-md-block" id="facet-body"></aside>
+          <aside class="col-md-4 d-none d-md-block" id="facet-body" aria-label="Spaces and filters" data-i18n-aria-label="wiki.nav_label"></aside>
           <ol class="list-unstyled col-md-8" id="results" role="list"></ol>
         </div>
 
@@ -311,7 +333,7 @@
       <form class="modal-content" id="login-form">
         <div id="login-step">
           <div class="modal-header">
-            <h5 class="modal-title" id="login-modal-title" data-i18n="auth.login">Login</h5>
+            <h2 class="modal-title" id="login-modal-title" data-i18n="auth.login">Login</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria-label="aria.close"></button>
           </div>
           <div class="modal-body">
@@ -342,7 +364,7 @@
              must be changed (parity login/newpassword.jsp). auth.js switches between them. -->
         <div class="d-none" id="password-change-step">
           <div class="modal-header">
-            <h5 class="modal-title" id="password-change-title" data-i18n="profile.title">Change Password</h5>
+            <h2 class="modal-title" id="password-change-title" data-i18n="profile.title">Change Password</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria-label="aria.close"></button>
           </div>
           <div class="modal-body">

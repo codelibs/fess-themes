@@ -3,6 +3,10 @@ import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { escapeHtml, formatFileSize, formatDate, renderHighlightedSnippet, renderSnippetText, sanitizeAdminHtml } from "./format.js";
 import { historyState, navigate } from "./router.js";
+import {
+  pageDate, freshness, relativeAge, deriveCrumbs, hasSeveralHosts, spacesOf, toneOf, fileKind,
+  spaceEntries, activeUpdated, UPDATED_RANGES, SORT_RECENT, isRelevanceSort
+} from "./wikisearch.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload. */
 let attached = false;
@@ -12,6 +16,9 @@ let currentSearchAbort = null;
 
 /** AbortController for in-flight related-queries/content requests; null when idle. */
 let currentRelatedAbort = null;
+
+/** True while the hits on the page come from more than one host: only then the trail of a page starts with its host. */
+let trailsNameHost = false;
 
 const state = {
   q: "",
@@ -212,6 +219,121 @@ function plainTitle(d) {
   return d.title || d.url || "";
 }
 
+/**
+ * Search again with the current address changed by `mutate` (a URLSearchParams): the way the
+ * space navigation, the Updated filters, the sort buttons and the space chips act. The address is
+ * the state of the search, so the choice survives a reload, Back and a shared link; paging starts
+ * over. A blank query is fine: a filter alone is a search (runFromUrl).
+ *
+ * @param {function(URLSearchParams): void} mutate
+ */
+function goSearch(mutate) {
+  const params = new URLSearchParams(location.search);
+  mutate(params);
+  params.delete("start");
+  params.delete("offset");
+  const qs = params.toString();
+  navigate("search" + (qs ? "?" + qs : ""));
+}
+
+/** The address (relative to <base href>) that shows the search of the page with `mutate` applied, for a real href. */
+function searchHref(mutate) {
+  const params = new URLSearchParams(location.search);
+  mutate(params);
+  params.delete("start");
+  params.delete("offset");
+  const qs = params.toString();
+  return "search" + (qs ? "?" + qs : "");
+}
+
+/** Choose one space (a label), or none: the mutation behind a space entry and a space chip. */
+function chooseSpace(value) {
+  return params => {
+    if (value) {
+      params.set("fields.label", value);
+    } else if (Array.isArray((api.getConfig() || {}).default_label_values) && api.getConfig().default_label_values.length > 0) {
+      // A blank value says "no label" and keeps the user's default labels from applying again.
+      params.set("fields.label", "");
+    } else {
+      params.delete("fields.label");
+    }
+  };
+}
+
+/**
+ * The line above a title: the spaces of the page as chips (only when the server sends `label` with
+ * a hit, see the README), then the trail of folders read from its URL.
+ *
+ * @returns {HTMLElement|null} null when there is neither
+ */
+function buildLead(d, cfg) {
+  const spaces = spacesOf(d, cfg.label_options);
+  const crumbs = deriveCrumbs(d);
+  const levels = (trailsNameHost && crumbs.host ? [crumbs.host] : []).concat(crumbs.trail);
+  if (spaces.length === 0 && levels.length === 0) return null;
+  const lead = el("div", { className: "wk-lead" });
+  if (spaces.length > 0) {
+    const ul = el("ul", { className: "wk-chips", attrs: { "aria-label": t("wiki.spaces_of_page") } });
+    spaces.forEach(sp => {
+      const li = el("li");
+      const chip = el("button", {
+        className: "wk-chip wk-tone-" + toneOf(sp.value),
+        attrs: { type: "button", "aria-label": t("wiki.only_space", { name: sp.name }) }
+      });
+      chip.appendChild(el("i", { className: "fas fa-layer-group", attrs: { "aria-hidden": "true" } }));
+      chip.appendChild(document.createTextNode(" " + sp.name));
+      chip.addEventListener("click", () => goSearch(chooseSpace(sp.value)));
+      li.appendChild(chip);
+      ul.appendChild(li);
+    });
+    lead.appendChild(ul);
+  }
+  if (levels.length > 0) {
+    const ol = el("ol", {
+      className: "wk-trail",
+      attrs: { "aria-label": t("wiki.trail_label"), title: (trailsNameHost && crumbs.host ? crumbs.host + " › " : "") + crumbs.full.join(" › ") }
+    });
+    levels.forEach(level => ol.appendChild(el("li", { text: level })));
+    lead.appendChild(ol);
+  }
+  return lead;
+}
+
+/**
+ * The row under the excerpt: the freshness meter with "Updated 3 days ago", a flag for a page
+ * that has not been touched for more than a year, who edited it last, and the kind of file (a web
+ * page gets no badge). Each part is left out when the hit does not carry it.
+ *
+ * @returns {HTMLElement|null}
+ */
+function buildMeta(d, when, age) {
+  const kind = fileKind(d);
+  const by = typeof d.last_modifier === "string" ? d.last_modifier.trim() : "";
+  if (when === null && !kind && !by) return null;
+  const meta = el("div", { className: "wk-meta" });
+  if (when !== null) {
+    const wrap = el("span", { className: "wk-age" });
+    const meter = el("span", { className: "wk-meter", attrs: { "aria-hidden": "true" }, dataset: { level: String(age.level) } });
+    for (let i = 0; i < 4; i++) meter.appendChild(el("i"));
+    wrap.appendChild(meter);
+    const time = el("time", {
+      text: t("wiki.updated", [relativeAge(when, getLocale())]),
+      attrs: { datetime: new Date(when).toISOString(), title: formatDate(d.last_modified || d.created) }
+    });
+    wrap.appendChild(time);
+    meta.appendChild(wrap);
+    if (age.band === "stale") meta.appendChild(el("span", { className: "wk-flag", text: t("wiki.stale") }));
+  }
+  if (by) meta.appendChild(el("span", { className: "wk-by", text: t("wiki.by", [by]) }));
+  if (kind) {
+    const k = el("span", { className: "wk-kind" });
+    k.appendChild(el("i", { className: "fas " + kind.icon, attrs: { "aria-hidden": "true" } }));
+    k.appendChild(document.createTextNode(" " + t("wiki.kind_" + kind.key)));
+    meta.appendChild(k);
+  }
+  return meta;
+}
+
 function buildResultCard(d, queryId, order) {
   // Tag-parity with searchResults.jsp result item:
   //   li#result{n}
@@ -228,17 +350,24 @@ function buildResultCard(d, queryId, order) {
   const features = cfg.features || {};
   const idx0 = order - 1;
 
+  const when = pageDate(d);
+  const age = freshness(when);
   const li = el("li", {
+    className: "wk-card wk-fresh-" + age.band,
     attrs: { id: "result" + idx0 },
     dataset: { docId: d.doc_id || "", queryId: queryId || "" }
   });
+
+  // --- div.wk-lead: the spaces the page belongs to (label chips) and where it sits (a trail read from its URL) ---
+  const lead = buildLead(d, cfg);
+  if (lead) li.appendChild(lead);
 
   // Build /go/ URL so click-logging + server-side redirect work for all click types.
   const originalUrl = d.url_link || d.url || "";
   const goHref = buildGoUrl(originalUrl, d.doc_id, queryId, idx0, state.requestedTime);
 
   // --- h3.title > a.link ---
-  const h3 = el("h3", { className: "title text-truncate", attrs: { dir: "auto" } });
+  const h3 = el("h3", { className: "title wk-title", attrs: { dir: "auto" } });
   const a = el("a", {
     className: "link",
     attrs: {
@@ -286,6 +415,10 @@ function buildResultCard(d, queryId, order) {
     d.content_description || escapeHtml(d.digest || ""));
   body.appendChild(description);
   li.appendChild(body);
+
+  // --- div.wk-meta: how fresh the page is, who edited it, what kind of file it is ---
+  const meta = buildMeta(d, when, age);
+  if (meta) li.appendChild(meta);
 
   // --- div.site.text-truncate > (copy icon)? + cite ---
   const site = el("div", { className: "site text-truncate" });
@@ -348,8 +481,6 @@ function buildResultCard(d, queryId, order) {
 
   // --- div.info > date + (size) + (cache) + (similar) + (favorite) ---
   const info = el("div", { className: "info" });
-  const dateStr = formatDate(d.last_modified || d.created);
-  if (dateStr) info.appendChild(document.createTextNode(dateStr + " "));
 
   const appendNbspSpacer = () => {
     info.appendChild(el("div", { className: "d-sm-none" }));
@@ -360,7 +491,6 @@ function buildResultCard(d, queryId, order) {
 
   const sizeStr = formatFileSize(d.content_length, getLocale());
   if (sizeStr) {
-    appendNbspSpacer();
     info.appendChild(document.createTextNode(sizeStr + " "));
   }
 
@@ -583,10 +713,10 @@ function renderCurrentFilters() {
 }
 
 /**
- * JSP parity (search.jsp always-visible options bar): populate #options-bar with
- * list-inline items showing current sort / num / lang / label (when enabled).
- * Each value badge is an <a> that toggles the #searchOptions drawer collapse
- * (JSP parity: searchResults.jsp options links open header.jsp #searchOptions).
+ * The bar above the results: "Sort: Best match | Recently updated" as two buttons (the sort of a
+ * wiki is a question of how fresh a page is, so it is one click and not a drawer), and, as in the
+ * JSP pages, the display count, the language and the label as links that open the options drawer. A sort the
+ * drawer chose that the two buttons do not name (title, size, ...) gets a button of its own, pressed.
  */
 function renderOptionsBar() {
   const bar = document.getElementById("options-bar");
@@ -594,6 +724,8 @@ function renderOptionsBar() {
   while (bar.firstChild) bar.removeChild(bar.firstChild);
 
   const cfg = api.getConfig() || {};
+  const sortOpts = cfg.sort_options || [];
+  const hasRecent = sortOpts.length === 0 || sortOpts.some(o => o.value === SORT_RECENT);
 
   const makeItem = (labelText, valueText) => {
     const li = el("li", { className: "list-inline-item" });
@@ -608,15 +740,25 @@ function renderOptionsBar() {
   };
 
   // Sort
-  const sortOpts = cfg.sort_options || [];
-  let sortLabel;
-  if (state.sort) {
+  const sortItem = el("li", { className: "list-inline-item wk-sort" });
+  sortItem.appendChild(el("span", { className: "wk-sort-label", text: t("search.menu_sort") }));
+  const group = el("span", { className: "wk-seg", attrs: { role: "group", "aria-label": t("search.menu_sort") } });
+  const relevance = isRelevanceSort(state.sort);
+  const addSeg = (text, pressed, onClick) => {
+    const b = el("button", { className: "wk-seg-btn", text, attrs: { type: "button", "aria-pressed": String(pressed) } });
+    if (!pressed) b.addEventListener("click", onClick);
+    group.appendChild(b);
+  };
+  addSeg(t("wiki.sort_relevance"), relevance, () => goSearch(p => {
+    if (cfg.default_sort) p.set("sort", "score.desc"); else p.delete("sort");
+  }));
+  if (hasRecent) addSeg(t("wiki.sort_recent"), state.sort === SORT_RECENT, () => goSearch(p => p.set("sort", SORT_RECENT)));
+  if (!relevance && state.sort !== SORT_RECENT) {
     const found = sortOpts.find(o => o.value === state.sort);
-    sortLabel = found ? t(found.label_key || found.value || "") : state.sort;
-  } else {
-    sortLabel = t("search.menu_score");
+    addSeg(found ? t(found.label_key || found.value || "") : state.sort, true, () => {});
   }
-  bar.appendChild(makeItem(t("search.menu_sort"), sortLabel));
+  sortItem.appendChild(group);
+  bar.appendChild(sortItem);
 
   // Num
   const numNums = cfg.num_options && cfg.num_options.length > 0 ? cfg.num_options : [10, 20, 50];
@@ -641,7 +783,7 @@ function renderOptionsBar() {
   }
   bar.appendChild(makeItem(t("search.menu_lang"), langText));
 
-  // Label (only when display_label_type is enabled)
+  // Label (only when display_label_type is enabled): the drawer's own filter, by the name of the space.
   if (cfg.features && cfg.features.display_label_type) {
     const activeLabels = state.fields.label || [];
     let labelText;
@@ -703,6 +845,7 @@ function renderResults(env) {
   if (rtEl) rtEl.value = String(state.requestedTime || "");
   // Pass 1-based order; buildResultCard derives the 0-based data-order and
   // /go/ order from it.
+  trailsNameHost = hasSeveralHosts(data);
   data.forEach((d, idx) => list.appendChild(buildResultCard(d, env.query_id, idx + 1)));
   list.querySelectorAll("li[data-doc-id]").forEach(li => {
     const btn = li.querySelector(".favorite-btn");
@@ -885,7 +1028,8 @@ async function runSearch() {
     // the sidebar is effectively dead (JSP parity: query.facet.fields + .queries).
     const cfgFacet = api.getConfig() || {};
     params["facet.field"] = ["label"];
-    const facetQueryValues = [];
+    // The counts of the "Updated" ranges of the navigation come with the same request.
+    const facetQueryValues = UPDATED_RANGES.map(r => r.clause);
     (cfgFacet.facet_views || []).forEach(v =>
       (v.queries || []).forEach(qy => { if (qy && qy.value) facetQueryValues.push(qy.value); }));
     if (facetQueryValues.length > 0) params["facet.query"] = facetQueryValues;
@@ -1819,6 +1963,94 @@ export function attach() {
  * (Re-)render search option dropdowns. Call this after api.init() completes
  * if attach() ran before config was available.
  */
+/** How many pages the "Recently updated" shelf of the home view lists. */
+const HOME_RECENT = 6;
+
+/**
+ * Fill the two shelves of the home view: the spaces of the site (a tile per label, with the number
+ * of pages when the server counts them) and the pages edited last. One request serves both: the
+ * latest pages of a blank search and the label facet of the whole index. A shelf the server has
+ * nothing for (no label configured; a blank search that finds nothing) stays hidden, so the home
+ * view is then the search box alone.
+ */
+export async function renderHomeShelves() {
+  const cfg = api.getConfig() || {};
+  // What the last visitor of this page saw is not the next one's: both shelves are emptied before the request.
+  for (const id of ["home-spaces", "home-recent"]) document.getElementById(id)?.replaceChildren();
+  for (const id of ["home-spaces-section", "home-recent-section"]) document.getElementById(id)?.classList.add("d-none");
+  let env = null;
+  try {
+    env = await api.get("/search", { q: "", num: HOME_RECENT, sort: SORT_RECENT, "facet.field": ["label"] });
+  } catch { /* the shelves are optional: the search box stands alone */ }
+  renderHomeSpaces(cfg, env);
+  renderHomeRecent(cfg, env);
+}
+
+function renderHomeSpaces(cfg, env) {
+  const section = document.getElementById("home-spaces-section");
+  const list = document.getElementById("home-spaces");
+  if (!section || !list) return;
+  list.replaceChildren();
+  const labelFacet = env && (env.facet_field || []).find(f => f.name === "label");
+  const entries = spaceEntries(cfg.label_options, labelFacet ? (labelFacet.result || []) : null, "", NaN);
+  section.classList.toggle("d-none", entries.length === 0);
+  entries.forEach(e => {
+    const li = el("li");
+    const a = el("a", {
+      className: "wk-tile wk-tone-" + toneOf(e.value),
+      attrs: { href: "search?fields.label=" + encodeURIComponent(e.value), "data-spa": "" }
+    });
+    a.appendChild(el("i", { className: "fas fa-layer-group", attrs: { "aria-hidden": "true" } }));
+    a.appendChild(el("span", { className: "wk-tile-name", text: e.name }));
+    if (e.count != null) a.appendChild(el("span", { className: "wk-tile-count", text: Number(e.count).toLocaleString() }));
+    li.appendChild(a);
+    list.appendChild(li);
+  });
+}
+
+function renderHomeRecent(cfg, env) {
+  const section = document.getElementById("home-recent-section");
+  const list = document.getElementById("home-recent");
+  if (!section || !list) return;
+  list.replaceChildren();
+  const hits = env && Array.isArray(env.data) ? env.data.slice(0, HOME_RECENT) : [];
+  section.classList.toggle("d-none", hits.length === 0);
+  if (hits.length === 0) return;
+  const rt = Date.now();
+  trailsNameHost = hasSeveralHosts(hits);
+  hits.forEach((d, idx) => {
+    const when = pageDate(d);
+    const age = freshness(when);
+    const li = el("li", { className: "wk-recent-item wk-fresh-" + age.band });
+    const a = el("a", {
+      className: "wk-recent-title",
+      text: plainTitle(d),
+      attrs: { href: buildGoUrl(d.url_link || d.url || "", d.doc_id, env.query_id, idx, rt), dir: "auto" }
+    });
+    li.appendChild(a);
+    const crumbs = deriveCrumbs(d);
+    const levels = (trailsNameHost && crumbs.host ? [crumbs.host] : []).concat(crumbs.trail);
+    const line = el("span", { className: "wk-recent-line" });
+    if (levels.length > 0) line.appendChild(el("span", { className: "wk-recent-trail", text: levels.join(" › ") }));
+    if (when !== null) {
+      line.appendChild(el("time", {
+        className: "wk-recent-age",
+        text: relativeAge(when, getLocale()),
+        attrs: { datetime: new Date(when).toISOString(), title: formatDate(d.last_modified || d.created) }
+      }));
+    }
+    li.appendChild(line);
+    list.appendChild(li);
+  });
+  const more = document.getElementById("home-recent-more");
+  if (more) {
+    const params = new URLSearchParams();
+    params.set("sort", SORT_RECENT);
+    params.append("ex_q", UPDATED_RANGES[UPDATED_RANGES.length - 1].clause);
+    more.setAttribute("href", "search?" + params.toString());
+  }
+}
+
 export function initSearchOptions() {
   renderSearchOptions();
 }
@@ -1896,6 +2128,9 @@ function renderFacetQueryViews(body, env) {
     const groupTitleKey = view.group_name || "";
     const title = groupTitleKey.startsWith("labels.") ? t(groupTitleKey) : groupTitleKey;
     const allQueries = view.queries || [];
+    // The group of the crawl time (timestamp:[now-1d ...]) is not shown: the "Updated" filters of the
+    // navigation are the same question about the date of the page itself.
+    if (allQueries.length > 0 && allQueries.every(qy => typeof qy.value === "string" && qy.value.startsWith("timestamp:"))) return;
     const withCounts = hasCountsFor(allQueries);
     // Zero-suppress only a fully counted group, where 0 really does mean "nothing
     // matches". An active option is kept whatever its count: selecting one drives its
@@ -1936,27 +2171,107 @@ function renderFacetQueryViews(body, env) {
   });
 }
 
+/**
+ * One block of the navigation: a heading and a list of entries. An entry is a real link (so it
+ * opens in a new tab and survives a reload) that the router turns into a search of the page.
+ *
+ * @param {string} title
+ * @param {Array<{name: string, count: number|null, active: boolean, href: string}>} entries
+ * @returns {HTMLElement}
+ */
+function buildNavBlock(title, entries) {
+  const block = el("section", { className: "wk-nav-block" });
+  block.appendChild(el("h2", { className: "wk-nav-title", text: title }));
+  const ul = el("ul", { className: "list-group mb-2" });
+  entries.forEach(entry => {
+    const li = el("li", { className: "list-group-item" + (entry.active ? " active" : "") });
+    const a = el("a", { attrs: { href: entry.href, "data-spa": "" } });
+    if (entry.active) a.setAttribute("aria-current", "true");
+    a.appendChild(el("span", { className: "wk-nav-name", text: entry.name }));
+    if (entry.count != null) {
+      a.appendChild(el("span", { className: "badge rounded-pill text-bg-secondary float-end", text: Number(entry.count).toLocaleString() }));
+    }
+    li.appendChild(a);
+    ul.appendChild(li);
+  });
+  block.appendChild(ul);
+  return block;
+}
+
+/** The clauses of ex_q a navigation link keeps when it replaces the "Updated" range with `range` (null for any time). */
+function updatedMutation(range) {
+  return params => {
+    const keep = params.getAll("ex_q").filter(v => !UPDATED_RANGES.some(r => r.clause === v));
+    params.delete("ex_q");
+    keep.forEach(v => params.append("ex_q", v));
+    if (range) params.append("ex_q", range.clause);
+  };
+}
+
+/** The space (label) navigation, from label_options and the label facet of the response. */
+function buildSpacesBlock(env, activeLabels) {
+  const cfg = api.getConfig() || {};
+  const facetField = (env.facet_field || []).find(f => f.name === "label");
+  const one = activeLabels.length === 1 ? activeLabels[0] : "";
+  const list = spaceEntries(cfg.label_options, facetField ? (facetField.result || []) : null, one, env.record_count);
+  if (list.length === 0 && activeLabels.length === 0) return null;
+  const entries = [{
+    name: t("wiki.all_spaces"),
+    count: activeLabels.length === 0 && Number.isFinite(env.record_count) ? env.record_count : null,
+    active: activeLabels.length === 0,
+    href: searchHref(chooseSpace(""))
+  }];
+  list.forEach(e => entries.push({
+    name: e.name,
+    count: e.count,
+    active: e.active || activeLabels.includes(e.value),
+    href: searchHref(chooseSpace(e.active ? "" : e.value))
+  }));
+  return buildNavBlock(t("wiki.spaces"), entries);
+}
+
+/** The "Updated" filters: any time, and the last week, month and year, with the counts of this search. */
+function buildUpdatedBlock(env) {
+  const countByClause = new Map((env.facet_query || []).map(fq => [fq.value, Number(fq.count)]));
+  const active = activeUpdated(exQClauses());
+  const known = UPDATED_RANGES.every(r => countByClause.has(r.clause));
+  const entries = [{
+    name: t("wiki.updated_any"),
+    count: !active && Number.isFinite(env.record_count) ? env.record_count : null,
+    active: !active,
+    href: searchHref(updatedMutation(null))
+  }];
+  UPDATED_RANGES.forEach(r => {
+    const count = known ? countByClause.get(r.clause) : null;
+    const isActive = active === r.id;
+    if (known && count === 0 && !isActive) return;
+    entries.push({ name: t(r.key), count: known ? count : null, active: isActive, href: searchHref(updatedMutation(isActive ? null : r)) });
+  });
+  if (entries.length === 1 && !active) return null;
+  return buildNavBlock(t("wiki.updated_title"), entries);
+}
+
 function renderFacets(env, labels) {
   const body = document.getElementById("facet-body");
   if (!body) return;
   // Clear existing children without innerHTML = ""
   while (body.firstChild) body.removeChild(body.firstChild);
 
-  // ZERO-RESULT: hide the whole facet sidebar (desktop aside + mobile filter button)
-  // only when the search returned no documents AND no filter is applied — there is
-  // nothing to refine, so an empty sidebar would be just noise. With a filter applied
-  // the zero may well have been CAUSED by it, and the sidebar carries the only controls
-  // that undo it (the active option itself, plus the reset link at its foot), so it
-  // stays mounted. #facet-body keeps its base "d-none" (mobile-hidden) class; toggling
-  // "d-md-block" controls its desktop visibility. The mobile filter toggle
+  // ZERO-RESULT: hide the whole navigation (desktop aside + mobile filter button) only when the
+  // search returned no documents AND no filter is applied — there is nothing to refine. With a
+  // filter applied the zero may well have been CAUSED by it, and the navigation carries the only
+  // controls that undo it, so it stays mounted. #facet-body keeps its base "d-none" (mobile-hidden)
+  // class; toggling "d-md-block" controls its desktop visibility. The mobile filter toggle
   // (#facet-toggle-wrap) is hidden outright with "d-none".
   const mobileBody = document.getElementById("facet-body-mobile");
   const toggleWrap = document.getElementById("facet-toggle-wrap");
   const hasResults = (env.data || []).length > 0;
+  const activeLabels = (state.fields.label || []).filter(Boolean);
   const anyActive =
     Object.values(state.facets).some(arr => Array.isArray(arr) && arr.length > 0) ||
     Object.values(state.fields).some(arr => Array.isArray(arr) && arr.length > 0) ||
-    (Array.isArray(state.facetQueries) && state.facetQueries.length > 0);
+    (Array.isArray(state.facetQueries) && state.facetQueries.length > 0) ||
+    activeUpdated(exQClauses()) !== "";
   const showFacets = hasResults || anyActive;
   body.classList.toggle("d-md-block", showFacets);
   if (toggleWrap) toggleWrap.classList.toggle("d-none", !showFacets);
@@ -1965,23 +2280,16 @@ function renderFacets(env, labels) {
     return;
   }
 
-  // 1. Label facet — built from env.facet_field where name === "label" with per-label counts,
-  //    zero-count suppressed, de-duplicated against the /labels list (SRCH-3).
-  const facetField = env.facet_field || [];
-  const labelValueSet = new Set((labels || []).map(l => l.value));
-  const labelTitleByValue = new Map((labels || []).map(l => [l.value, l.label]));
-  const labelField = facetField.find(f => f.name === "label");
-  if (labelField) {
-    const entries = (labelField.result || [])
-      .filter(r => Number(r.count) > 0 && labelValueSet.has(r.value))
-      .map(r => ({ labelText: labelTitleByValue.get(r.value) || r.value, value: r.value, count: r.count }));
-    if (entries.length > 0) {
-      body.appendChild(buildFacetGroup(t("labels.facet_label_title"), entries, "label"));
-    }
-  }
+  // 1. Spaces: every label of the site, in the administrator's order (see spaceEntries).
+  const spaces = buildSpacesBlock(env, activeLabels);
+  if (spaces) body.appendChild(spaces);
 
-  // 2. Dynamic facet fields from API (excluding filetype and label — rendered separately)
-  for (const field of facetField) {
+  // 2. Updated: the date of the page itself.
+  const updated = buildUpdatedBlock(env);
+  if (updated) body.appendChild(updated);
+
+  // 3. Dynamic facet fields from API (excluding filetype and label — rendered separately)
+  for (const field of env.facet_field || []) {
     if (field.name === "filetype" || field.name === "label") continue;
     const entries = (field.result || []).map(r => ({ labelText: r.value, value: r.value, count: r.count }));
     if (entries.length > 0) {
@@ -1989,24 +2297,19 @@ function renderFacets(env, labels) {
     }
   }
 
-  // 3. Server-driven facet query views (timestamp ranges, size ranges, filetype
-  //    ranges, etc.) (SRCH-4). The filetype group is one of these query views
-  //    (filetype:html, filetype:word, …), matching the JSP sidebar — so there is
-  //    no separate field-based filetype group (that produced a duplicate
-  //    "ファイル種別" with no counts).
+  // 4. Server-driven facet query views (size ranges, filetype ranges, etc.) (SRCH-4).
   renderFacetQueryViews(body, env);
 
-  // Mirror the rendered facet groups into the mobile offcanvas (#facet-body-mobile).
-  // The desktop aside (#facet-body) is the source of truth; clone its <ul> groups and
-  // forward clone-anchor clicks to the originals so the offcanvas drives the same
-  // searches. Re-rendered after each search (idempotent).
+  // Mirror the navigation into the mobile offcanvas (#facet-body-mobile). The desktop aside
+  // (#facet-body) is the source of truth; the links of the navigation are real links the router
+  // follows, and a clone of a facet entry (a bare "#" link with a handler) forwards its click to the original.
   const mobile = document.getElementById("facet-body-mobile");
   if (mobile) {
     while (mobile.firstChild) mobile.removeChild(mobile.firstChild);
-    body.querySelectorAll("ul.list-group").forEach(ul => {
-      const clone = ul.cloneNode(true);
-      const srcAnchors = ul.querySelectorAll("li.list-group-item a");
-      clone.querySelectorAll("li.list-group-item a").forEach((ca, i) => {
+    Array.from(body.children).forEach(child => {
+      const clone = child.cloneNode(true);
+      const srcAnchors = child.querySelectorAll('li.list-group-item a[href="#"]');
+      clone.querySelectorAll('li.list-group-item a[href="#"]').forEach((ca, i) => {
         const src = srcAnchors[i];
         if (src) ca.addEventListener("click", ev => { ev.preventDefault(); src.click(); });
       });
@@ -2014,8 +2317,8 @@ function renderFacets(env, labels) {
     });
   }
 
-  // JSP parity (searchResults.jsp): when any facet filter is applied, show a
-  // "reset" link at the foot of the facet sidebar that clears all facet selections.
+  // JSP parity (searchResults.jsp): when any filter is applied, show a "reset" link at the foot of
+  // the navigation that clears them all (the space, the Updated range and the facet selections).
   if (anyActive) {
     const buildReset = () => {
       const wrap = el("div", { className: "d-flex justify-content-end" });
@@ -2027,11 +2330,14 @@ function renderFacets(env, labels) {
       link.addEventListener("click", ev => {
         ev.preventDefault();
         state.facets = {};
-        state.fields = {};
         state.facetQueries = [];
-        state.start = 0;
-        state.offset = 0;
-        runSearch();
+        state.fields = {};
+        state.exQ = (state.exQ || []).filter(v => !UPDATED_RANGES.some(r => r.clause === v));
+        goSearch(p => {
+          chooseSpace("")(p);
+          p.delete("ex_q");
+          state.exQ.forEach(v => p.append("ex_q", v));
+        });
       });
       wrap.appendChild(link);
       return wrap;
@@ -2068,6 +2374,25 @@ function renderActiveChips() {
   }
 
   for (const [field, valueSet] of Object.entries(chipFieldSets)) {
+    if (field === "label") {
+      // A space is chosen through the address (see chooseSpace), so it is also left through it.
+      valueSet.forEach(v => {
+        const opt = ((api.getConfig() || {}).label_options || []).find(o => o.value === v);
+        chips.push({
+          label: t("wiki.space_chip", { name: opt ? (opt.name || opt.value) : v }),
+          remove: () => goSearch(p => {
+            const keep = p.getAll("fields.label").filter(x => x !== v);
+            p.delete("fields.label");
+            keep.forEach(x => p.append("fields.label", x));
+            if (keep.length === 0) chooseSpace("")(p);
+            const exq = p.getAll("ex_q").filter(x => x !== "label:" + v);
+            p.delete("ex_q");
+            exq.forEach(x => p.append("ex_q", x));
+          })
+        });
+      });
+      continue;
+    }
     valueSet.forEach(v => chips.push({
       label: field + ": " + v,
       remove: () => {
@@ -2087,6 +2412,13 @@ function renderActiveChips() {
         runSearch();
       }
     }));
+  }
+
+  // The "Updated" range
+  const updatedId = activeUpdated(exQClauses());
+  if (updatedId) {
+    const range = UPDATED_RANGES.find(r => r.id === updatedId);
+    chips.push({ label: t("wiki.updated_chip", { range: t(range.key) }), remove: () => goSearch(updatedMutation(null)) });
   }
 
   // Filetype chips from state.fields.filetype

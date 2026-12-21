@@ -309,6 +309,8 @@ function attachHomeView() {
     renderHomeFlash(null);
   }
   renderHomePopularWords();
+  // The shelves of the home view: the spaces of the site and the pages edited last.
+  search.renderHomeShelves();
 }
 
 /**
@@ -789,6 +791,12 @@ async function main() {
         // getOrCreateInstance() would OPEN a freshly-seen (closed) drawer on creation.
         // With toggle:false, hide() just closes it if open (no-op when already closed).
         window.bootstrap.Collapse.getOrCreateInstance(so, { toggle: false }).hide();
+      }
+      // A space or a range chosen in the navigation of the phone panel is a navigation: leave the panel,
+      // or it stays over the results the choice has just changed.
+      const fo = document.getElementById("facetOffcanvas");
+      if (fo && fo.classList.contains("show") && window.bootstrap && window.bootstrap.Offcanvas) {
+        window.bootstrap.Offcanvas.getOrCreateInstance(fo).hide();
       }
     });
 
