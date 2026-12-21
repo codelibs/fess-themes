@@ -113,6 +113,19 @@ describe.each(themes)("%s: the page stays hidden until it is set up", (theme) =>
     });
   });
 
+  describe("transitions", () => {
+    const css = readFileSync(modulePath(theme, "styles.css"), "utf8");
+
+    // The page is shown by taking visibility: hidden off. Where a transition runs on `visibility`, Firefox and Safari go on
+    // reporting the element as hidden for a moment, and the focus() a view makes right after the boot (the search box of the
+    // home page) does not take. A rule for every element that only shortens the transitions (.001ms) leaves one running.
+    it("has no rule for every element that leaves a transition running (use `transition: none`, not a tiny duration)", () => {
+      const universal = [...css.matchAll(/(?:^|[},;{\s])\*(?:\s*,\s*\*::?(?:before|after))*\s*\{([^}]*)\}/g)].map((m) => m[1]);
+      const running = universal.filter((body) => /transition(?:-duration)?\s*:\s*(?!none\b|0s\b|0ms\b|0\b)[^;]*\d/.test(body));
+      expect(running).toEqual([]);
+    });
+  });
+
   describe("app.js main()", () => {
     let added;
     let realAdd;
