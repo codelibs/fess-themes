@@ -97,6 +97,9 @@ chat and the pages for errors and help behave as they do there. What differs:
 | Home | heading and search box on the left, two shelves below (spaces, recently updated). |
 | Dark mode | none. The theme has a light palette only (as 8 of the 11 existing themes do), checked for AA contrast. |
 | Not shown | user tags (`features.user_tag`) are not drawn on a card; the geo-location filter of the drawer is inherited from docuforge. |
+| Home request | every visit to the home view runs one blank search (`q=`, `sort=last_modified.desc`, `num=6`, `facet.field=label`) to fill the two shelves. With the search log on (`search.log`), each visit adds one search with an empty keyword to the log, which then mixes into its statistics. Where that matters, remove the two `<section>`s of the shelves (`#home-spaces-section`, `#home-recent-section`) from `index.html`: the theme then makes no request, and the home view is the search box alone. |
+| New keyword from the header | a search made from the header box with a new word starts over, as in the JSP pages: the *Updated* range (`ex_q`) is dropped. The space stays, because it also sits in the label select of the options drawer, which the header form carries along. |
+| Where "stale" and "Past year" meet | the "May be outdated" flag counts more than 365 days on the visitor's clock from the date of the page; the *Past year* filter is the server's `last_modified:[now/d-365d TO *]`, which starts at the beginning of today 365 days ago. A page can sit on one side in one and on the other side in the other, for up to a day. |
 
 ## The theme contract
 
@@ -136,7 +139,7 @@ upload the ZIP at `/admin/theme/`.
 
 ```bash
 ./scripts/package.sh wikisearch
-# → dist/wikisearch-15.11.0.zip
+# → dist/wikisearch-15.11.1.zip
 # In Fess: /admin/theme/ → Upload ZIP → choose it as the Default Theme and Set
 #   (or theme.default=wikisearch in system.properties, or -Dfess.system.theme.default=wikisearch
 #    while system.properties has no theme.default key; fess_config.properties is not read)
