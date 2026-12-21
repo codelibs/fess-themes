@@ -10,66 +10,68 @@
  *   3. Carries over and re-skins all theme-specific component CSS (result
  *      cards, facets, suggest, chat, error, profile, cache, home, …).
  *
- * Fonts (Plus Jakarta Sans / Inter / Fira Code) are loaded via <link> in
- * index.html with system-font fallbacks if the network/CSP blocks them.
+ * Fonts: system fonts only (a serif stack for what is read, the system face for the
+ * interface); nothing is loaded from outside the theme.
  * ========================================================================== */
 
 /* ---------------------------------------------------------------- tokens */
 :root {
-  /* Scholarly palette */
-  --sc-primary: #2563EB;
-  --sc-primary-hover: #1D4ED8;
-  --sc-primary-subtle: #EFF6FF;
-  --sc-secondary: #7C3AED;        /* purple — syntax/version accents */
-  --sc-secondary-subtle: #F5F3FF;
-  --sc-success: #16A34A;
-  --sc-success-subtle: #F0FDF4;
-  --sc-warning: #CA8A04;
-  --sc-warning-subtle: #FFF7ED;
-  --sc-error: #DC2626;
-  --sc-error-subtle: #FEF2F2;
-  --sc-info: #2563EB;
-  --sc-info-subtle: #EFF6FF;
+  /* Scholarly palette: ink on parchment, one oxblood accent, a brass rule. */
+  --sc-primary: #7A1E3A;          /* oxblood: links, the selected state, the primary button */
+  --sc-primary-hover: #5C142B;
+  --sc-primary-subtle: #F5E8EB;
+  --sc-secondary: #5B3E6B;        /* visited links */
+  --sc-secondary-subtle: #F1EBF4;
+  --sc-success: #1F6B4F;
+  --sc-success-subtle: #E8F3EC;
+  --sc-warning: #8A5A00;
+  --sc-warning-subtle: #FBF1DC;
+  --sc-error: #B3261E;
+  --sc-error-subtle: #FBEAE8;
+  --sc-info: #1F5F8B;
+  --sc-info-subtle: #E8F1F7;
+  --sc-gold: #C9A24B;             /* the brass rule under the masthead */
 
-  /* neutrals (zinc) */
-  --sc-bg: #FAFAFA;               /* page background */
-  --sc-surface: #FFFFFF;          /* cards / panels / content */
-  --sc-zinc-900: #18181B;
-  --sc-zinc-800: #27272A;
-  --sc-zinc-700: #3F3F46;
-  --sc-zinc-600: #52525B;
-  --sc-zinc-500: #71717A;
-  --sc-zinc-400: #A1A1AA;
-  --sc-zinc-300: #D4D4D8;
-  --sc-zinc-200: #E4E4E7;
-  --sc-zinc-100: #F4F4F5;
+  /* neutrals (warm ink) */
+  --sc-bg: #F8F4EA;               /* page: parchment */
+  --sc-surface: #FFFDF8;          /* panels, inputs */
+  --sc-zinc-900: #231F1C;
+  --sc-zinc-800: #332E2A;
+  --sc-zinc-700: #4A443E;
+  --sc-zinc-600: #5F5851;
+  --sc-zinc-500: #6B645C;
+  --sc-zinc-400: #A39A8F;
+  --sc-zinc-300: #D3CBBE;
+  --sc-zinc-200: #E4DDCF;
+  --sc-zinc-100: #EFE9DB;
+  --sc-header-bg: #43152A;        /* masthead: deep oxblood, for the light logo */
 
-  /* typography */
-  --sc-font-head: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --sc-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --sc-font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* typography: a book face for what is read, the system face for the interface */
+  --sc-font-head: "Iowan Old Style", "Palatino Linotype", Palatino, "Source Serif 4", "Noto Serif", Georgia, "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif CJK SC", serif;
+  --sc-font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic UI", "Noto Sans", sans-serif;
+  --sc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* radii */
-  --sc-radius-sm: 4px;
-  --sc-radius: 8px;
-  --sc-radius-lg: 12px;
-  --sc-radius-xl: 16px;
+  /* radii: print is square */
+  --sc-radius-sm: 2px;
+  --sc-radius: 3px;
+  --sc-radius-lg: 4px;
+  --sc-radius-xl: 6px;
   --sc-radius-pill: 9999px;
 
-  /* elevation */
-  --sc-shadow-subtle: 0 1px 2px rgba(0, 0, 0, .04);
-  --sc-shadow-medium: 0 4px 12px rgba(0, 0, 0, .06);
-  --sc-shadow-large: 0 12px 32px rgba(0, 0, 0, .10);
+  /* elevation: almost none */
+  --sc-shadow-subtle: 0 1px 0 rgba(35, 31, 28, .04);
+  --sc-shadow-medium: 0 3px 10px rgba(35, 31, 28, .10);
+  --sc-shadow-large: 0 12px 32px rgba(35, 31, 28, .18);
 
   /* header height (app.js may refine body padding-top to the live value) */
   --sc-header-h: 56px;
 
-  /* ---- map Scholarly tokens onto the --bs-* vars the theme CSS uses ---- */
+  /* ---- map the tokens onto the --bs-* vars the theme CSS uses ---- */
   --bs-body-bg: var(--sc-surface);
   --bs-body-color: var(--sc-zinc-800);
   --bs-secondary-color: var(--sc-zinc-600);
-  --bs-tertiary-color: var(--sc-zinc-500);
-  --bs-border-color: var(--sc-zinc-200);
+  --bs-tertiary-color: var(--sc-zinc-600);
+  --bs-border-color: var(--sc-zinc-300);
   --bs-border-radius: var(--sc-radius);
   --bs-primary: var(--sc-primary);
   --bs-link-color: var(--sc-primary);
@@ -101,9 +103,11 @@ body {
 }
 /* Nothing but the header's bar shows until app.js has set the page up (see theme-init.js): the contents of the header
    and everything else in <body> (the main area, the footer, the skip link, the page heading) are hidden.
-   visibility, not display: the header keeps its height, which app.js measures. */
+   visibility, not display: the header keeps its height, which app.js measures.
+   Not the login dialog: when login is required, app.js opens it while the page is still marked, and a hidden
+   control cannot take the focus. It is display: none until then, so no template text of it is on screen. */
 html[data-fess-loading] header .navbar > *,
-html[data-fess-loading] body > :not(header) { visibility: hidden; }
+html[data-fess-loading] body > :not(header):not(#login-modal) { visibility: hidden; }
 @media (max-width: 767.98px) { body { padding-top: 6rem; } }
 @media print { body { padding-top: 0 !important; } }
 
@@ -551,13 +555,13 @@ textarea.form-control { min-height: 2.5rem; }
 .page-item.active .page-link { background: var(--sc-primary); border-color: var(--sc-primary); color: #fff; }
 .page-item.disabled .page-link { color: var(--sc-zinc-400); pointer-events: none; background: var(--sc-surface); }
 
-/* ---- Navbar / header (Scholarly dark docs top-bar) ---- */
+/* ---- Navbar / header (Scholarly masthead: deep oxblood with a brass rule) ---- */
 .navbar { display: flex; align-items: center; }
 .fixed-top { position: fixed; top: 0; right: 0; left: 0; z-index: 1030; }
 .sc-header {
   min-height: var(--sc-header-h);
-  background: var(--sc-zinc-900);
-  border-bottom: 1px solid var(--sc-zinc-800);
+  background: var(--sc-header-bg);
+  border-bottom: 3px solid var(--sc-gold);
   box-shadow: var(--sc-shadow-subtle);
   padding: .4rem 0;
 }
@@ -596,7 +600,7 @@ textarea.form-control { min-height: 2.5rem; }
   #search-form-wrap { order: 3; flex: 1 0 100%; width: auto; }
   #header-nav.show {
     position: absolute; top: 100%; right: .75rem; z-index: 1040; flex-direction: column; align-items: stretch; gap: 0;
-    min-width: 12rem; padding: .35rem; background: var(--sc-zinc-900); border: 1px solid var(--sc-zinc-800);
+    min-width: 12rem; padding: .35rem; background: var(--sc-header-bg); border: 1px solid var(--sc-zinc-800);
     border-radius: var(--sc-radius); box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
   }
   #header-nav.show .nav-link { padding: .6rem .75rem; }
@@ -986,3 +990,151 @@ footer[role="contentinfo"] {
 /* ---- Focus management (showView focuses each view root) ---- */
 #page-root *:focus-visible { outline: 2px solid var(--sc-primary); outline-offset: 2px; }
 #page-root [tabindex="-1"]:focus, #page-root [tabindex="-1"]:focus-visible { outline: none; }
+
+
+/* =====================================================================
+ * SCHOLARLY - the catalogue: bibliographic records, the refine rail with
+ * the publication-year timeline, the citation panel, the home page.
+ * Written after the shared components so that it wins at equal specificity.
+ * ===================================================================== */
+
+/* ---- Masthead: the search button is brass on the oxblood bar; the light logo stays readable ---- */
+.sc-header #searchButton { background: var(--sc-gold); border-color: var(--sc-gold); color: var(--sc-zinc-900); }
+.sc-header #searchButton:hover { background: #D8B563; border-color: #D8B563; color: var(--sc-zinc-900); }
+.sc-header #searchOptionsButton { background: transparent; color: #F3E9D6; border-color: rgba(243, 233, 214, .45); }
+.sc-header #searchOptionsButton:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.sc-header #headerNavToggle { background: transparent; color: #F3E9D6; border-color: rgba(243, 233, 214, .45); }
+.sc-header .nav-link { color: #F3E9D6; }
+
+/* ---- The toolbar over the records ---- */
+#subheader p { margin: 0; }
+#results-status { font-family: var(--sc-font-head); font-size: 1rem; color: var(--sc-zinc-700); }
+#options-bar { margin: .25rem 0 .5rem; font-size: .85rem; color: var(--sc-zinc-600); gap: .25rem 1rem; }
+#options-bar .badge, #options-bar .badge.text-bg-primary { background: transparent !important; color: var(--sc-primary) !important; font-family: var(--sc-font-body); font-size: .85rem; font-weight: 600; padding: 0; margin-left: .25rem; text-decoration: underline; }
+#options-bar .sc-sort label { font-weight: 600; color: var(--sc-zinc-700); }
+#options-bar .sc-sort select { min-height: 32px; padding: .15rem 1.6rem .15rem .5rem; font-size: .85rem; width: auto; display: inline-block; }
+#active-chips { margin-bottom: .75rem; }
+.active-chip { background: var(--sc-primary-subtle); color: var(--sc-primary); border: 1px solid var(--sc-primary); font-family: var(--sc-font-body); font-weight: 600; padding: .4em .5em .4em .8em; }
+.active-chip .active-chip-remove { min-width: 24px; min-height: 24px; width: 24px; height: 24px; color: var(--sc-primary); }
+
+#result { margin-top: .75rem; }
+
+/* ---- The refine rail ---- */
+.sc-rail-title { font-size: 1.05rem; margin: 0 0 .75rem; padding-bottom: .4rem; border-bottom: 2px solid var(--sc-zinc-900); }
+#facet-body .list-group, #facet-body-mobile .list-group { margin-bottom: 1.25rem; border-radius: 0; }
+#facet-body .list-group-item, #facet-body-mobile .list-group-item {
+  background: transparent; border: 0; border-radius: 0; padding: 0;
+}
+#facet-body .list-group-item:first-child, #facet-body-mobile .list-group-item:first-child {
+  font-family: var(--sc-font-body); font-size: .72rem; font-weight: 700; letter-spacing: .09em;
+  color: var(--sc-zinc-600); padding: .2rem 0 .3rem; margin-bottom: .15rem; border-bottom: 1px solid var(--sc-zinc-300);
+}
+#facet-body .list-group-item a, #facet-body-mobile .list-group-item a {
+  display: flex; justify-content: space-between; align-items: baseline; gap: .5rem;
+  min-height: 28px; padding: .25rem .35rem; border-radius: var(--sc-radius-sm);
+  color: var(--sc-zinc-800); text-decoration: none; overflow-wrap: anywhere; font-size: .92rem;
+}
+#facet-body .list-group-item:not(:first-child) a:hover, #facet-body-mobile .list-group-item:not(:first-child) a:hover { background: var(--sc-zinc-100); }
+#facet-body .list-group-item .badge, #facet-body-mobile .list-group-item .badge {
+  float: none !important; background: transparent !important; color: var(--sc-zinc-600) !important; padding: 0; font-family: var(--sc-font-body);
+  font-size: .8rem; font-weight: 500; flex-shrink: 0; font-variant-numeric: tabular-nums;
+}
+#facet-body .list-group-item.active, #facet-body-mobile .list-group-item.active { background: transparent; border: 0; color: var(--sc-primary); }
+#facet-body .list-group-item.active a, #facet-body-mobile .list-group-item.active a {
+  background: var(--sc-primary-subtle); color: var(--sc-primary); font-weight: 700; box-shadow: inset 3px 0 0 var(--sc-primary);
+}
+#facet-body .list-group-item.active .badge, #facet-body-mobile .list-group-item.active .badge { color: var(--sc-primary) !important; }
+#facet-body .sc-facet-more a, #facet-body-mobile .sc-facet-more a { color: var(--sc-primary); font-size: .85rem; font-weight: 600; text-decoration: underline; justify-content: flex-start; }
+@media (min-width: 768px) {
+  #result > #facet-body { flex: 0 0 290px; max-width: 290px; }
+}
+
+/* ---- The publication-year timeline ---- */
+#facet-body .sc-timeline-item, #facet-body-mobile .sc-timeline-item { padding: .35rem 0 0; }
+#facet-body .sc-timeline-item:first-child, #facet-body-mobile .sc-timeline-item:first-child { padding: 0; }
+.sc-bars { display: flex; align-items: flex-end; gap: 3px; height: 84px; border-bottom: 1px solid var(--sc-zinc-500); }
+#facet-body .sc-bars a.sc-bar, #facet-body-mobile .sc-bars a.sc-bar {
+  flex: 1 1 0; min-width: 24px; height: 100%; padding: 0; display: flex; align-items: flex-end; justify-content: stretch;
+  border-radius: 0; background: transparent; box-shadow: none; min-height: 0;
+}
+#facet-body .sc-bars a.sc-bar:hover, #facet-body-mobile .sc-bars a.sc-bar:hover { background: var(--sc-zinc-100); }
+.sc-bar-empty { flex: 1 1 0; min-width: 24px; align-self: flex-end; height: 2px; background: var(--sc-zinc-300); }
+.sc-bar-fill { display: block; width: 100%; min-height: 3px; background: #9C6B79; }
+.sc-bar:hover .sc-bar-fill { background: var(--sc-primary-hover); }
+#facet-body .sc-bars a.sc-bar.active, #facet-body-mobile .sc-bars a.sc-bar.active { background: var(--sc-primary-subtle); box-shadow: none; }
+.sc-bar.active .sc-bar-fill { background: var(--sc-primary); }
+.sc-axis { display: flex; justify-content: space-between; margin-top: .25rem; font-size: .75rem; color: var(--sc-zinc-600); font-variant-numeric: tabular-nums; }
+
+/* ---- Records ---- */
+#result ol li.sc-record, #results > li.sc-record { margin: 0; padding: 1.15rem 0 1.25rem; border-bottom: 1px solid var(--sc-zinc-300); }
+#results > li.sc-record:first-child { padding-top: .25rem; }
+.sc-kicker { margin: 0 0 .3rem; }
+.sc-badge {
+  display: inline-block; padding: .22rem .45rem .18rem; border: 1px solid currentColor; border-radius: var(--sc-radius-sm);
+  font-family: var(--sc-font-body); font-size: .68rem; font-weight: 700; letter-spacing: .09em; line-height: 1.2; text-transform: uppercase;
+  color: var(--sc-zinc-600);
+}
+.sc-type-article { color: #7A1E3A; }
+.sc-type-book { color: #1F5C4A; }
+.sc-type-chapter { color: #2F5D8A; }
+.sc-type-thesis { color: #5B3E6B; }
+.sc-type-report { color: #7A5200; }
+.sc-type-conference { color: #1B5E6B; }
+.sc-type-preprint { color: #8A3B12; }
+.sc-type-dataset { color: #3F5A1E; }
+.sc-type-web { color: #46505E; }
+#result .sc-record .title { font-family: var(--sc-font-head); font-size: 1.32rem; font-weight: 600; line-height: 1.3; margin: 0 0 .2rem; overflow-wrap: anywhere; }
+#result .sc-record .title a { color: var(--sc-primary); }
+#result .sc-record .title a:hover { text-decoration: underline; }
+#result .sc-record .title a:visited { color: var(--sc-secondary); }
+.sc-authors { margin: 0; font-size: .98rem; font-weight: 600; color: var(--sc-zinc-800); overflow-wrap: anywhere; }
+.sc-source { margin: 0 0 .45rem; font-size: .92rem; font-style: italic; color: var(--sc-zinc-600); overflow-wrap: anywhere; }
+#result .sc-record .body { display: block; }
+#result .sc-record .description {
+  font-family: var(--sc-font-head); font-size: 1rem; line-height: 1.6; color: var(--sc-zinc-800);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; white-space: normal;
+}
+#result .sc-record .site { margin-top: .4rem; font-size: .8rem; }
+#result .sc-record .site cite { color: var(--sc-zinc-600); font-style: normal; }
+#result .sc-record .url-copy-btn { min-width: 24px; min-height: 24px; }
+.sc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-top: .55rem; font-size: .85rem; }
+.sc-action, #result .sc-record .btn.sc-action {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 28px; padding: .1rem .65rem;
+  border: 1px solid var(--sc-zinc-400); border-radius: var(--sc-radius); background: var(--sc-surface);
+  color: var(--sc-zinc-800); font: inherit; font-size: .85rem; font-weight: 600; line-height: 1.3; text-decoration: none; cursor: pointer;
+}
+.sc-action:hover, #result .sc-record .btn.sc-action:hover { border-color: var(--sc-primary); color: var(--sc-primary); text-decoration: none; background: var(--sc-surface); }
+.sc-action[aria-expanded="true"] { background: var(--sc-primary-subtle); border-color: var(--sc-primary); color: var(--sc-primary); }
+#result .sc-record .favorite-btn { min-width: 28px; justify-content: center; }
+.sc-facts { color: var(--sc-zinc-600); font-size: .8rem; margin-left: .15rem; }
+.sc-cite { margin-top: .65rem; padding: .75rem .85rem; background: var(--sc-surface); border: 1px solid var(--sc-zinc-300); border-left: 3px solid var(--sc-gold); border-radius: var(--sc-radius); }
+.sc-cite[hidden] { display: none; }
+.sc-cite-formats { display: flex; gap: 1.25rem; margin-bottom: .4rem; font-size: .85rem; font-weight: 600; }
+.sc-cite-format { display: inline-flex; align-items: center; gap: .35rem; min-height: 28px; cursor: pointer; }
+.sc-cite-format input { width: 1rem; height: 1rem; accent-color: var(--sc-primary); }
+.sc-cite-box {
+  display: block; width: 100%; padding: .5rem .6rem; border: 1px solid var(--sc-zinc-300); border-radius: var(--sc-radius);
+  background: var(--sc-bg); color: var(--sc-zinc-900); font-family: var(--sc-font-mono); font-size: .8rem; line-height: 1.5; resize: vertical;
+}
+.sc-cite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .55rem; }
+.sc-cite-status { font-size: .85rem; color: var(--sc-zinc-700); }
+@media (max-width: 575.98px) {
+  /* The phone rules of the shared stylesheet cut the abstract to one line and hide the info row behind "More"; a record keeps both. */
+  #result .sc-record .description { white-space: normal; text-overflow: clip; }
+  #result .sc-record .info { display: block; }
+}
+
+/* ---- Home: the catalogue front page ---- */
+#home-view .searchFormBox { margin-top: 4.5rem; }
+#home-view .home-logo { max-width: 240px; }
+.sc-tagline { margin: -.25rem 0 1.6rem; font-family: var(--sc-font-head); font-size: 1.25rem; font-style: italic; color: var(--sc-zinc-700); }
+#home-view .form-control { border: 2px solid var(--sc-zinc-800); background: var(--sc-surface); }
+#home-view .searchButtonBox .btn-primary { background: var(--sc-primary); }
+.sc-subjects { max-width: 46rem; margin: 2.75rem auto 0; padding-top: 1.1rem; border-top: 1px solid var(--sc-zinc-400); }
+.sc-subjects-title { margin: 0 0 .75rem; font-family: var(--sc-font-body); font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sc-zinc-600); }
+.sc-subject-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.sc-subject-chip {
+  display: inline-flex; align-items: center; min-height: 32px; padding: .2rem .9rem; border: 1px solid var(--sc-zinc-400); border-radius: var(--sc-radius-sm);
+  background: var(--sc-surface); color: var(--sc-zinc-900); font-family: var(--sc-font-head); font-size: 1rem; text-decoration: none; overflow-wrap: anywhere;
+}
+.sc-subject-chip:hover { border-color: var(--sc-primary); color: var(--sc-primary); text-decoration: none; }
