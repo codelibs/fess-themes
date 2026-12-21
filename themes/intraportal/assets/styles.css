@@ -1,65 +1,69 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* ============================================================================
- * IntraPortal — self-contained theme for Fess.
+ * IntraPortal - self-contained theme for Fess (an intranet portal).
  *
  * No Bootstrap. This stylesheet:
  *   1. Defines the IntraPortal design tokens and maps them onto the `--bs-*`
  *      custom properties the (unmodified) SPA modules already reference.
- *   2. Re-implements, from scratch, every Bootstrap utility/component class
- *      the theme's HTML + JS rely on.
- *   3. Carries over and re-skins all theme-specific component CSS (result
- *      cards, facets, suggest, chat, error, profile, cache, home, …).
+ *   2. Re-implements every Bootstrap utility/component class the theme's HTML
+ *      and JS rely on.
+ *   3. Carries the theme-specific components: the portal home (search band,
+ *      quick-link tiles, notices, popular words, favorites), the dense result
+ *      list with its tag row, the facet column, the chat / error / profile /
+ *      cache views.
  *
- * Fonts (Plus Jakarta Sans / Inter / Fira Code) are loaded via <link> in
- * index.html with system-font fallbacks if the network/CSP blocks them.
+ * The fonts are the system's own (no web font, no CDN: the CSP blocks them).
  * ========================================================================== */
 
 /* ---------------------------------------------------------------- tokens */
 :root {
-  /* IntraPortal palette */
-  --ip-primary: #2563EB;
-  --ip-primary-hover: #1D4ED8;
-  --ip-primary-subtle: #EFF6FF;
-  --ip-secondary: #7C3AED;        /* purple — syntax/version accents */
-  --ip-secondary-subtle: #F5F3FF;
-  --ip-success: #16A34A;
-  --ip-success-subtle: #F0FDF4;
-  --ip-warning: #CA8A04;
-  --ip-warning-subtle: #FFF7ED;
-  --ip-error: #DC2626;
-  --ip-error-subtle: #FEF2F2;
-  --ip-info: #2563EB;
-  --ip-info-subtle: #EFF6FF;
+  /* IntraPortal palette: forest green on a pale green-grey page; amber and vermilion only for notices */
+  --ip-primary: #0F6B4F;
+  --ip-primary-hover: #0A5440;
+  --ip-primary-subtle: #E3F0E9;
+  --ip-secondary: #5B3F8C;        /* visited links */
+  --ip-secondary-subtle: #F1ECF8;
+  --ip-success: #157347;
+  --ip-success-subtle: #E7F4EC;
+  --ip-warning: #9A5A00;
+  --ip-warning-subtle: #FFF4DA;
+  --ip-error: #B3261E;
+  --ip-error-subtle: #FDECEA;
+  --ip-info: #0F6B4F;
+  --ip-info-subtle: #E3F0E9;
 
-  /* neutrals (zinc) */
-  --ip-bg: #FAFAFA;               /* page background */
+  /* neutrals (green-grey; the name is kept from the shared utilities) */
+  --ip-bg: #F1F5F2;               /* page background */
   --ip-surface: #FFFFFF;          /* cards / panels / content */
-  --ip-zinc-900: #18181B;
-  --ip-zinc-800: #27272A;
-  --ip-zinc-700: #3F3F46;
-  --ip-zinc-600: #52525B;
-  --ip-zinc-500: #71717A;
-  --ip-zinc-400: #A1A1AA;
-  --ip-zinc-300: #D4D4D8;
-  --ip-zinc-200: #E4E4E7;
-  --ip-zinc-100: #F4F4F5;
+  --ip-band: #DDEBE3;             /* the search band of the home view */
+  --ip-zinc-900: #0E3A2D;         /* header, drawer */
+  --ip-zinc-800: #1C2A24;         /* text */
+  --ip-zinc-700: #35584A;
+  --ip-zinc-600: #4A5F55;
+  --ip-zinc-500: #566B61;
+  --ip-zinc-400: #8DA096;
+  --ip-zinc-300: #C3D1C9;
+  --ip-zinc-200: #DCE5DF;
+  --ip-zinc-100: #EDF2EE;
+  --ip-line: #CFDAD3;             /* decorative separators */
+  --ip-edge: #6B7F75;             /* the edge of a control: 3:1 or better on white and on the band */
 
-  /* typography */
-  --ip-font-head: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ip-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ip-font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* typography: the system's own fonts */
+  --ip-font-head: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", "Noto Sans", Meiryo, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ip-font-body: var(--ip-font-head);
+  --ip-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* radii */
-  --ip-radius-sm: 4px;
-  --ip-radius: 8px;
-  --ip-radius-lg: 12px;
-  --ip-radius-xl: 16px;
+  /* radii: square-ish, a form rather than a card */
+  --ip-radius-sm: 3px;
+  --ip-radius: 5px;
+  --ip-radius-lg: 8px;
+  --ip-radius-xl: 12px;
   --ip-radius-pill: 9999px;
 
   /* elevation */
-  --ip-shadow-subtle: 0 1px 2px rgba(0, 0, 0, .04);
-  --ip-shadow-medium: 0 4px 12px rgba(0, 0, 0, .06);
-  --ip-shadow-large: 0 12px 32px rgba(0, 0, 0, .10);
+  --ip-shadow-subtle: 0 1px 1px rgba(14, 58, 45, .05);
+  --ip-shadow-medium: 0 3px 10px rgba(14, 58, 45, .10);
+  --ip-shadow-large: 0 12px 32px rgba(14, 58, 45, .18);
 
   /* header height (app.js may refine body padding-top to the live value) */
   --ip-header-h: 56px;
@@ -102,8 +106,8 @@ body {
 /* Nothing but the header's bar shows until app.js has set the page up (see theme-init.js): the contents of the header
    and everything else in <body> (the main area, the footer, the skip link, the page heading) are hidden.
    visibility, not display: the header keeps its height, which app.js measures.
-   Not the login dialog: when login is required, app.js opens it while the page is still marked, and a hidden
-   control cannot take the focus. It is display: none until then, so no template text of it is on screen. */
+   Not the login dialog: it is a child of <body> too, and while it is hidden the focus() that Modal.show() makes
+   in the same tick cannot land in it (a login-required site opens on the dialog). It is display:none until shown. */
 html[data-fess-loading] header .navbar > *,
 html[data-fess-loading] body > :not(header):not(#login-modal) { visibility: hidden; }
 @media (max-width: 767.98px) { body { padding-top: 6rem; } }
@@ -169,9 +173,8 @@ button { font-family: inherit; }
 }
 @media (min-width: 576px)  { .container { max-width: 540px; } }
 @media (min-width: 768px)  { .container { max-width: 720px; } }
-@media (min-width: 992px)  { .container { max-width: 960px; } }
-@media (min-width: 1200px) { .container { max-width: 1140px; } }
-@media (min-width: 1400px) { .container { max-width: 1320px; } }
+/* One width for the header, the portal and the results: a portal reads as a column, not as a wall. */
+@media (min-width: 992px)  { .container { max-width: 66rem; } }
 .container-fluid { width: 100%; padding-left: 1rem; padding-right: 1rem; margin: 0 auto; }
 
 .row { display: flex; flex-wrap: wrap; margin-left: -.75rem; margin-right: -.75rem; }
@@ -929,19 +932,8 @@ cite.result-site-path { color: #166534; font-size: .85rem; font-style: normal; w
    past the right edge (and onto its own line from 576px up). A URL or id wraps anywhere. */
 .cache-meta dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
 
-/* ---- Home / top page ---- */
+/* ---- Home / top page: see the IntraPortal layer at the end of this file ---- */
 legend { display: none; }
-#home-view .searchFormBox { margin-top: 6em; margin-bottom: 4em; }
-#home-view .mainLogo { margin-bottom: 1em; }
-#home-view .home-logo { max-width: 280px; }
-#home-view .notification { font-size: 1.1em; margin: .2em; color: var(--bs-secondary-color); }
-#home-view .searchButtonBox { margin-top: 1.25em; justify-content: center; }
-#home-popular-words { margin-top: .75rem; color: var(--bs-tertiary-color); }
-#home-view .form-control { font-size: 1.05rem; padding: 12px 16px; }
-@media (max-width: 575.98px) {
-  #home-view .mainLogo img { width: 200px; }
-  #home-view .searchFormBox { margin-top: 3em; }
-}
 
 /* ---- Sticky footer ---- */
 body { padding-bottom: 4em; }
@@ -956,8 +948,6 @@ footer[role="contentinfo"] {
 /* The query is echoed back unbroken; a long token must wrap, not widen the page. */
 #results-status, #empty-did-not-match { overflow-wrap: anywhere; }
 #result .title { font-size: 1.125rem; line-height: 1.4; }
-#result ol li { margin: 1.25em 0; }
-#result ol li:first-child { margin-top: 0; }
 #result .title a { color: var(--ip-primary); }
 #result .title a:visited { color: var(--ip-secondary); }
 #result .body { display: flex; align-items: flex-start; gap: 1rem; }
@@ -988,3 +978,145 @@ footer[role="contentinfo"] {
 /* ---- Focus management (showView focuses each view root) ---- */
 #page-root *:focus-visible { outline: 2px solid var(--ip-primary); outline-offset: 2px; }
 #page-root [tabindex="-1"]:focus, #page-root [tabindex="-1"]:focus-visible { outline: none; }
+
+/* =====================================================================
+ * IntraPortal layer: what makes this theme a portal rather than a docs site.
+ * Everything above is the shared component set on the green tokens; below the
+ * header, the home view (band, tiles, side panels), the dense result list and
+ * the light drawer are this theme's own.
+ * ===================================================================== */
+
+/* ---- Header: deep green, the white logo of the bundled themes on it ---- */
+.ip-header { border-bottom-color: #0A2C22; box-shadow: none; }
+.ip-header .warning-indicator .nav-link, .ip-header .warning-indicator .nav-link.active { color: #F7C25B; }
+.ip-header .warning-indicator .nav-link:hover { color: #FFD98A; }
+.ip-header .text-danger { color: #FFB4AB !important; }
+.ip-header .text-warning { color: #F7C25B !important; }
+.ip-header #query { border-top-left-radius: var(--ip-radius); border-bottom-left-radius: var(--ip-radius); }
+.ip-header .btn-light { background: #E9F2ED; color: var(--ip-zinc-700); border-color: #E9F2ED; }
+.ip-header .btn-light:hover { background: #fff; }
+.ip-header .btn-primary { background: var(--ip-primary-hover); border-color: #5FB594; }
+.ip-header .btn-primary:hover { background: #0C5F47; }
+
+/* ---- Home: the search band, then the portal ---- */
+body:has(#home-view:not([hidden])) { background: var(--ip-bg); }
+.ip-band { background: var(--ip-band); border-bottom: 1px solid var(--ip-line); padding: 1.75rem 0 1.25rem; }
+.ip-title { font-family: var(--ip-font-head); font-size: 1.5rem; font-weight: 700; line-height: 1.3; color: var(--ip-zinc-900); margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.ip-searchform { margin: 0; }
+.ip-searchrow { display: flex; align-items: stretch; gap: 0; }
+.ip-searchinput { flex: 1 1 auto; min-width: 0; height: 3rem; font-size: 1.05rem; padding: .5rem 1rem; border: 1px solid var(--ip-edge); border-right: 0; border-radius: var(--ip-radius) 0 0 var(--ip-radius); background: #fff; }
+.ip-searchbtn { flex: 0 0 auto; height: 3rem; padding: 0 1.4rem; font-size: 1rem; font-weight: 600; border-radius: 0 var(--ip-radius) var(--ip-radius) 0; }
+.ip-searchlinks { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin: .5rem 0 0; font-size: .9rem; }
+.ip-searchlinks a, .ip-linkbtn { color: var(--ip-primary); text-decoration: underline; text-underline-offset: 2px; }
+.ip-linkbtn { background: none; border: 0; padding: .25rem 0; font: inherit; cursor: pointer; min-height: 24px; }
+.ip-linkbtn:hover, .ip-searchlinks a:hover { color: var(--ip-primary-hover); }
+#home-view .notification { font-size: 1rem; margin: 0 0 .75rem; color: var(--ip-zinc-700); }
+#home-view .notification:empty { display: none; }
+
+.ip-grid { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; padding-top: 1.5rem; padding-bottom: 2rem; }
+.ip-grid--solo { grid-template-columns: 1fr; }
+.ip-grid--solo .ip-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.ip-grid--solo .ip-side .ip-card + .ip-card { margin-top: 0; }
+.ip-main[hidden], .ip-card[hidden] { display: none; }
+.ip-group + .ip-group { margin-top: 1.5rem; }
+.ip-group-title { font-family: var(--ip-font-head); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ip-zinc-700); margin: 0 0 .5rem; padding-bottom: .35rem; border-bottom: 2px solid var(--ip-primary); }
+.ip-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .5rem; }
+.ip-tile { display: flex; align-items: center; gap: .65rem; min-height: 3.5rem; padding: .5rem .75rem; background: var(--ip-surface); border: 1px solid var(--ip-line); border-left: 3px solid var(--ip-primary); border-radius: var(--ip-radius-sm); color: var(--ip-zinc-800); text-decoration: none; }
+.ip-tile:hover { background: var(--ip-primary-subtle); border-color: var(--ip-primary); text-decoration: none; }
+.ip-tile-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: var(--ip-radius-sm); background: var(--ip-primary-subtle); color: var(--ip-primary); font-size: 1rem; }
+.ip-tile:hover .ip-tile-icon { background: #fff; }
+.ip-tile-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.ip-tile-title { font-weight: 600; font-size: .95rem; overflow-wrap: anywhere; }
+.ip-tile-desc { font-size: .8rem; color: var(--ip-zinc-600); overflow-wrap: anywhere; }
+
+.ip-card { background: var(--ip-surface); border: 1px solid var(--ip-line); border-radius: var(--ip-radius); padding: .85rem 1rem 1rem; }
+.ip-card + .ip-card { margin-top: 1rem; }
+.ip-card-title { font-family: var(--ip-font-head); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ip-zinc-700); margin: 0 0 .5rem; }
+.ip-card-hint { margin: 0; font-size: .85rem; color: var(--ip-zinc-600); }
+.ip-notices { list-style: none; margin: 0; padding: 0; }
+.ip-notice { padding: .55rem 0; border-top: 1px solid var(--ip-line); }
+.ip-notice:first-child { border-top: 0; padding-top: 0; }
+.ip-notice-head { display: flex; align-items: center; gap: .5rem; font-size: .8rem; color: var(--ip-zinc-600); margin-bottom: .1rem; }
+.ip-notice-head:empty { display: none; }
+.ip-notice-title { display: inline; font-weight: 600; font-size: .92rem; line-height: 1.45; overflow-wrap: anywhere; }
+a.ip-notice-title { color: var(--ip-primary); }
+.ip-notice-body { margin: .15rem 0 0; font-size: .85rem; color: var(--ip-zinc-700); overflow-wrap: anywhere; }
+.ip-notice--important { border-left: 3px solid var(--ip-error); padding-left: .6rem; }
+.ip-notice--important:first-child { padding-top: 0; }
+.ip-badge { display: inline-block; padding: .05rem .45rem; border-radius: var(--ip-radius-sm); font-size: .72rem; font-weight: 700; line-height: 1.5; }
+.ip-badge--important { background: var(--ip-error); color: #fff; }
+.ip-rank { list-style: none; counter-reset: rank; margin: 0; padding: 0; }
+.ip-rank li { counter-increment: rank; display: flex; align-items: baseline; gap: .6rem; }
+.ip-rank li::before { content: counter(rank); flex: 0 0 1.25rem; text-align: right; font-weight: 700; font-size: .85rem; color: var(--ip-zinc-600); }
+.ip-rank li:nth-child(-n+3)::before { color: var(--ip-primary); }
+.ip-rank a { display: block; flex: 1 1 auto; min-width: 0; padding: .2rem 0; min-height: 1.75rem; overflow-wrap: anywhere; }
+.ip-favorites { list-style: none; margin: 0; padding: 0; }
+.ip-favorite { display: flex; align-items: center; gap: .25rem; border-top: 1px solid var(--ip-line); }
+.ip-favorite:first-child { border-top: 0; }
+.ip-favorite-link { flex: 1 1 auto; min-width: 0; padding: .35rem 0; font-size: .92rem; overflow-wrap: anywhere; }
+.ip-favorite-remove { flex: 0 0 auto; width: 1.75rem; height: 1.75rem; border: 0; border-radius: var(--ip-radius-sm); background: none; color: var(--ip-zinc-600); cursor: pointer; }
+.ip-favorite-remove:hover { background: var(--ip-zinc-100); color: var(--ip-error); }
+
+@media (max-width: 767.98px) {
+  .ip-band { padding: 1.1rem 0 .9rem; }
+  .ip-title { font-size: 1.2rem; }
+  .ip-searchinput { height: 2.75rem; font-size: 1rem; }
+  .ip-searchbtn { height: 2.75rem; padding: 0 1rem; }
+  .ip-grid { grid-template-columns: 1fr; padding-top: 1rem; gap: 1rem; }
+  .ip-tiles { grid-template-columns: 1fr 1fr; }
+  .ip-tile { padding: .45rem .55rem; gap: .5rem; }
+  .ip-tile-desc { display: none; }
+}
+@media (max-width: 340px) {
+  .ip-tiles { grid-template-columns: 1fr; }
+  .ip-searchbtn .fa + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ---- Results: a dense list (a row, not a card), a narrow facet column ---- */
+@media (min-width: 768px) {
+  #result > #facet-body { flex: 0 0 15rem; max-width: 15rem; }
+  #result { gap: 1.5rem; }
+}
+#results { margin: 0; padding: 0; border-top: 1px solid var(--ip-line); background: var(--ip-surface); }
+#results > li { padding: .6rem .9rem .55rem; margin: 0; border-bottom: 1px solid var(--ip-line); }
+#results > li:hover { background: #F8FBF9; }
+#result #results > li:first-child { margin-top: 0; }
+#result .title { font-size: 1.02rem; line-height: 1.4; margin: 0 0 .15rem; font-weight: 600; }
+#result .title a { color: var(--ip-primary); }
+#result .title a:visited { color: var(--ip-secondary); }
+.ip-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; margin: 0 0 .2rem; font-size: .75rem; }
+.ip-taglist { display: contents; list-style: none; margin: 0; padding: 0; }
+.ip-tag { display: inline-block; max-width: 100%; padding: .05rem .5rem; border-radius: var(--ip-radius-sm); background: var(--ip-primary-subtle); color: var(--ip-primary-hover); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.ip-type { display: inline-block; padding: .03rem .45rem; border: 1px solid var(--ip-edge); border-radius: var(--ip-radius-sm); color: var(--ip-zinc-700); line-height: 1.5; }
+#result .body { gap: .75rem; }
+#result .description { font-size: .88rem; color: var(--ip-zinc-700); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#result .site { font-size: .78rem; }
+#result .site cite { color: var(--ip-zinc-600); font-style: normal; }
+#result .info { font-size: .78rem; color: var(--ip-zinc-600); }
+#result .info a { color: var(--ip-primary); }
+#result .thumbnail { width: 4rem; max-height: 4rem; object-fit: contain; }
+#result .favorite-btn { color: var(--ip-zinc-600); min-width: 24px; min-height: 24px; }
+#result .favorite-btn[aria-pressed="true"] { color: var(--ip-warning); }
+#subheader p { margin: 0 0 .5rem; font-size: .9rem; color: var(--ip-zinc-700); }
+.facet-group h3, #facet-body .list-group-item.text-uppercase { color: var(--ip-zinc-700); }
+#facet-body .list-group { border: 1px solid var(--ip-line); border-radius: var(--ip-radius); background: var(--ip-surface); }
+#facet-body .list-group-item { font-size: .85rem; padding: .35rem .6rem; border-color: var(--ip-line); }
+#facet-body .list-group-item.text-uppercase { font-size: .72rem; font-weight: 700; letter-spacing: .06em; background: var(--ip-zinc-100); }
+#facet-body .list-group-item a { display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-height: 1.5rem; color: var(--ip-zinc-800); text-decoration: none; }
+#facet-body .list-group-item.active a { color: var(--ip-primary-hover); font-weight: 700; }
+#facet-body .list-group-item .badge { background: var(--ip-zinc-200) !important; color: var(--ip-zinc-800) !important; }
+@media (max-width: 575.98px) {
+  #results > li { padding: .55rem .6rem; }
+  #result .description { display: block; white-space: nowrap; }
+}
+
+/* ---- The options drawer: the header's green ---- */
+#searchOptions .container { background-color: var(--ip-zinc-900); }
+#searchOptions .form-control { background: #0A2C22; border-color: #5F8A78; }
+#searchOptions .form-control::placeholder { color: #A9C2B7; }
+#searchOptions label, #searchOptions legend { color: #D4E6DD; }
+#searchOptions .btn-light { background: #E9F2ED; color: var(--ip-zinc-700); }
+#searchOptions .btn-secondary { background: transparent; border-color: #A9C2B7; color: #fff; }
+
+/* ---- Footer ---- */
+footer[role="contentinfo"] { background: var(--ip-surface); }

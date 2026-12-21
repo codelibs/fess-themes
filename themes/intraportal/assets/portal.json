@@ -1,0 +1,27 @@
+{
+  "title": { "en": "Company portal", "ja": "社内ポータル" },
+  "links": [
+    {
+      "title": { "en": "Find documents", "ja": "文書を探す" },
+      "items": [
+        { "title": { "en": "Rules and policies", "ja": "規程・ルール" }, "url": "search?q=policy", "icon": "book", "description": { "en": "Work rules, security policy", "ja": "就業規則、セキュリティポリシー" } },
+        { "title": { "en": "Forms and applications", "ja": "申請書・フォーム" }, "url": "search?q=application", "icon": "file-pen", "description": { "en": "Leave, travel, purchasing", "ja": "休暇、出張、購買" } },
+        { "title": { "en": "Manuals and guides", "ja": "マニュアル・ガイド" }, "url": "search?q=guide", "icon": "book-open", "description": { "en": "How to use systems and tools", "ja": "システムや道具の使い方" } },
+        { "title": { "en": "Meeting minutes", "ja": "議事録" }, "url": "search?q=minutes", "icon": "clipboard-list", "description": { "en": "Decisions and action items", "ja": "決定事項と宿題" } }
+      ]
+    },
+    {
+      "title": { "en": "Support", "ja": "サポート" },
+      "items": [
+        { "title": { "en": "IT help desk", "ja": "ヘルプデスク" }, "url": "search?q=help%20desk", "icon": "headset" },
+        { "title": { "en": "Expenses", "ja": "経費精算" }, "url": "search?q=expense", "icon": "file-invoice-dollar" },
+        { "title": { "en": "Business trips", "ja": "出張" }, "url": "search?q=travel", "icon": "plane" },
+        { "title": { "en": "Search help", "ja": "検索のヘルプ" }, "url": "help", "icon": "circle-question" }
+      ]
+    }
+  ],
+  "notices": [
+    { "date": "2026-12-01", "level": "important", "title": { "en": "Edit assets/portal.json to change this page", "ja": "assets/portal.json を編集するとこのページを書き換えられます" }, "body": { "en": "The quick links and the notices on this page are the sample that ships with the theme.", "ja": "このページのクイックリンクとお知らせは、テーマに同梱された見本です。" } },
+    { "date": "2026-11-15", "title": { "en": "Search from the box at the top of every page", "ja": "検索はどのページでも上のボックスから" } }
+  ]
+}

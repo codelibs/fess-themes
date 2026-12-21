@@ -12,6 +12,7 @@ import * as profile from "./profile.js";
 import * as help from "./help.js";
 import * as advance from "./advance.js";
 import * as cache from "./cache.js";
+import * as portal from "./portal.js";
 
 /** True when el is rendered, and can therefore take focus. Views hide content
  *  several ways — .d-none, the hidden attribute, .collapse, the responsive
@@ -53,16 +54,12 @@ function showView(id) {
       if (vid === "profile-view") el.replaceChildren();
     }
   }
-  // One h1 per view: the home view's logo is its h1 (JSP parity: index.jsp h1.mainLogo);
-  // every other view uses the visually-hidden page heading.
+  // One h1 per view: the home view's title (#home-title) is its h1; every other view uses the
+  // visually-hidden page heading.
   const pageHeading = document.getElementById("page-heading");
   if (pageHeading) pageHeading.hidden = id === "home-view";
-  // JSP parity: home (index.jsp) shows an empty navbar-brand; other views show the logo.
-  setBrandVisible(id !== "home-view");
-  // JSP parity (REFERENCE §HEADER): the shared header (header.jsp) is identical on
-  // every view including home — brand logo + search box are always shown. The only
-  // exception is the chat page, where setSearchFormVisible(false) hides the search
-  // box. So no per-view brand/advanced toggling is done here.
+  // The brand stays in the header on every view (the portal's way back to the top page). The header search box
+  // is shown by each route through setSearchFormVisible(): not on the home view, whose band has the search.
 }
 
 /**
@@ -95,21 +92,6 @@ function setSearchFormVisible(visible) {
     wrap.setAttribute("hidden", "");
     wrap.classList.remove("d-flex");
     wrap.classList.add("d-none");
-  }
-}
-
-/** Toggle the header brand logo. JSP parity: home (index.jsp) has an empty
- *  navbar-brand; all other views show the logo. d-inline-flex is !important so
- *  swap it with d-none rather than relying on the hidden attribute. */
-function setBrandVisible(visible) {
-  const brand = document.getElementById("brand-link");
-  if (!brand) return;
-  if (visible) {
-    brand.classList.remove("d-none");
-    brand.classList.add("d-inline-flex");
-  } else {
-    brand.classList.remove("d-inline-flex");
-    brand.classList.add("d-none");
   }
 }
 
@@ -214,21 +196,26 @@ export function renderHomeFlash(message, level = "info") {
 }
 
 /**
- * Fetch popular words from /api/v2/popular-words and render them in #home-popular-words.
- * Delegates to the shared renderPopularWords renderer (parity-r3 A7): first 3 always
- * visible, index ≥ 3 carry d-sm-inline-block; no hard slice-to-5.
+ * Fetch popular words from /api/v2/popular-words and show them as the ranked list of the home view's side column.
+ * Skipped (and the panel stays hidden) when the server has them off: /popular-words then answers 400.
  */
 async function renderHomePopularWords() {
-  const host = document.getElementById("home-popular-words");
-  if (!host) return;
-  // features.popular_word is false when the server disables popular words, and
-  // /popular-words then answers 400 — skip the request.
+  portal.renderPopular([]);
   if (!api.getConfig()?.features?.popular_word) return;
   try {
     const data = await api.get("/popular-words");
-    const words = data?.popular_words || data?.words || [];
-    search.renderPopularWords(words, host);
+    portal.renderPopular(data?.popular_words || data?.words || []);
   } catch { /* popular words are optional — fail silently */ }
+}
+
+/**
+ * The portal part of the home view: the title, the quick-link tiles and the notices of assets/portal.json (read
+ * once, before the page was shown), and the favorites kept in this browser. A file that could not be used gave
+ * an empty portal: the two panels stay hidden.
+ */
+async function renderHomePortal() {
+  portal.renderPortal(await portal.loadPortal(i18n.getLocale()));
+  portal.renderFavorites(!!api.getConfig()?.features?.user_favorite);
 }
 
 /** Attach the home view search form submit handler and render popular words. */
@@ -271,7 +258,7 @@ function attachHomeView() {
   }
   // Autofocus the search box when the home view is revealed (parity with index.jsp).
   // Deferred so it wins over showView()'s heading focus.
-  if (input) { Promise.resolve().then(() => input.focus()); }
+  if (input && location.hash !== "#favorites") { Promise.resolve().then(() => input.focus()); }
   // #1 (parity index.jsp:135-137): attach the shared suggest dropdown to the home
   // search box, forwarding the selected home languages as the suggest lang filter.
   const homeSuggest = document.getElementById("home-suggest-dropdown");
@@ -308,6 +295,17 @@ function attachHomeView() {
   } else {
     renderHomeFlash(null);
   }
+  renderHomePortal().then(() => {
+    // "Favorites" in the header leads here: the panel is the target, not the search box.
+    if (location.hash === "#favorites") {
+      const heading = document.getElementById("favorites-title");
+      if (heading && !document.getElementById("favorites").hidden) {
+        heading.setAttribute("tabindex", "-1");
+        heading.focus();
+        if (typeof heading.scrollIntoView === "function") heading.scrollIntoView();
+      }
+    }
+  });
   renderHomePopularWords();
 }
 
@@ -346,6 +344,12 @@ function renderFooterCopyright() {
  * The Phase E agent will add the <a> element to the markup; until then we
  * create it dynamically next to the Help link so chat navigation works.
  */
+/** The header's "Favorites" link: there when the server has favorites on (a login or logout can change the config). */
+function renderFavoritesNavLink() {
+  const item = document.getElementById("favorites-nav-item");
+  if (item) item.classList.toggle("d-none", !api.getConfig()?.features?.user_favorite);
+}
+
 function renderChatNavLink() {
   const features = api.getConfig()?.features || {};
   if (!features.rag_chat_enabled) return;
@@ -589,6 +593,7 @@ async function refreshForUser() {
     console.error("Fess /ui/config failed:", e);
   }
   search.initSearchOptions();
+  renderFavoritesNavLink();
   dispatchOrGate();
 }
 
@@ -747,6 +752,9 @@ async function main() {
     renderFooterCopyright();
     // D.4: Conditionally insert Chat nav link.
     renderChatNavLink();
+    renderFavoritesNavLink();
+    // assets/portal.json is read now, while the session is checked: the home view is then drawn in one go.
+    const portalRead = portal.loadPortal(i18n.getLocale());
     await auth.attach();
     search.attach();
     // JSP parity: searchResults.jsp has NO inline chat sidebar — chat lives only on the
@@ -759,6 +767,7 @@ async function main() {
     document.addEventListener("fess:auth:logout", ev => {
       // JSP parity: the page size was remembered in the session that just ended.
       search.forgetNum();
+      portal.forgetFavorites();
       // Leaving for the identity provider's logout: do not reload or re-gate this page, which
       // would start a second navigation and cancel single logout.
       if (ev.detail && ev.detail.redirecting) return;
@@ -812,6 +821,8 @@ async function main() {
 
     // Client-side routing: register routes, attach listeners, then run the current route
     // (or ask for login first when login.required gates it).
+    // A file that does not arrive in time is not waited for (the home view draws it when it does).
+    await Promise.race([portalRead, new Promise(resolve => setTimeout(resolve, 1500))]);
     registerRoutes();
     router.attach();
     dispatchOrGate();

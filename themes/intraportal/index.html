@@ -33,7 +33,8 @@
        and the right-side ul.nav.navbar-nav.collapse.d-md-flex of li.nav-item
        entries (warnings + auth + chat + help).  The search box is shown on
        EVERY view (only hidden on /chat — toggled by app.js setSearchFormVisible).
-       IntraPortal restyles this as a slim, dark docs top-bar (.ip-header).
+       IntraPortal restyles this as a light top bar with a green rule (.ip-header). On the home view the
+       search box lives in the band under the header instead (#home-search-form), so the header one is hidden there.
        =================================================================== -->
   <header>
     <nav class="navbar navbar-expand-md fixed-top ip-header d-print-none">
@@ -64,6 +65,8 @@
         <button type="button" class="btn btn-light d-md-none ms-auto" id="headerNavToggle" data-bs-toggle="collapse" data-bs-target="#header-nav" aria-expanded="false" aria-controls="header-nav" aria-label="Menu" data-i18n-aria-label="nav.menu"><i class="fa fa-bars" aria-hidden="true"></i></button>
         <ul class="nav navbar-nav collapse d-md-flex ms-auto" id="header-nav">
           <!-- Warning indicators (EOL / dev-mode) rendered by app.js as li.nav-item -->
+          <!-- Favorites (the home view's list of documents starred in this browser) - shown by app.js when features.user_favorite. -->
+          <li class="nav-item d-none" id="favorites-nav-item"><a class="nav-link" href="./#favorites" id="favorites-nav-link" data-spa><i class="fa fa-fw fa-star" aria-hidden="true"></i> <span data-i18n="portal.favorites_link">Favorites</span></a></li>
           <!-- Auth entry (login nav-link OR user dropdown) rendered by auth.js -->
           <li class="nav-item" id="auth-controls" data-i18n-aria-label="aria.auth_controls"></li>
           <!-- Chat (AI mode) — shown by app.js when rag_chat_enabled -->
@@ -138,47 +141,63 @@
        =================================================================== -->
   <main id="page-root" role="main">
     <section id="home-view" hidden>
-      <form id="home-search-form" class="container" role="search" aria-label="Home search">
-        <div class="row">
-          <div class="col text-center searchFormBox">
-            <h1 class="mainLogo">
-              <img src="themes/intraportal/assets/logo.png" alt="" data-i18n-alt="page.heading" class="home-logo">
-            </h1>
-            <!-- Notification banner (parity index.jsp .notification) — rendered by
-                 app.js renderNotifications() from config.notifications.search_top. -->
-            <div class="notification" id="home-notification" role="status" aria-live="polite"></div>
-            <!-- Flash / message region (parity index.jsp la:info / la:errors). -->
-            <div id="home-flash" class="d-none" role="alert" aria-live="assertive" aria-atomic="true"></div>
-            <fieldset>
-              <!-- Legend hidden via CSS (legend{display:none}); kept for semantics. -->
-              <legend data-i18n="nav.search">Search</legend>
-              <div class="clearfix">
-                <div class="mx-auto col-10 col-sm-8 col-md-8 col-lg-6 position-relative">
-                  <input id="contentQuery" type="search" class="query form-control"
-                         name="q" maxlength="1000" autocomplete="off"
-                         data-i18n-placeholder="search.placeholder"
-                         role="combobox" aria-expanded="false" aria-controls="home-suggest-dropdown"
-                         aria-autocomplete="list" aria-haspopup="listbox" aria-label="Search query">
-                  <ul class="list-group suggest-dropdown position-absolute top-100 start-0 end-0 mt-1 d-none shadow-sm"
-                      id="home-suggest-dropdown" role="listbox" aria-label="Search suggestions"></ul>
-                </div>
-              </div>
-              <!-- Popular words (parity index.jsp:140-156). -->
-              <div class="clearfix">
-                <p class="text-truncate" id="home-popular-words"></p>
-              </div>
-              <div class="clearfix searchButtonBox btn-group">
-                <button type="submit" name="search" id="home-search-submit" class="btn btn-primary"><i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="search.button">Search</span></button>
-                <button type="button" class="btn btn-outline-secondary" id="home-options-toggle"
-                        data-bs-toggle="collapse" data-bs-target="#searchOptions"
-                        aria-expanded="false" aria-controls="searchOptions">
-                  <i class="fa fa-cog" aria-hidden="true"></i> <span data-i18n="search.options">Options</span>
-                </button>
-              </div>
-            </fieldset>
-          </div>
+      <!-- The search band: the search is the first thing on the page. h1 = the portal's title (portal.json "title"),
+           else the bundle's own line. -->
+      <div class="ip-band">
+        <div class="container ip-band-inner">
+          <h1 class="ip-title" id="home-title" data-i18n="home.heading">What are you looking for?</h1>
+          <!-- Notification banner (parity index.jsp .notification) - rendered by app.js renderNotifications()
+               from config.notifications.search_top. -->
+          <div class="notification" id="home-notification" role="status" aria-live="polite"></div>
+          <!-- Flash / message region (parity index.jsp la:info / la:errors). -->
+          <div id="home-flash" class="d-none" role="alert" aria-live="assertive" aria-atomic="true"></div>
+          <form id="home-search-form" class="ip-searchform" role="search" aria-label="Home search">
+            <label for="contentQuery" class="visually-hidden" data-i18n="search.query_label">Search keywords</label>
+            <div class="ip-searchrow position-relative">
+              <input id="contentQuery" type="search" class="query form-control ip-searchinput"
+                     name="q" maxlength="1000" autocomplete="off"
+                     data-i18n-placeholder="search.placeholder"
+                     role="combobox" aria-expanded="false" aria-controls="home-suggest-dropdown"
+                     aria-autocomplete="list" aria-haspopup="listbox">
+              <button type="submit" name="search" id="home-search-submit" class="btn btn-primary ip-searchbtn"><i class="fa fa-search" aria-hidden="true"></i> <span data-i18n="search.button">Search</span></button>
+              <ul class="list-group suggest-dropdown position-absolute top-100 start-0 end-0 mt-1 d-none shadow-sm"
+                  id="home-suggest-dropdown" role="listbox" aria-label="Search suggestions"></ul>
+            </div>
+            <p class="ip-searchlinks">
+              <a href="search/advance" id="home-advance-link" data-spa data-i18n="advance.link">Advanced Search</a>
+              <button type="button" class="ip-linkbtn" id="home-options-toggle"
+                      data-bs-toggle="collapse" data-bs-target="#searchOptions"
+                      aria-expanded="false" aria-controls="searchOptions">
+                <i class="fa fa-cog" aria-hidden="true"></i> <span data-i18n="search.options">Options</span>
+              </button>
+            </p>
+          </form>
         </div>
-      </form>
+      </div>
+
+      <!-- The portal: quick links in the main column, the notices, the popular words and the favorites beside it.
+           portal.js fills #portal-links and #portal-notices from assets/portal.json; a file that is missing or
+           broken leaves those two empty and hidden (the search above keeps working). -->
+      <div class="container ip-grid" id="portal-grid">
+        <div class="ip-main" id="portal-main" hidden>
+          <div id="portal-links"></div>
+        </div>
+        <div class="ip-side" id="portal-side">
+          <section class="ip-card" id="portal-notices-card" aria-labelledby="portal-notices-title" hidden>
+            <h2 class="ip-card-title" id="portal-notices-title" data-i18n="portal.notices">Notices</h2>
+            <ul class="ip-notices" id="portal-notices"></ul>
+          </section>
+          <section class="ip-card" id="home-popular-card" aria-labelledby="home-popular-title" hidden>
+            <h2 class="ip-card-title" id="home-popular-title" data-i18n="portal.popular">Popular searches</h2>
+            <div id="home-popular-words"></div>
+          </section>
+          <section class="ip-card" id="favorites" aria-labelledby="favorites-title" hidden>
+            <h2 class="ip-card-title" id="favorites-title" data-i18n="portal.favorites">Favorites</h2>
+            <p class="ip-card-hint" id="favorites-hint"></p>
+            <ul class="ip-favorites" id="home-favorites"></ul>
+          </section>
+        </div>
+      </div>
     </section>
 
     <!-- ===================================================================
