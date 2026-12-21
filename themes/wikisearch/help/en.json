@@ -6,6 +6,11 @@
       "html": "<p>To search, type your query into the search box and press Enter (or click the Search button).</p><p>Multiple words are combined with AND by default. For example, <code>open source</code> finds documents containing both \"open\" and \"source\".</p>"
     },
     {
+      "id": "wiki",
+      "title": "Spaces, updates and freshness",
+      "html": "<p>The list on the left shows the <strong>spaces</strong> of the wiki. Choose one to search only its pages; choose <em>All spaces</em> to search everything again.</p><p><strong>Updated</strong> keeps the pages edited in the last week, month or year. The date is the page's own, not the day it was indexed.</p><p>Each result shows a four-step meter and how long ago the page was edited. A page that has not been edited for more than a year is marked <em>May be outdated</em>: check it before you rely on it.</p><p>Use <em>Best match</em> or <em>Recently updated</em> above the results to change the order.</p>"
+    },
+    {
       "id": "operators",
       "title": "Search Operators",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operator</th><th scope=\"col\">Description</th><th scope=\"col\">Example</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Both terms must appear</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Either term may appear</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Exclude the term</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Exact phrase</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Restrict to a site</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Restrict to a file type</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

@@ -6,6 +6,11 @@
       "html": "<p>Untuk mencari, ketik kueri Anda di kotak pencarian lalu tekan Enter (atau klik tombol \"Cari\").</p><p>Beberapa kata digabungkan dengan AND secara default. Misalnya, <code>open source</code> menemukan dokumen yang mengandung \"open\" dan \"source\" sekaligus.</p>"
     },
     {
+      "id": "wiki",
+      "title": "Ruang, pembaruan, dan kebaruan",
+      "html": "<p>Daftar di sebelah kiri menampilkan <strong>ruang</strong> wiki. Pilih satu untuk mencari hanya halamannya; pilih <em>Semua ruang</em> untuk mencari semuanya lagi.</p><p><strong>Diperbarui</strong> menyisakan halaman yang disunting dalam seminggu, sebulan, atau setahun terakhir. Tanggalnya adalah tanggal halaman itu sendiri, bukan hari saat diindeks.</p><p>Setiap hasil menampilkan indikator empat tingkat dan sudah berapa lama halaman disunting. Halaman yang tidak disunting lebih dari setahun ditandai <em>Mungkin sudah usang</em>: periksa dulu sebelum mengandalkannya.</p><p>Gunakan <em>Paling sesuai</em> atau <em>Baru diperbarui</em> di atas hasil untuk mengubah urutan.</p>"
+    },
+    {
       "id": "operators",
       "title": "Operator Pencarian",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operator</th><th scope=\"col\">Deskripsi</th><th scope=\"col\">Contoh</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Kedua istilah harus muncul</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Salah satu istilah boleh muncul</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Kecualikan istilah</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Frasa persis</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Batasi ke situs</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Batasi ke jenis berkas</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

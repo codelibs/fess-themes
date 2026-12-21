@@ -6,6 +6,11 @@
       "html": "<p>Aby wyszukać, wpisz zapytanie w polu wyszukiwania i naciśnij Enter (lub kliknij przycisk „Szukaj”).</p><p>Domyślnie wiele słów jest łączonych operatorem AND. Na przykład <code>open source</code> znajduje dokumenty zawierające zarówno „open”, jak i „source”.</p>"
     },
     {
+      "id": "wiki",
+      "title": "Przestrzenie, aktualizacje i aktualność",
+      "html": "<p>Lista po lewej pokazuje <strong>przestrzenie</strong> wiki. Wybierz jedną, aby przeszukać tylko jej strony; wybierz <em>Wszystkie przestrzenie</em>, aby znów szukać wszędzie.</p><p><strong>Aktualizacja</strong> zostawia strony edytowane w ostatnim tygodniu, miesiącu lub roku. Data jest datą samej strony, a nie dniem zaindeksowania.</p><p>Każdy wynik pokazuje czterostopniowy wskaźnik i informację, jak dawno edytowano stronę. Strona, której nie edytowano od ponad roku, jest oznaczona jako <em>Może być nieaktualne</em>: sprawdź ją, zanim jej zaufasz.</p><p>Nad wynikami wybierz <em>Najlepsze dopasowanie</em> lub <em>Ostatnio zaktualizowane</em>, aby zmienić kolejność.</p>"
+    },
+    {
       "id": "operators",
       "title": "Operatory wyszukiwania",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operator</th><th scope=\"col\">Opis</th><th scope=\"col\">Przykład</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Muszą wystąpić oba terminy</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Może wystąpić dowolny z terminów</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Wyklucza termin</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Dokładna fraza</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Ogranicza do witryny</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Ogranicza do typu pliku</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

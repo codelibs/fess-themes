@@ -6,6 +6,11 @@
       "html": "<p>검색하려면 검색 상자에 쿼리를 입력하고 Enter 키를 누르거나 검색 버튼을 클릭하세요.</p><p>여러 단어는 기본적으로 AND로 결합됩니다. 예를 들어 <code>오픈 소스</code>를 입력하면 \"오픈\"과 \"소스\"를 모두 포함하는 문서를 찾습니다.</p>"
     },
     {
+      "id": "wiki",
+      "title": "스페이스, 업데이트, 최신성",
+      "html": "<p>왼쪽 목록은 위키의 <strong>스페이스</strong>입니다. 하나를 선택하면 해당 스페이스의 페이지만 검색하고, <em>모든 스페이스</em>를 선택하면 다시 전체를 검색합니다.</p><p><strong>업데이트</strong>는 최근 1주일, 1개월, 1년 안에 수정된 페이지만 남깁니다. 날짜는 색인된 날이 아니라 페이지 자체의 수정일입니다.</p><p>각 결과에는 4단계 표시와 페이지가 수정된 지 얼마나 되었는지가 나타납니다. 1년 넘게 수정되지 않은 페이지에는 <em>오래된 정보일 수 있음</em>이 표시되니, 사용하기 전에 확인하세요.</p><p>결과 위의 <em>관련도순</em>이나 <em>최근 업데이트순</em>으로 정렬 순서를 바꿀 수 있습니다.</p>"
+    },
+    {
       "id": "operators",
       "title": "검색 연산자",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">연산자</th><th scope=\"col\">설명</th><th scope=\"col\">예</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>두 단어를 모두 포함</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>어느 한 단어를 포함</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>해당 단어를 제외</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>완전한 구문 일치</td><td><code>\"전문 검색\"</code></td></tr><tr><td><code>site:</code></td><td>사이트를 한정</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>파일 형식을 한정</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

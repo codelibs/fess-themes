@@ -6,6 +6,11 @@
       "html": "<p>検索するには、検索ボックスにクエリを入力して Enter キーを押す（または「検索」ボタンをクリックする）だけです。</p><p>複数の単語はデフォルトで AND で結合されます。例えば <code>オープン ソース</code> と入力すると、「オープン」と「ソース」の両方を含むドキュメントが見つかります。</p>"
     },
     {
+      "id": "wiki",
+      "title": "スペース・更新日・情報の新しさ",
+      "html": "<p>左の一覧は Wiki の<strong>スペース</strong>です。1 つ選ぶとそのスペースのページだけを検索し、<em>すべてのスペース</em>を選ぶと全体の検索に戻ります。</p><p><strong>更新日</strong>は、直近 1 週間・1 か月・1 年に編集されたページに絞ります。日付はページ自身の更新日で、索引に登録した日ではありません。</p><p>各結果には 4 段階のメーターと、ページが編集されてからの経過が表示されます。1 年以上編集されていないページには<em>古い情報の可能性があります</em>と表示されます。使う前に内容を確かめてください。</p><p>結果の上の<em>関連度順</em>・<em>更新が新しい順</em>で並び順を切り替えられます。</p>"
+    },
+    {
       "id": "operators",
       "title": "検索演算子",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">演算子</th><th scope=\"col\">説明</th><th scope=\"col\">例</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>両方の語を含む</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>いずれかの語を含む</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>その語を除外する</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>完全フレーズ一致</td><td><code>\"全文検索\"</code></td></tr><tr><td><code>site:</code></td><td>サイトを限定する</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>ファイル種別を限定する</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

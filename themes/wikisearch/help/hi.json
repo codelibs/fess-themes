@@ -6,6 +6,11 @@
       "html": "<p>खोजने के लिए, खोज बॉक्स में अपनी क्वेरी टाइप करें और Enter दबाएँ (या \"खोजें\" बटन पर क्लिक करें)।</p><p>डिफ़ॉल्ट रूप से कई शब्द AND से जोड़े जाते हैं। उदाहरण के लिए, <code>open source</code> उन दस्तावेज़ों को ढूँढता है जिनमें \"open\" और \"source\" दोनों हों।</p>"
     },
     {
+      "id": "wiki",
+      "title": "स्पेस, अपडेट और ताज़गी",
+      "html": "<p>बाईं ओर की सूची विकी के <strong>स्पेस</strong> दिखाती है। केवल उसी के पेज खोजने के लिए एक चुनें; फिर से सब कुछ खोजने के लिए <em>सभी स्पेस</em> चुनें।</p><p><strong>अपडेट</strong> उन पेजों को रखता है जिन्हें पिछले सप्ताह, महीने या वर्ष में संपादित किया गया। तारीख पेज की अपनी है, इंडेक्स होने का दिन नहीं।</p><p>हर नतीजे में चार चरणों वाला मीटर और यह दिखता है कि पेज को कितने समय पहले संपादित किया गया। जिस पेज को एक वर्ष से अधिक समय से संपादित नहीं किया गया, उस पर <em>जानकारी पुरानी हो सकती है</em> लिखा होता है; भरोसा करने से पहले उसे जाँच लें।</p><p>क्रम बदलने के लिए नतीजों के ऊपर <em>सबसे उपयुक्त</em> या <em>हाल में अपडेट किए गए</em> चुनें।</p>"
+    },
+    {
       "id": "operators",
       "title": "खोज ऑपरेटर",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">ऑपरेटर</th><th scope=\"col\">विवरण</th><th scope=\"col\">उदाहरण</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>दोनों शब्द होने चाहिए</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>कोई भी एक शब्द हो सकता है</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>शब्द को बाहर रखें</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>सटीक वाक्यांश</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>किसी साइट तक सीमित करें</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>किसी फ़ाइल प्रकार तक सीमित करें</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

@@ -6,6 +6,11 @@
       "html": "<p>要进行搜索，请在搜索框中输入查询内容，然后按 Enter 键（或点击“搜索”按钮）。</p><p>多个词默认以 AND 组合。例如，<code>open source</code> 会查找同时包含 “open” 和 “source” 的文档。</p>"
     },
     {
+      "id": "wiki",
+      "title": "空间、更新时间与内容新旧",
+      "html": "<p>左侧列表是 Wiki 的<strong>空间</strong>。选择一个即可只搜索该空间的页面；选择<em>所有空间</em>则重新搜索全部内容。</p><p><strong>更新时间</strong>只保留最近一周、一个月或一年内编辑过的页面。日期是页面自身的更新时间，而不是建立索引的日期。</p><p>每条结果都显示四档指示条以及页面多久之前被编辑过。超过一年没有编辑的页面会标注<em>内容可能已过时</em>，使用前请先核实。</p><p>在结果上方使用<em>最佳匹配</em>或<em>最近更新</em>可切换排序。</p>"
+    },
+    {
       "id": "operators",
       "title": "搜索运算符",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">运算符</th><th scope=\"col\">说明</th><th scope=\"col\">示例</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>两个词都必须出现</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>任意一个词出现即可</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>排除该词</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>精确短语匹配</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>限定到某个站点</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>限定到某种文件类型</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

@@ -6,6 +6,11 @@
       "html": "<p>Arama yapmak için sorgunuzu arama kutusuna yazın ve Enter tuşuna basın (veya \"Ara\" düğmesine tıklayın).</p><p>Birden fazla kelime varsayılan olarak AND ile birleştirilir. Örneğin <code>open source</code>, hem \"open\" hem de \"source\" içeren belgeleri bulur.</p>"
     },
     {
+      "id": "wiki",
+      "title": "Alanlar, güncellemeler ve güncellik",
+      "html": "<p>Soldaki liste wiki'nin <strong>alanlarını</strong> gösterir. Yalnızca o alanın sayfalarında aramak için birini seçin; yeniden her yerde aramak için <em>Tüm alanlar</em>'ı seçin.</p><p><strong>Güncelleme</strong>, son bir hafta, ay veya yıl içinde düzenlenen sayfaları bırakır. Tarih, dizine eklendiği gün değil, sayfanın kendi tarihidir.</p><p>Her sonuç dört kademeli bir gösterge ve sayfanın ne kadar önce düzenlendiğini gösterir. Bir yıldan uzun süredir düzenlenmeyen sayfa <em>Güncel olmayabilir</em> diye işaretlenir: güvenmeden önce kontrol edin.</p><p>Sıralamayı değiştirmek için sonuçların üstündeki <em>En iyi eşleşme</em> veya <em>Son güncellenenler</em>'i kullanın.</p>"
+    },
+    {
       "id": "operators",
       "title": "Arama Operatörleri",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operatör</th><th scope=\"col\">Açıklama</th><th scope=\"col\">Örnek</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Her iki terim de bulunmalıdır</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Terimlerden biri bulunabilir</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Terimi hariç tut</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Tam ifade</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Bir siteyle sınırla</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Bir dosya türüyle sınırla</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

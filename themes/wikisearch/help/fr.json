@@ -6,6 +6,11 @@
       "html": "<p>Pour effectuer une recherche, saisissez votre requête dans le champ de recherche et appuyez sur Entrée (ou cliquez sur le bouton Rechercher).</p><p>Plusieurs mots sont combinés avec AND par défaut. Par exemple, <code>open source</code> trouve les documents contenant à la fois « open » et « source ».</p>"
     },
     {
+      "id": "wiki",
+      "title": "Espaces, mises à jour et fraîcheur",
+      "html": "<p>La liste de gauche présente les <strong>espaces</strong> du wiki. Choisissez-en un pour ne chercher que dans ses pages ; choisissez <em>Tous les espaces</em> pour chercher de nouveau partout.</p><p><strong>Mise à jour</strong> garde les pages modifiées durant la dernière semaine, le dernier mois ou la dernière année. La date est celle de la page elle-même, pas le jour de son indexation.</p><p>Chaque résultat affiche un indicateur à quatre niveaux et depuis quand la page a été modifiée. Une page non modifiée depuis plus d'un an est signalée <em>Peut être obsolète</em> : vérifiez-la avant de vous y fier.</p><p>Utilisez <em>Pertinence</em> ou <em>Mis à jour récemment</em> au-dessus des résultats pour changer l'ordre.</p>"
+    },
+    {
       "id": "operators",
       "title": "Opérateurs de recherche",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Opérateur</th><th scope=\"col\">Description</th><th scope=\"col\">Exemple</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Les deux termes doivent apparaître</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>L'un ou l'autre des termes peut apparaître</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Exclure le terme</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Expression exacte</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Restreindre à un site</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Restreindre à un type de fichier</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"

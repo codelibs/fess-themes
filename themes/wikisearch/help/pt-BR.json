@@ -6,6 +6,11 @@
       "html": "<p>Para pesquisar, digite sua consulta na caixa de pesquisa e pressione Enter (ou clique no botão Pesquisar).</p><p>Várias palavras são combinadas com AND por padrão. Por exemplo, <code>open source</code> encontra documentos que contêm tanto \"open\" quanto \"source\".</p>"
     },
     {
+      "id": "wiki",
+      "title": "Espaços, atualizações e atualidade",
+      "html": "<p>A lista à esquerda mostra os <strong>espaços</strong> do wiki. Escolha um para pesquisar só as páginas dele; escolha <em>Todos os espaços</em> para pesquisar tudo de novo.</p><p><strong>Atualização</strong> mantém as páginas editadas na última semana, no último mês ou no último ano. A data é a da própria página, não o dia em que foi indexada.</p><p>Cada resultado mostra um indicador de quatro níveis e há quanto tempo a página foi editada. Uma página sem edição há mais de um ano aparece como <em>Pode estar desatualizado</em>: confira-a antes de confiar nela.</p><p>Use <em>Melhor correspondência</em> ou <em>Atualizados recentemente</em> acima dos resultados para mudar a ordem.</p>"
+    },
+    {
       "id": "operators",
       "title": "Operadores de pesquisa",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operador</th><th scope=\"col\">Descrição</th><th scope=\"col\">Exemplo</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Ambos os termos devem aparecer</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Qualquer um dos termos pode aparecer</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Excluir o termo</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Frase exata</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Restringir a um site</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Restringir a um tipo de arquivo</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
