@@ -44,7 +44,7 @@ Nothing is invented: a part the hit does not have is left out, not shown empty.
 | Title | `content_title` (highlighted), `title` when `content_title` is cut short or missing, then `url` | — |
 | Authors | `author`: a multi-valued field, or one string in which authors are separated by `;`, `\|` or a line break (a comma is part of a name and never splits) | no author line; the Author group is not in the column; the citation starts with the title |
 | Publisher | `publisher` (journal, press, repository, institution) | no publisher in the line |
-| Year | `pub_year`: a four-digit year, or any text that holds one (`2019/05/12`) | the line says "Updated <date of `last_modified`>" instead, and the citation says "(n.d.)" — the last change of a file is never presented as the year of publication |
+| Year | `pub_year`: **store four digits** (`2019`). The record line also reads a year out of longer text (a stored `2019/05/12` shows as 2019), but the timeline and the year filter ask the server for `pub_year:2019`, which a stored `2019/05/12` does not match; the `field.script` below keeps the first four characters | the line says "Updated <date of `last_modified`>" instead, and the citation says "(n.d.)" — the last change of a file is never presented as the year of publication |
 | Type | `doc_type`: `article`, `book`, `chapter`, `thesis`, `report`, `conference`, `preprint`, `dataset`, `web` (and aliases such as `journal-article`, `dissertation`, `inproceedings`, `working-paper`); any other value is shown as written | the badge names the file format (`filetype`: "HTML", "PDF", ...); no badge when there is none |
 | DOI | `doi`: bare (`10.1000/xyz`), `doi:...` or a doi.org link | no DOI button; the citation links the document |
 | Abstract | `content_description` (Fess's highlighted extract, **not** the whole abstract), else `digest` | — |
@@ -146,8 +146,11 @@ Every state is in the address bar, so a record list can be shared and reloaded. 
 Deliberate, not gaps:
 
 - Light only: there is no dark mode.
-- The year is one contiguous selection (a bar, or a bucket of 2, 5, 10, 20, 25, 50 or 100 years); two separate years cannot be
-  combined, because the clauses of a facet are ANDed and a document has one year.
+- The year is one contiguous selection (a bar, or a bucket of 2, 5, 10, 20, 25, 50, 100, 200, 250, 500 or 1000 years); two separate
+  years cannot be combined, because the clauses of a facet are ANDed and a document has one year.
+- While years are chosen, the bars are drawn from the results of that choice, year by year when they span ten years or fewer, and pressing
+  any of them clears the choice; narrowing to one year inside a chosen range is not offered. To look at one year, press the bar of a
+  single year before choosing a range, or clear the range with its chip and press that year.
 - No list/grid toggle, no AI summary card (the chat entry of `docuforge` stays).
 - The timeline can show at most ten bars so that each is a control of at least 24 × 24 px.
 - Sorting by title or author is not offered: the theme adds Newest first and Oldest first to the sort options the server sends and nothing else.

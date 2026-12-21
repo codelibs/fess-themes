@@ -58,7 +58,7 @@ The abstract is not a column of its own: a Fess hit has no stored abstract, only
 ## The timeline
 
 - At most **ten bars**, each at least 24 px wide, so every bar is a real target (WCAG 2.5.8). The span of years is cut
-  into buckets of 1, 2, 5, 10, 20, 25, 50 or 100 years, aligned to a multiple of the width (`2010–2019`), the smallest width
+  into buckets of 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500 or 1000 years (so that any span of four-digit years has ten bars at most), aligned to a multiple of the width (`2010–2019`), the smallest width
   that fits. Years without records are a flat tick, not a gap.
 - Each bar is a button named by its content ("Records in 2019: 12"), with `aria-pressed`; the axis shows the first and the
   last bucket only (the bars carry the rest, and the axis is `aria-hidden`).
