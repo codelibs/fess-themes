@@ -54,11 +54,14 @@ export function safeLink(url) {
   if (!text || text.length > LIMITS.url) return "";
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(text)) return "";
+  // A backslash is read as a slash by a browser ("/\\host" and "\\\\host" are "//host"): no address of a tile needs one.
+  if (text.includes("\\")) return "";
   let parsed;
   try { parsed = new URL(text, "http://portal.invalid/"); } catch { return ""; }
   if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return SAFE_SCHEMES.has(parsed.protocol) ? text : "";
   // A scheme-relative address ("//host/x") would leave the site under whatever scheme the page has: not allowed.
-  if (text.startsWith("//")) return "";
+  // What is left is relative: it must resolve to the page's own origin.
+  if (text.startsWith("//") || parsed.origin !== "http://portal.invalid") return "";
   return text;
 }
 
@@ -219,8 +222,28 @@ export function hitPlace(url) {
 
 export const FAVORITES_MAX = 10;
 
+/** The schemes of the address a result links to (search.result.link.schemes of the server, default list): what a favorite may keep. */
+const FAVORITE_SCHEMES = new Set(["http:", "https:", "ftp:", "ftps:", "file:", "smb:", "smb1:", "storage:", "s3:", "gcs:"]);
+
 /**
- * The favorites kept in this browser, as a validated list: an entry needs an id, a title and a safe address.
+ * The address of a favorite: an absolute address with a scheme a result may link to (a file server's smb: or file: too).
+ * A relative one (the /go/ link of one search), javascript:, data: and the rest give "".
+ *
+ * @param {unknown} url
+ * @returns {string}
+ */
+export function favoriteUrl(url) {
+  if (typeof url !== "string") return "";
+  const text = url.trim();
+  // eslint-disable-next-line no-control-regex
+  if (!text || text.length > LIMITS.url || /[\u0000-\u001f\u007f\\]/.test(text)) return "";
+  let parsed;
+  try { parsed = new URL(text); } catch { return ""; }
+  return FAVORITE_SCHEMES.has(parsed.protocol) ? text : "";
+}
+
+/**
+ * The favorites kept in this browser, as a validated list: an entry needs an id, a title and an address a result may link to.
  *
  * @param {unknown} raw the parsed value of the storage key
  * @returns {{id: string, title: string, url: string}[]}
@@ -233,7 +256,7 @@ export function parseFavorites(raw) {
     if (!e || typeof e !== "object") continue;
     const id = typeof e.id === "string" ? e.id : "";
     const title = localized(e.title, "en", 200);
-    const url = safeLink(e.url);
+    const url = favoriteUrl(e.url);
     if (!id || !title || !url || seen.has(id)) continue;
     seen.add(id);
     list.push({ id, title, url });

@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   LIMITS, localized, safeLink, isAppLink, isExternalLink, iconClass, noticeDate, normalizePortal,
-  hitTags, hitPlace, parseFavorites, withFavorite, withoutFavorite, FAVORITES_MAX
+  hitTags, hitPlace, favoriteUrl, parseFavorites, withFavorite, withoutFavorite, FAVORITES_MAX
 } from "../themes/intraportal/assets/intraportal.js";
 
 describe("localized(): a text of the file in the language of the page", () => {
@@ -48,7 +48,8 @@ describe("safeLink(): an address a tile or a notice may carry", () => {
   it.each([
     "javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "java\tscript:alert(1)", "data:text/html,<script>1</script>",
     "vbscript:msgbox(1)", "file:///etc/passwd", "ftp://example.com/x", "smb://server/share", "blob:https://x/1", "",
-    "http://[bad", "https://x/\u0000", "https://x/\nfoo", "//evil.example/x"
+    "http://[bad", "https://x/\u0000", "https://x/\nfoo", "//evil.example/x",
+    "\\\\evil.example/x", "/\\evil.example/x", "\\evil.example", "search?q=a\\b"
   ])("refuses %j", (input) => {
     expect(safeLink(input)).toBe("");
   });
@@ -187,6 +188,24 @@ describe("hitPlace()", () => {
   });
   it("is empty for an address that does not parse", () => {
     for (const v of ["", "not a url", null, undefined, 3]) expect(hitPlace(v)).toBe("");
+  });
+});
+
+describe("favoriteUrl(): the address a favorite keeps", () => {
+  it.each([
+    "https://intra.example/hr/leave.html", "http://intra.example/", "smb://fileserver/share/a.pdf", "file://fileserver/share/a.pdf", "file:///C:/docs/a.pdf",
+    "ftp://ftp.example/pub/a.txt", "s3://bucket/key.pdf", "gcs://bucket/key.pdf", "storage:bucket/key", "smb1://old/share/x"
+  ])("keeps %s (a result links to it)", (u) => { expect(favoriteUrl(u)).toBe(u); });
+  it.each([
+    "javascript:alert(1)", "data:text/html,x", "vbscript:x", "blob:https://x/1", "about:blank", "go/?rt=1&queryId=q&docId=d", "#", "/relative/path", "//evil.example/x", "",
+    "https://x/\\y", "https://x/\u0000", null, undefined, 5, {}
+  ])("refuses %j", (u) => { expect(favoriteUrl(u)).toBe(""); });
+  it("is what the list keeps: a file server's document stays, the link of one search does not", () => {
+    const list = withFavorite([], { id: "d1", title: "Rules", url: "smb://fileserver/share/rules.pdf" });
+    expect(list).toEqual([{ id: "d1", title: "Rules", url: "smb://fileserver/share/rules.pdf" }]);
+    expect(withFavorite(list, { id: "d2", title: "Dead", url: "go/?rt=1&docId=d2" })).toBe(list);
+    expect(withFavorite(list, { id: "d3", title: "Dead", url: "#" })).toBe(list);
+    expect(parseFavorites([{ id: "d1", title: "Rules", url: "go/?rt=1" }])).toEqual([]);
   });
 });
 

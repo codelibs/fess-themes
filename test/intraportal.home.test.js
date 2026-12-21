@@ -50,6 +50,8 @@ describe("loadPortal(): the file", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("themes/intraportal/assets/portal.json");
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: "no-cache", credentials: "same-origin" });
+    // a request that hangs is given up (the signal times out), so the home view never waits for it for ever
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(p.title).toBe("社内ポータル");
     expect(p.links[0].items.map(i => i.title)).toEqual(["Policies", "Wiki", '<img src=x onerror="window.__xss=1">']);
     expect(p.notices[0].title).toBe("Year-end schedule");
@@ -139,6 +141,7 @@ describe("renderPortal(): the tiles and the notices", () => {
     const a = items[0].querySelector("a.ip-notice-title");
     expect(a.getAttribute("href")).toBe("https://news.example/1");
     expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(a.querySelector(".visually-hidden").textContent).toContain("portal.new_tab");
     expect(items[0].querySelector(".ip-notice-body").textContent).toBe("Closed 12/29 - 1/3");
     expect(items[1].querySelector("a")).toBeNull();
     expect(document.getElementById("portal-notices-card").hidden).toBe(false);
@@ -198,13 +201,13 @@ describe("the favorites kept in this browser", () => {
     expect(document.getElementById("favorites-hint").textContent).toBe("portal.favorites_empty");
     expect(document.querySelectorAll("#home-favorites li")).toHaveLength(0);
   });
-  it("lists what was starred, newest first, as links that open in a tab of their own", async () => {
+  it("lists what was starred, newest first, as links to the document's own address", async () => {
     const { portal } = await loadPortalModule();
     portal.rememberFavorite(entry(1)); portal.rememberFavorite(entry(2));
     portal.renderFavorites(true);
     const links = [...document.querySelectorAll("#home-favorites a")];
     expect(links.map(a => a.textContent)).toEqual(["Doc 2", "Doc 1"]);
-    expect(links[0].getAttribute("rel")).toBe("noopener noreferrer");
+    expect(links.map(a => a.getAttribute("href"))).toEqual(["https://x.example/2", "https://x.example/1"]);
     expect(document.getElementById("favorites-hint").textContent).toBe("portal.favorites_scope");
   });
   it("takes an entry off the list on its button and puts the focus on the panel's title", async () => {
@@ -268,11 +271,11 @@ describe("the home view booted over the real page", () => {
   beforeEach(() => { resetDom(); setLocation("/"); });
   afterEach(() => { if (detach) detach(); detach = undefined; });
 
-  const boot = async (config, fetchImpl) => {
+  const boot = async (config, fetchImpl, wait = 20) => {
     vi.stubGlobal("fetch", vi.fn(fetchImpl));
     const booted = await bootApp(THEME, config, { get: async (path) => (path === "/popular-words" ? { popular_words: ["alpha", "beta", "gamma"] } : { authenticated: false }) });
     detach = booted.detach;
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, wait));
     return booted;
   };
 
@@ -286,6 +289,16 @@ describe("the home view booted over the real page", () => {
     expect(document.getElementById("home-search-form")).not.toBeNull();
     expect(document.getElementById("contentQuery")).not.toBeNull();
   });
+  it("draws the favorites at once, also while the request for the file has not been answered", async () => {
+    localStorage.setItem("ip.favorites", JSON.stringify([{ id: "d1", title: "Doc 1", url: "smb://fileserver/share/1.pdf" }]));
+    setLocation("/#favorites");
+    // main() gives the file 1.5 s before it shows the page: wait that long, the request never answers
+    await boot({ features: { user_favorite: true }, notifications: {} }, () => new Promise(() => {}), 1800);
+    expect(document.getElementById("favorites").hidden).toBe(false);
+    expect([...document.querySelectorAll("#home-favorites a")].map(a => a.getAttribute("href"))).toEqual(["smb://fileserver/share/1.pdf"]);
+    expect(document.activeElement.id).toBe("favorites-title");
+    expect(document.getElementById("portal-grid").classList.contains("ip-grid--solo")).toBe(true);
+  }, 10000);
   it("keeps the search, and the other panels, when the file is missing", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await boot({ features: { popular_word: true }, notifications: {} }, async () => jsonResponse(null, { ok: false, status: 404 }));

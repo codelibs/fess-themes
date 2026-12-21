@@ -745,7 +745,8 @@ function renderResults(env) {
       addFavorite(docId, btn, li.dataset.queryId || "", () => ({
         id: docId,
         title: link ? link.textContent.trim() : "",
-        url: link ? (link.getAttribute("data-uri") || link.getAttribute("href") || "") : ""
+        // the address the result is for (data-uri; empty when its scheme is not one to link to), not the /go/ link of this search
+        url: link ? (link.getAttribute("data-uri") || "") : ""
       }));
     });
   });

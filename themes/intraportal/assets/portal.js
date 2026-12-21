@@ -38,7 +38,9 @@ export function loadPortal(locale) {
   if (loading) return loading;
   loading = (async () => {
     try {
-      const res = await fetch(PORTAL_URL, { cache: "no-cache", credentials: "same-origin", headers: { Accept: "application/json" } });
+      // A request that hangs (a proxy holding the connection) is given up after 8 s: the home view does not wait for it.
+      const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined;
+      const res = await fetch(PORTAL_URL, { cache: "no-cache", credentials: "same-origin", headers: { Accept: "application/json" }, signal });
       if (!res.ok) throw new Error("HTTP " + res.status);
       // A server that answers an unknown file with the app's index.html (spaFallback) is "not JSON" here, as it should be.
       const raw = await res.json();
@@ -52,6 +54,11 @@ export function loadPortal(locale) {
   return loading;
 }
 
+/** What a screen reader hears after a link that opens in a tab of its own. */
+function newTabHint() {
+  return node("span", "visually-hidden", " " + t("portal.new_tab"));
+}
+
 function renderTile(tile) {
   const a = node("a", "ip-tile");
   a.href = tile.url;
@@ -62,10 +69,7 @@ function renderTile(tile) {
   icon.appendChild(node("i", "fa fa-fw " + tile.icon));
   const text = node("span", "ip-tile-text");
   const title = node("span", "ip-tile-title", tile.title);
-  if (tile.external) {
-    const hint = node("span", "visually-hidden", " " + t("portal.new_tab"));
-    title.appendChild(hint);
-  }
+  if (tile.external) title.appendChild(newTabHint());
   text.appendChild(title);
   if (tile.description) text.appendChild(node("span", "ip-tile-desc", tile.description));
   a.append(icon, text);
@@ -115,7 +119,7 @@ function renderNotices(notices) {
     if (url) {
       title = node("a", "ip-notice-title", n.title);
       title.href = url;
-      if (/^https?:\/\//i.test(url)) { title.target = "_blank"; title.rel = "noopener noreferrer"; }
+      if (/^https?:\/\//i.test(url)) { title.target = "_blank"; title.rel = "noopener noreferrer"; title.appendChild(newTabHint()); }
     } else {
       title = node("span", "ip-notice-title", n.title);
     }
@@ -243,7 +247,6 @@ export function renderFavorites(enabled) {
     const li = node("li", "ip-favorite");
     const a = node("a", "ip-favorite-link", f.title);
     a.href = f.url;
-    if (/^https?:\/\//i.test(f.url)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
     const remove = node("button", "ip-favorite-remove");
     remove.type = "button";
     remove.setAttribute("aria-label", t("portal.favorites_remove", { title: f.title }));

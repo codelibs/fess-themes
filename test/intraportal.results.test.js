@@ -110,6 +110,19 @@ describe("the star", () => {
     expect(starred()).toEqual([{ id: "d2", title: "Doc Two", url: "https://ex.com/2" }]);
     expect(rows[1].querySelector(".favorite-btn").getAttribute("aria-pressed")).toBe("true");
   });
+  it("keeps the address of a file server's document (smb:, file:), which is what the result itself links to", async () => {
+    const smb = { ...SAMPLE_DOCS[0], doc_id: "f1", content_title: "Rules", title: "Rules", url: "smb://fileserver/share/rules.pdf", url_link: "smb://fileserver/share/rules.pdf" };
+    const { rows } = await render([smb], { authenticated: true, post: async () => ({ favorite: true, count: 1 }) });
+    await clickStar(rows, 0);
+    expect(starred()).toEqual([{ id: "f1", title: "Rules", url: "smb://fileserver/share/rules.pdf" }]);
+  });
+  it("keeps nothing of a document whose address the page may not link to (the star is still the server's)", async () => {
+    const odd = { ...SAMPLE_DOCS[0], doc_id: "f2", url: "javascript:alert(1)", url_link: "javascript:alert(1)" };
+    const { flow, rows } = await render([odd], { authenticated: true, post: async () => ({ favorite: true, count: 1 }) });
+    await clickStar(rows, 0);
+    expect(flow.post).toHaveBeenCalledTimes(1);
+    expect(starred()).toEqual([]);
+  });
   it("puts nothing there when the server refuses (a guest is sent to the login dialog instead)", async () => {
     const refusal = Object.assign(new Error("auth"), { code: "auth_required", httpStatus: 401 });
     const { rows } = await render(SAMPLE_DOCS, { post: async () => { throw refusal; } });

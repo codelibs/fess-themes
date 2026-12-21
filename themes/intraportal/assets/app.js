@@ -210,12 +210,29 @@ async function renderHomePopularWords() {
 
 /**
  * The portal part of the home view: the title, the quick-link tiles and the notices of assets/portal.json (read
- * once, before the page was shown), and the favorites kept in this browser. A file that could not be used gave
- * an empty portal: the two panels stay hidden.
+ * once, before the page was shown, or when it arrives). A file that could not be used gave an empty portal: the two
+ * panels stay hidden.
  */
 async function renderHomePortal() {
   portal.renderPortal(await portal.loadPortal(i18n.getLocale()));
+}
+
+/**
+ * The favorites kept in this browser. Drawn at once, not after the file: a request that hangs must not hold them back.
+ * "Favorites" in the header leads here: the panel is then the focus target, not the search box.
+ */
+function renderHomeFavorites() {
   portal.renderFavorites(!!api.getConfig()?.features?.user_favorite);
+  if (location.hash !== "#favorites") return;
+  // Deferred, like the search box's focus: showView() has queued the focus of the view's heading, which this must follow.
+  Promise.resolve().then(() => {
+    const heading = document.getElementById("favorites-title");
+    if (heading && !document.getElementById("favorites").hidden) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus();
+      if (typeof heading.scrollIntoView === "function") heading.scrollIntoView();
+    }
+  });
 }
 
 /** Attach the home view search form submit handler and render popular words. */
@@ -295,17 +312,8 @@ function attachHomeView() {
   } else {
     renderHomeFlash(null);
   }
-  renderHomePortal().then(() => {
-    // "Favorites" in the header leads here: the panel is the target, not the search box.
-    if (location.hash === "#favorites") {
-      const heading = document.getElementById("favorites-title");
-      if (heading && !document.getElementById("favorites").hidden) {
-        heading.setAttribute("tabindex", "-1");
-        heading.focus();
-        if (typeof heading.scrollIntoView === "function") heading.scrollIntoView();
-      }
-    }
-  });
+  renderHomeFavorites();
+  renderHomePortal().catch(e => console.warn("[intraportal] the portal could not be drawn:", e && e.message ? e.message : e));
   renderHomePopularWords();
 }
 
