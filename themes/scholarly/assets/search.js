@@ -1563,12 +1563,15 @@ export function runFromUrl() {
   state.exQ = [];
   for (const v of new Set(params.getAll("ex_q"))) {
     if (v === "") continue;
-    const facet = parseFacetClause(v, facetFieldsFor(api.getConfig()));
+    // The year first: pub_year is also a facet field, and pub_year:2019 reads as a value of it, which the timeline
+    // would not know as its selection (no bar pressed, and a press would add the clause a second time).
+    // A second year clause is not a selection of the timeline and stays as it is.
     const year = parseYearClause(v);
-    if (facet) {
-      (state.facets[facet.field] = state.facets[facet.field] || []).push(facet.value);
-    } else if (year && !state.year) {
+    const facet = year ? null : parseFacetClause(v, facetFieldsFor(api.getConfig()));
+    if (year && !state.year) {
       state.year = year;
+    } else if (facet) {
+      (state.facets[facet.field] = state.facets[facet.field] || []).push(facet.value);
     } else if (facetQueryValues.has(v)) {
       state.facetQueries.push(v);
     } else {

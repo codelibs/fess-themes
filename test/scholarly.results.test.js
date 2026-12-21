@@ -442,6 +442,85 @@ describe("scholarly: the refine rail", () => {
   });
 });
 
+describe("scholarly: one year in the address", () => {
+  const YEARS = [{ name: "pub_year", result: [{ value: "2019", count: 3 }, { value: "2021", count: 5 }] }];
+
+  async function fromUrl(url) {
+    setLocation(url);
+    const flow = await loadFlow();
+    installDispatch(flow.get, { search: makeSearchEnv([FULL, STOCK], { facet_field: YEARS }) });
+    mountBody(SEARCH_FIXTURE);
+    flow.mod.runFromUrl();
+    await settle();
+    return flow;
+  }
+  const lastSearch = (flow) => flow.get.mock.calls.filter((c) => c[0] === "/search").at(-1)[1];
+  const bars = () => [...$("facet-body").querySelectorAll(".sc-bars button.sc-bar")];
+
+  it("is the selection of the timeline and not a value of the pub_year facet", async () => {
+    // pub_year is in facet_fields of CFG, which is what used to make the clause read as a facet value
+    const flow = await fromUrl("/search?q=engine&ex_q=pub_year:2019");
+    expect(flow.mod._state.year).toEqual({ from: 2019, to: 2019 });
+    expect(flow.mod._state.facets.pub_year).toBeUndefined();
+    expect(lastSearch(flow).ex_q).toEqual(["pub_year:2019"]);
+    expect(bars().map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+    expect(text($("active-chips"))).toContain("Year: 2019");
+    expect(new URLSearchParams(location.search).getAll("ex_q")).toEqual(["pub_year:2019"]);
+  });
+
+  it("is released by pressing its bar again, not doubled", async () => {
+    const flow = await fromUrl("/search?q=engine&ex_q=pub_year:2019");
+    bars()[0].click();
+    await settle();
+    expect(flow.mod._state.year).toBeNull();
+    expect(lastSearch(flow).ex_q).toBeUndefined();
+    expect(bars().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
+    expect(location.search).not.toContain("pub_year");
+  });
+
+  it("is replaced by the year of another bar once released and pressed", async () => {
+    const flow = await fromUrl("/search?q=engine&ex_q=pub_year:2019");
+    bars()[0].click();
+    await settle();
+    bars()[1].click();
+    await settle();
+    expect(lastSearch(flow).ex_q).toEqual(["pub_year:2021"]);
+  });
+
+  it("is kept when the sort changes", async () => {
+    const flow = await fromUrl("/search?q=engine&ex_q=pub_year:2019");
+    $("sc-sort").value = "pub_year.desc";
+    $("sc-sort").dispatchEvent(new Event("change", { bubbles: true }));
+    const params = new URLSearchParams(flow.navigate.mock.calls.at(-1)[0].split("?")[1]);
+    expect(params.getAll("ex_q")).toEqual(["pub_year:2019"]);
+    expect(params.get("sort")).toBe("pub_year.desc");
+  });
+
+  it("is read the same when the server does not list pub_year as a facet field", async () => {
+    setLocation("/search?q=engine&ex_q=pub_year:2019");
+    const flow = await loadFlow({ ...CFG, facet_fields: ["label"] });
+    installDispatch(flow.get, { search: makeSearchEnv([FULL], { facet_field: YEARS }) });
+    mountBody(SEARCH_FIXTURE);
+    flow.mod.runFromUrl();
+    await settle();
+    expect(flow.mod._state.year).toEqual({ from: 2019, to: 2019 });
+    expect(flow.mod._state.facets.pub_year).toBeUndefined();
+  });
+
+  it("leaves a second year clause of the address as it is", async () => {
+    const flow = await fromUrl("/search?q=engine&ex_q=pub_year:2019&ex_q=pub_year:2020");
+    expect(flow.mod._state.year).toEqual({ from: 2019, to: 2019 });
+    expect(flow.mod._state.exQ).toEqual(["pub_year:2020"]);
+    expect(lastSearch(flow).ex_q).toEqual(["pub_year:2019", "pub_year:2020"]);
+  });
+
+  it("reads a range of years back as before", async () => {
+    const flow = await fromUrl("/search?q=engine&ex_q=pub_year:%5B2010%20TO%202019%5D");
+    expect(flow.mod._state.year).toEqual({ from: 2010, to: 2019 });
+    expect(flow.mod._state.facets.pub_year).toBeUndefined();
+  });
+});
+
 describe("scholarly: sort", () => {
   async function searched(cfg = CFG) {
     const flow = await loadFlow(cfg);
