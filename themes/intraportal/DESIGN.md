@@ -94,8 +94,10 @@ host / folder / page.html   (copy)    <- the address
 The server can **add** a favorite but has no call that lists them. The home view therefore keeps a
 list **in the browser**: starring a result puts `{id, title, url}` in `localStorage` (key
 `ip.favorites`, one list per signed-in user, 10 entries). The list is cleared at logout and is never
-shown to a different signed-in user. It is labelled as what it is ("Documents you starred in this
-browser"). An empty list says how to fill it. The alternative — pretending the panel is the server's
+shown to a different signed-in user. An entry keeps the address the result links to (also a file server's
+`smb:` / `file:` address; the `/go/` link of one search would be dead tomorrow). It is labelled as what it is
+("Documents you starred in this browser"). An empty list says how to fill it. The panel is drawn before and
+independently of `portal.json`: a request for the file that hangs must not hide it. The alternative — pretending the panel is the server's
 list — was rejected: a favorite made elsewhere would silently be missing.
 
 ## Visual language
@@ -151,7 +153,7 @@ a portal: an important notice.
 
 - every string goes in through `textContent` — there is no `innerHTML` for it anywhere;
 - an address passes `safeLink()` (relative, `http`, `https`, `mailto`, `tel`; nothing else, no control characters,
-  no scheme-relative `//host`);
+  no backslash, no scheme-relative `//host`; a relative address must resolve to the page's own origin);
 - an icon is one `[a-z0-9-]` class name;
 - counts and lengths are bounded (8 groups, 24 tiles, 6 notices, titles 80/120 characters);
 - one bad entry is dropped, not the file; a file that is not an object is an empty portal;

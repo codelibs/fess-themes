@@ -59,7 +59,7 @@ Everything the portal shows that is *yours* — the title, the tiles, the notice
 - **Languages.** Any text is a plain string, or an object keyed by locale (`en`, `ja`, `pt-BR`, …):
   the visitor's locale, then its language, then `en`, then the first value.
 - **Addresses (`url`).** A relative path (`search?q=…`, `help`, `/wiki/`), `http`, `https`, `mailto` or
-  `tel`. Anything else (`javascript:`, `data:`, `file:`, `//host/…`) makes the tile or the link disappear.
+  `tel`. Anything else (`javascript:`, `data:`, `file:`, `//host/…`, an address with a backslash) makes the tile or the link disappear.
   `search…`, `search/advance`, `help`, `chat` and `./` are followed inside the page; an `http(s)` address
   opens in a tab of its own (`rel="noopener noreferrer"`, announced to a screen reader).
 - **Safe by construction.** Every text is put on the page as text, never as HTML: a title with `<b>` shows
@@ -70,8 +70,9 @@ Everything the portal shows that is *yours* — the title, the tiles, the notice
 - **A bad entry costs only itself.** A tile with no title or an unsafe address, a notice with no title
   is skipped; the rest is shown.
 - **If the file is missing or broken** (404, not JSON, a server that answers an unknown file with the
-  app's own page) the title falls back to the bundle's line, the tile and notice panels are hidden and
-  the console says why. **Search, popular words and favorites keep working.**
+  app's own page, a request that hangs for more than 8 seconds) the title falls back to the bundle's line, the
+  tile and notice panels are hidden and the console says why. **Search, popular words and favorites keep
+  working** (the page waits at most 1.5 seconds for the file before it is shown; the tiles then appear when it arrives).
 - **Not for secrets.** A theme's files are served to anyone who can open the site — also before
   sign-in when *Login required* is on. Do not put in `portal.json` what a visitor who is not signed in
   must not read.
@@ -158,7 +159,12 @@ row with its tag row, and the favorites list. See `DESIGN.md` for why it looks t
    (`localStorage`, key `ip.favorites`, one list per signed-in user, cleared at logout). A favorite made on
    another browser, or before the theme was installed, is on the server but not in the panel. The star of a
    result is the server's truth. Removing an entry from the panel does not remove the server-side favorite
-   (the API has no way to do that).
+   (the API has no way to do that). An entry keeps the address the result itself links to, so a document on
+   a file server (`smb:`, `file:`, `ftp:`, `s3:` …) is listed too (a browser may refuse to open `file:` and `smb:`
+   from a web page, as it does from the result list); a document whose scheme the page may not link to is
+   starred on the server and not listed. A session that ends **without** a logout (a timeout) leaves the list in
+   the browser's storage under that user's own key: it is shown only to that user again, and is cleared by the
+   next logout.
 2. **A removed or renamed document stays in the panel** until you remove it there; the list stores the
    title and address of the moment it was starred.
 3. **Tags need the server setting** above. Without it a hit has the address line only.
