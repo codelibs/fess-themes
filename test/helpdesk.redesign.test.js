@@ -364,7 +364,8 @@ describe("helpdesk: stylesheet contract (accessibility)", () => {
   it("carries a reduced-motion block that stops animations and transitions", () => {
     const blocks = [...CSS.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
     expect(blocks).toMatch(/animation-duration/);
-    expect(blocks).toMatch(/transition-duration/);
+    // `none`, not a tiny duration: see loading-hidden.test.js (a running transition delays the page being shown to Firefox and Safari)
+    expect(blocks).toMatch(/\*[^{]*\{[^}]*transition:\s*none\s*!important/);
   });
 
   it("gives the size buttons on the navy header a 3:1 border (the mock's grey was 3.4:1 on its own navy but 1.0 on the pressed fill)", () => {

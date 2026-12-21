@@ -990,7 +990,10 @@ div.hd-ai-src .hd-ai-src-title { color: var(--hd-ink); text-decoration: none; }
  * MOTION AND FORCED COLORS
  * ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+  /* No transition at all, not a .001ms one: the page is shown by taking visibility: hidden off (theme-init.js), and
+     where a transition is running Firefox and Safari still report the element as hidden for a moment, so the focus()
+     that a view makes right after the boot (the search box of the home page) would not take. */
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
   .hd-ai-caret, .hd-ai-skel-line { animation: none !important; }
   .spinner-border { animation: none; border-right-color: currentColor; }
 }
