@@ -100,6 +100,21 @@ describe("messages", () => {
     for (const k of used) expect(en[k], k).toBeTypeOf("string");
   });
 
+  it("has the English text of every wiki.* message in index.html as the words shown before the bundle is loaded", () => {
+    const html = read("index.html");
+    let n = 0;
+    for (const m of html.matchAll(/data-i18n="(wiki\.[a-z_]+)"[^>]*>([^<]*)</g)) { expect(m[2], m[1]).toBe(en[m[1]]); n++; }
+    for (const m of html.matchAll(/aria-label="([^"]*)"[^>]*data-i18n-aria-label="(wiki\.[a-z_]+)"/g)) { expect(m[1], m[2]).toBe(en[m[2]]); n++; }
+    expect(n).toBeGreaterThan(6);
+  });
+
+  it("says the same range in every language: the filters are 7, 30 and 365 days, so no language may read them as a calendar week, month or year", () => {
+    for (const l of ["de", "es", "fr", "pt-BR", "it", "nl", "pl", "tr", "hi", "ru", "id"]) {
+      const b = JSON.parse(read("i18n", `messages.${l}.json`));
+      expect([b["wiki.updated_week"], b["wiki.updated_month"], b["wiki.updated_year"]].map((x) => (x.match(/\d+/) || [])[0]), l).toEqual(["7", "30", "365"]);
+    }
+  });
+
   it("keeps the placeholders of every message in every language", () => {
     const holes = (s) => [...s.matchAll(/\{[0-9a-z]+\}/g)].map((m) => m[0]).sort();
     for (const l of LOCALES) {

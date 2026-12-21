@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Przestrzenie, aktualizacje i aktualność",
-      "html": "<p>Lista po lewej pokazuje <strong>przestrzenie</strong> wiki. Wybierz jedną, aby przeszukać tylko jej strony; wybierz <em>Wszystkie przestrzenie</em>, aby znów szukać wszędzie.</p><p><strong>Aktualizacja</strong> zostawia strony edytowane w ostatnim tygodniu, miesiącu lub roku. Data jest datą samej strony, a nie dniem zaindeksowania.</p><p>Każdy wynik pokazuje czterostopniowy wskaźnik i informację, jak dawno edytowano stronę. Strona, której nie edytowano od ponad roku, jest oznaczona jako <em>Może być nieaktualne</em>: sprawdź ją, zanim jej zaufasz.</p><p>Nad wynikami wybierz <em>Najlepsze dopasowanie</em> lub <em>Ostatnio zaktualizowane</em>, aby zmienić kolejność.</p>"
+      "html": "<p>Lista po lewej pokazuje <strong>przestrzenie</strong> wiki. Wybierz jedną, aby przeszukać tylko jej strony; wybierz <em>Wszystkie przestrzenie</em>, aby znów szukać wszędzie.</p><p><strong>Aktualizacja</strong> zostawia strony edytowane w ciągu ostatnich 7, 30 lub 365 dni. Data jest datą samej strony, a nie dniem zaindeksowania.</p><p>Każdy wynik pokazuje czterostopniowy wskaźnik i informację, jak dawno edytowano stronę. Strona, której nie edytowano od ponad roku, jest oznaczona jako <em>Może być nieaktualne</em>: sprawdź ją, zanim jej zaufasz.</p><p>Nad wynikami wybierz <em>Najlepsze dopasowanie</em> lub <em>Ostatnio zaktualizowane</em>, aby zmienić kolejność.</p>"
     },
     {
       "id": "operators",

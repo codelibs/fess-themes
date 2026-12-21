@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Alanlar, güncellemeler ve güncellik",
-      "html": "<p>Soldaki liste wiki'nin <strong>alanlarını</strong> gösterir. Yalnızca o alanın sayfalarında aramak için birini seçin; yeniden her yerde aramak için <em>Tüm alanlar</em>'ı seçin.</p><p><strong>Güncelleme</strong>, son bir hafta, ay veya yıl içinde düzenlenen sayfaları bırakır. Tarih, dizine eklendiği gün değil, sayfanın kendi tarihidir.</p><p>Her sonuç dört kademeli bir gösterge ve sayfanın ne kadar önce düzenlendiğini gösterir. Bir yıldan uzun süredir düzenlenmeyen sayfa <em>Güncel olmayabilir</em> diye işaretlenir: güvenmeden önce kontrol edin.</p><p>Sıralamayı değiştirmek için sonuçların üstündeki <em>En iyi eşleşme</em> veya <em>Son güncellenenler</em>'i kullanın.</p>"
+      "html": "<p>Soldaki liste wiki'nin <strong>alanlarını</strong> gösterir. Yalnızca o alanın sayfalarında aramak için birini seçin; yeniden her yerde aramak için <em>Tüm alanlar</em>'ı seçin.</p><p><strong>Güncelleme</strong>, son 7, 30 veya 365 gün içinde düzenlenen sayfaları bırakır. Tarih, dizine eklendiği gün değil, sayfanın kendi tarihidir.</p><p>Her sonuç dört kademeli bir gösterge ve sayfanın ne kadar önce düzenlendiğini gösterir. Bir yıldan uzun süredir düzenlenmeyen sayfa <em>Güncel olmayabilir</em> diye işaretlenir: güvenmeden önce kontrol edin.</p><p>Sıralamayı değiştirmek için sonuçların üstündeki <em>En iyi eşleşme</em> veya <em>Son güncellenenler</em>'i kullanın.</p>"
     },
     {
       "id": "operators",

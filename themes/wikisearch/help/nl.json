@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Ruimtes, updates en actualiteit",
-      "html": "<p>De lijst links toont de <strong>ruimtes</strong> van de wiki. Kies er een om alleen die pagina's te doorzoeken; kies <em>Alle ruimtes</em> om weer overal te zoeken.</p><p><strong>Bijgewerkt</strong> houdt de pagina's over die in de afgelopen week, maand of jaar zijn bewerkt. De datum is die van de pagina zelf, niet de dag van indexering.</p><p>Elk resultaat toont een meter met vier stappen en hoe lang geleden de pagina is bewerkt. Een pagina die langer dan een jaar niet is bewerkt, krijgt <em>Mogelijk verouderd</em>: controleer haar voordat je erop vertrouwt.</p><p>Gebruik <em>Beste overeenkomst</em> of <em>Onlangs bijgewerkt</em> boven de resultaten om de volgorde te wijzigen.</p>"
+      "html": "<p>De lijst links toont de <strong>ruimtes</strong> van de wiki. Kies er een om alleen die pagina's te doorzoeken; kies <em>Alle ruimtes</em> om weer overal te zoeken.</p><p><strong>Bijgewerkt</strong> houdt de pagina's over die in de afgelopen 7, 30 of 365 dagen zijn bewerkt. De datum is die van de pagina zelf, niet de dag van indexering.</p><p>Elk resultaat toont een meter met vier stappen en hoe lang geleden de pagina is bewerkt. Een pagina die langer dan een jaar niet is bewerkt, krijgt <em>Mogelijk verouderd</em>: controleer haar voordat je erop vertrouwt.</p><p>Gebruik <em>Beste overeenkomst</em> of <em>Onlangs bijgewerkt</em> boven de resultaten om de volgorde te wijzigen.</p>"
     },
     {
       "id": "operators",

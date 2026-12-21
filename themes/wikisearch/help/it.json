@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Spazi, aggiornamenti e freschezza",
-      "html": "<p>L'elenco a sinistra mostra gli <strong>spazi</strong> del wiki. Scegline uno per cercare solo nelle sue pagine; scegli <em>Tutti gli spazi</em> per cercare di nuovo ovunque.</p><p><strong>Aggiornamento</strong> mantiene le pagine modificate nell'ultima settimana, nell'ultimo mese o nell'ultimo anno. La data è quella della pagina stessa, non il giorno dell'indicizzazione.</p><p>Ogni risultato mostra un indicatore a quattro livelli e quanto tempo fa la pagina è stata modificata. Una pagina non modificata da più di un anno è segnata come <em>Potrebbe essere obsoleto</em>: controllala prima di fidarti.</p><p>Usa <em>Migliore corrispondenza</em> o <em>Aggiornati di recente</em> sopra i risultati per cambiare l'ordine.</p>"
+      "html": "<p>L'elenco a sinistra mostra gli <strong>spazi</strong> del wiki. Scegline uno per cercare solo nelle sue pagine; scegli <em>Tutti gli spazi</em> per cercare di nuovo ovunque.</p><p><strong>Aggiornamento</strong> mantiene le pagine modificate negli ultimi 7, 30 o 365 giorni. La data è quella della pagina stessa, non il giorno dell'indicizzazione.</p><p>Ogni risultato mostra un indicatore a quattro livelli e quanto tempo fa la pagina è stata modificata. Una pagina non modificata da più di un anno è segnata come <em>Potrebbe essere obsoleto</em>: controllala prima di fidarti.</p><p>Usa <em>Migliore corrispondenza</em> o <em>Aggiornati di recente</em> sopra i risultati per cambiare l'ordine.</p>"
     },
     {
       "id": "operators",

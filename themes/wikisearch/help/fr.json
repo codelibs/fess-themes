@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Espaces, mises à jour et fraîcheur",
-      "html": "<p>La liste de gauche présente les <strong>espaces</strong> du wiki. Choisissez-en un pour ne chercher que dans ses pages ; choisissez <em>Tous les espaces</em> pour chercher de nouveau partout.</p><p><strong>Mise à jour</strong> garde les pages modifiées durant la dernière semaine, le dernier mois ou la dernière année. La date est celle de la page elle-même, pas le jour de son indexation.</p><p>Chaque résultat affiche un indicateur à quatre niveaux et depuis quand la page a été modifiée. Une page non modifiée depuis plus d'un an est signalée <em>Peut être obsolète</em> : vérifiez-la avant de vous y fier.</p><p>Utilisez <em>Pertinence</em> ou <em>Mis à jour récemment</em> au-dessus des résultats pour changer l'ordre.</p>"
+      "html": "<p>La liste de gauche présente les <strong>espaces</strong> du wiki. Choisissez-en un pour ne chercher que dans ses pages ; choisissez <em>Tous les espaces</em> pour chercher de nouveau partout.</p><p><strong>Mise à jour</strong> garde les pages modifiées au cours des 7, 30 ou 365 derniers jours. La date est celle de la page elle-même, pas le jour de son indexation.</p><p>Chaque résultat affiche un indicateur à quatre niveaux et depuis quand la page a été modifiée. Une page non modifiée depuis plus d'un an est signalée <em>Peut être obsolète</em> : vérifiez-la avant de vous y fier.</p><p>Utilisez <em>Pertinence</em> ou <em>Mis à jour récemment</em> au-dessus des résultats pour changer l'ordre.</p>"
     },
     {
       "id": "operators",

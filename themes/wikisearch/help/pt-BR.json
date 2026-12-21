@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Espaços, atualizações e atualidade",
-      "html": "<p>A lista à esquerda mostra os <strong>espaços</strong> do wiki. Escolha um para pesquisar só as páginas dele; escolha <em>Todos os espaços</em> para pesquisar tudo de novo.</p><p><strong>Atualização</strong> mantém as páginas editadas na última semana, no último mês ou no último ano. A data é a da própria página, não o dia em que foi indexada.</p><p>Cada resultado mostra um indicador de quatro níveis e há quanto tempo a página foi editada. Uma página sem edição há mais de um ano aparece como <em>Pode estar desatualizado</em>: confira-a antes de confiar nela.</p><p>Use <em>Melhor correspondência</em> ou <em>Atualizados recentemente</em> acima dos resultados para mudar a ordem.</p>"
+      "html": "<p>A lista à esquerda mostra os <strong>espaços</strong> do wiki. Escolha um para pesquisar só as páginas dele; escolha <em>Todos os espaços</em> para pesquisar tudo de novo.</p><p><strong>Atualização</strong> mantém as páginas editadas nos últimos 7, 30 ou 365 dias. A data é a da própria página, não o dia em que foi indexada.</p><p>Cada resultado mostra um indicador de quatro níveis e há quanto tempo a página foi editada. Uma página sem edição há mais de um ano aparece como <em>Pode estar desatualizado</em>: confira-a antes de confiar nela.</p><p>Use <em>Melhor correspondência</em> ou <em>Atualizados recentemente</em> acima dos resultados para mudar a ordem.</p>"
     },
     {
       "id": "operators",

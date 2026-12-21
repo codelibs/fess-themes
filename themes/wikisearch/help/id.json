@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Ruang, pembaruan, dan kebaruan",
-      "html": "<p>Daftar di sebelah kiri menampilkan <strong>ruang</strong> wiki. Pilih satu untuk mencari hanya halamannya; pilih <em>Semua ruang</em> untuk mencari semuanya lagi.</p><p><strong>Diperbarui</strong> menyisakan halaman yang disunting dalam seminggu, sebulan, atau setahun terakhir. Tanggalnya adalah tanggal halaman itu sendiri, bukan hari saat diindeks.</p><p>Setiap hasil menampilkan indikator empat tingkat dan sudah berapa lama halaman disunting. Halaman yang tidak disunting lebih dari setahun ditandai <em>Mungkin sudah usang</em>: periksa dulu sebelum mengandalkannya.</p><p>Gunakan <em>Paling sesuai</em> atau <em>Baru diperbarui</em> di atas hasil untuk mengubah urutan.</p>"
+      "html": "<p>Daftar di sebelah kiri menampilkan <strong>ruang</strong> wiki. Pilih satu untuk mencari hanya halamannya; pilih <em>Semua ruang</em> untuk mencari semuanya lagi.</p><p><strong>Diperbarui</strong> menyisakan halaman yang disunting dalam 7, 30, atau 365 hari terakhir. Tanggalnya adalah tanggal halaman itu sendiri, bukan hari saat diindeks.</p><p>Setiap hasil menampilkan indikator empat tingkat dan sudah berapa lama halaman disunting. Halaman yang tidak disunting lebih dari setahun ditandai <em>Mungkin sudah usang</em>: periksa dulu sebelum mengandalkannya.</p><p>Gunakan <em>Paling sesuai</em> atau <em>Baru diperbarui</em> di atas hasil untuk mengubah urutan.</p>"
     },
     {
       "id": "operators",

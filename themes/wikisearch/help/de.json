@@ -8,7 +8,7 @@
     {
       "id": "wiki",
       "title": "Bereiche, Aktualisierungen und Aktualität",
-      "html": "<p>Die Liste links zeigt die <strong>Bereiche</strong> des Wikis. Wählen Sie einen, um nur dessen Seiten zu durchsuchen; mit <em>Alle Bereiche</em> durchsuchen Sie wieder alles.</p><p><strong>Aktualisiert</strong> behält die Seiten, die in der letzten Woche, im letzten Monat oder im letzten Jahr bearbeitet wurden. Das Datum ist das der Seite selbst, nicht der Tag der Indexierung.</p><p>Jedes Ergebnis zeigt eine vierstufige Anzeige und wie lange die Bearbeitung her ist. Eine Seite, die seit mehr als einem Jahr nicht bearbeitet wurde, ist als <em>Möglicherweise veraltet</em> markiert: Prüfen Sie sie, bevor Sie sich darauf verlassen.</p><p>Über den Ergebnissen ändern Sie mit <em>Beste Treffer</em> oder <em>Zuletzt aktualisiert</em> die Reihenfolge.</p>"
+      "html": "<p>Die Liste links zeigt die <strong>Bereiche</strong> des Wikis. Wählen Sie einen, um nur dessen Seiten zu durchsuchen; mit <em>Alle Bereiche</em> durchsuchen Sie wieder alles.</p><p><strong>Aktualisiert</strong> behält die Seiten, die in den letzten 7, 30 oder 365 Tagen bearbeitet wurden. Das Datum ist das der Seite selbst, nicht der Tag der Indexierung.</p><p>Jedes Ergebnis zeigt eine vierstufige Anzeige und wie lange die Bearbeitung her ist. Eine Seite, die seit mehr als einem Jahr nicht bearbeitet wurde, ist als <em>Möglicherweise veraltet</em> markiert: Prüfen Sie sie, bevor Sie sich darauf verlassen.</p><p>Über den Ergebnissen ändern Sie mit <em>Beste Treffer</em> oder <em>Zuletzt aktualisiert</em> die Reihenfolge.</p>"
     },
     {
       "id": "operators",
