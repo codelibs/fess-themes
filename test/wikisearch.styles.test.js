@@ -88,6 +88,13 @@ describe("the page is not marked as loading over the login dialog", () => {
   });
 });
 
+describe("reduced motion", () => {
+  it("stops every transition (a shortened one keeps visibility reported as hidden for a moment in Firefox and Safari)", () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ transition: none !important; \}\s*\}/);
+    expect(css).not.toMatch(/transition-duration:\s*\.?0*1ms/);
+  });
+});
+
 describe("no palette switch, no external font", () => {
   it("does not read prefers-color-scheme and has no @import or remote url()", () => {
     expect(css).not.toMatch(/prefers-color-scheme/);

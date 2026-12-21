@@ -1116,3 +1116,11 @@ footer[role="contentinfo"] {
 .wk-recent-title { min-height: 24px; }
 .active-chip { font-weight: 600; }
 #active-chips { margin-bottom: .75rem; }
+
+/* ---- Reduced motion: no transition at all ----
+   Not a shortened one: a transition that is still running makes Firefox and Safari report a changed visibility as the old
+   value for a moment, so the focus() that the first view makes right after the page is shown (the search box of the home
+   view) would not take. Nothing waits for a transitionend. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
