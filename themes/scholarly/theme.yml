@@ -1,0 +1,31 @@
+apiVersion: fess.codelibs.org/v1
+kind: StaticTheme
+name: scholarly
+displayName: "Scholarly"
+version: "15.11.0"
+author: "CodeLibs Project"
+description: "Scholarly search and library catalogue theme for Fess. Bibliographic records (title, authors, publisher, year, abstract, type badge), a publication-year timeline, type / author / subject facets, newest-first sorting and copyable citations over /api/v2/*. Self-contained, no Bootstrap."
+license: "Apache-2.0"
+homepage: "https://fess.codelibs.org/"
+minFessVersion: "15.11"
+supportedLocales:
+  - en
+  - ja
+  - de
+  - es
+  - fr
+  - ko
+  - pt-BR
+  - zh-CN
+  - hi
+  - id
+  - it
+  - nl
+  - pl
+  - ru
+  - tr
+  - zh-TW
+entry: index.html
+spaFallback: true
+type: static
+thumbnail: thumbnail.png
