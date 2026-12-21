@@ -69,6 +69,36 @@ describe("the tag row of a result", () => {
   });
 });
 
+describe("the chip of a chosen label", () => {
+  it("names the label (the department), not its value", async () => {
+    const flow = await loadSearchFlow(THEME, CFG);
+    installDispatch(flow.get, { search: makeSearchEnv([{ ...SAMPLE_DOCS[0], label: ["hr"] }]) });
+    mountBody(SEARCH_FIXTURE);
+    flow.mod._state.q = "foo";
+    flow.mod._state.facets = { label: ["hr", "unknown"] };
+    await flow.mod.runSearch();
+    await settle();
+    const chips = [...document.querySelectorAll("#active-chips .active-chip")].map(c => c.textContent.trim());
+    expect(chips.some(t => t.includes("人事・総務"))).toBe(true);
+    expect(chips.some(t => t.includes("unknown"))).toBe(true);
+    expect(chips.some(t => /label: hr/.test(t))).toBe(false);
+  });
+});
+
+describe("a search that fails", () => {
+  it.each([["a server error", Object.assign(new Error("boom"), { code: "internal_error", httpStatus: 500 })], ["a dropped connection", Object.assign(new Error("net"), { name: "NetworkError" })]])(
+    "takes the previous results off the page under the message: %s", async (_name, failure) => {
+      const { flow } = await render(SAMPLE_DOCS);
+      expect(document.querySelectorAll("#results > li")).toHaveLength(2);
+      flow.get.mockImplementation(async (path) => { if (path === "/search") throw failure; return {}; });
+      await flow.mod.runSearch();
+      await settle();
+      expect(document.querySelectorAll("#results > li")).toHaveLength(0);
+      expect(document.getElementById("search-error").classList.contains("d-none")).toBe(false);
+      expect(document.getElementById("search-error").textContent).toBeTruthy();
+    });
+});
+
 describe("the star", () => {
   const starred = () => JSON.parse(localStorage.getItem("ip.favorites") || "[]");
   const clickStar = async (rows, i = 0) => { rows[i].querySelector(".favorite-btn").click(); await settle(); await settle(); };

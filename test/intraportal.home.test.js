@@ -304,6 +304,14 @@ describe("the home view booted over the real page", () => {
     expect(document.getElementById("portal-main").hidden).toBe(true);
     expect(document.documentElement.hasAttribute("data-fess-loading")).toBe(false);
   });
+  it("forgets the favorites of this browser when the visitor logs out (also when the logout leaves for the identity provider)", async () => {
+    await boot({ features: { user_favorite: true }, notifications: {} }, async () => jsonResponse(FILE));
+    localStorage.setItem("ip.favorites", JSON.stringify([{ id: "d1", title: "Doc 1", url: "https://x.example/1" }]));
+    localStorage.setItem("ip.favorites:abc", "[]");
+    localStorage.setItem("other", "kept");
+    document.dispatchEvent(new CustomEvent("fess:auth:logout", { detail: { redirecting: true } }));
+    expect(Object.keys(localStorage)).toEqual(["other"]);
+  });
   it("does not offer the favorites link or the panel while the server has favorites off", async () => {
     await boot({ features: { user_favorite: false }, notifications: {} }, async () => jsonResponse(FILE));
     expect(document.getElementById("favorites-nav-item").classList.contains("d-none")).toBe(true);

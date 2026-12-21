@@ -79,6 +79,8 @@ describe("the stylesheet", () => {
     expect(rule(".ip-favorite-remove")).toMatch(/width:\s*1\.75rem/);
     expect(rule(".ip-favorite-remove")).toMatch(/height:\s*1\.75rem/);
     expect(rule(".ip-searchinput")).toMatch(/height:\s*3rem/);
+    expect(css).toMatch(/\.form-check-input \{ width: 1\.5rem; height: 1\.5rem; \}/);
+    expect(css).toMatch(/#options-bar \.badge \{ min-height: 1\.5rem;/);
   });
   it("keeps a long word from widening a tile, a notice, a favorite or a result on a phone", () => {
     for (const sel of [".ip-tile-title", ".ip-tile-desc", ".ip-notice-title", ".ip-notice-body", ".ip-favorite-link", ".ip-title", ".ip-tag"]) {
@@ -100,6 +102,12 @@ describe("the page", () => {
     const home = doc.getElementById("home-view");
     expect([...home.querySelectorAll("h1")].map(h => h.id)).toEqual(["home-title"]);
     expect([...home.querySelectorAll("h2")].map(h => h.id)).toEqual(["portal-notices-title", "home-popular-title", "favorites-title"]);
+  });
+  it("names the results in the outline: an h2 ahead of the result titles, which are h3", () => {
+    const view = doc.getElementById("content-results");
+    expect(view.querySelector("h2#results-heading").classList.contains("visually-hidden")).toBe(true);
+    expect(view.querySelector("h2#results-heading").getAttribute("data-i18n")).toBe("search.results");
+    expect(doc.getElementById("results-heading").compareDocumentPosition(doc.getElementById("results")) & 4).toBeTruthy();
   });
   it("puts the search first on the home view: the band comes before the portal, and the header box is the one of the other views", () => {
     const home = doc.getElementById("home-view");
