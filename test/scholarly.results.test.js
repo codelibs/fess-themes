@@ -294,9 +294,13 @@ describe("scholarly: the refine rail", () => {
   });
 
   it("copies the whole rail, the timeline included, to the mobile panel", async () => {
-    await searched();
+    const flow = await searched();
     expect(groupTitles($("facet-body-mobile"))).toEqual(["Year", "Type", "Author", "Subject", "Publisher"]);
-    expect($("facet-body-mobile").querySelectorAll(".sc-bars a.sc-bar").length).toBe(2);
+    expect($("facet-body-mobile").querySelectorAll(".sc-bars button.sc-bar").length).toBe(2);
+    // a press on the copy in the mobile panel is a press on the bar of the rail
+    $("facet-body-mobile").querySelector(".sc-bars button.sc-bar").click();
+    await settle();
+    expect(lastSearch(flow).ex_q).toEqual(["pub_year:2019"]);
   });
 
   it("draws the year timeline: a control per year with records, an empty slot for the year without, an accessible name each", async () => {
@@ -304,10 +308,10 @@ describe("scholarly: the refine rail", () => {
     const chart = $("facet-body").querySelector(".sc-bars");
     expect(chart.getAttribute("aria-label")).toBe("Publication year");
     const bars = [...chart.children];
-    expect(bars.map((b) => b.tagName + (b.classList.contains("sc-bar-empty") ? ".empty" : ""))).toEqual(["A", "SPAN.empty", "A"]);
+    expect(bars.map((b) => b.tagName + (b.classList.contains("sc-bar-empty") ? ".empty" : ""))).toEqual(["BUTTON", "SPAN.empty", "BUTTON"]);
     expect(bars[0].getAttribute("aria-label")).toBe("Records in 2019: 3");
     expect(bars[2].getAttribute("aria-label")).toBe("Records in 2021: 5");
-    expect(bars[0].getAttribute("role")).toBe("button");
+    expect(bars[0].type).toBe("button");
     expect(bars[0].getAttribute("aria-pressed")).toBe("false");
     expect(bars[2].querySelector(".sc-bar-fill").style.height).toBe("100%");
     expect(bars[0].querySelector(".sc-bar-fill").style.height).toBe("60%");
@@ -316,13 +320,13 @@ describe("scholarly: the refine rail", () => {
 
   it("narrows to a year on a click: ex_q pub_year:2019, a chip, and the bar pressed; a second click clears it", async () => {
     const flow = await searched();
-    $("facet-body").querySelector(".sc-bars a.sc-bar").click();
+    $("facet-body").querySelector(".sc-bars button.sc-bar").click();
     await settle();
     expect(lastSearch(flow).ex_q).toEqual(["pub_year:2019"]);
     expect(flow.mod._state.year).toEqual({ from: 2019, to: 2019 });
     expect(text($("active-chips"))).toContain("Year: 2019");
-    expect($("facet-body").querySelector(".sc-bars a.sc-bar.active").getAttribute("aria-pressed")).toBe("true");
-    $("facet-body").querySelector(".sc-bars a.sc-bar.active").click();
+    expect($("facet-body").querySelector(".sc-bars button.sc-bar.active").getAttribute("aria-pressed")).toBe("true");
+    $("facet-body").querySelector(".sc-bars button.sc-bar.active").click();
     await settle();
     expect(lastSearch(flow).ex_q).toBeUndefined();
     expect(flow.mod._state.year).toBeNull();
@@ -331,7 +335,7 @@ describe("scholarly: the refine rail", () => {
   it("narrows to a range of years for a wide bucket, and the chip says from-to", async () => {
     const wide = [{ name: "pub_year", result: [{ value: "1965", count: 1 }, { value: "2021", count: 5 }] }];
     const flow = await searched({ facet_field: wide });
-    $("facet-body").querySelector(".sc-bars a.sc-bar").click();
+    $("facet-body").querySelector(".sc-bars button.sc-bar").click();
     await settle();
     expect(lastSearch(flow).ex_q).toEqual(["pub_year:[1960 TO 1969]"]);
     expect(text($("active-chips"))).toContain("Year: 1960\u20131969");
@@ -339,7 +343,7 @@ describe("scholarly: the refine rail", () => {
 
   it("removes the year with the chip", async () => {
     const flow = await searched();
-    $("facet-body").querySelector(".sc-bars a.sc-bar").click();
+    $("facet-body").querySelector(".sc-bars button.sc-bar").click();
     await settle();
     $("active-chips").querySelector("button.active-chip-remove").click();
     await settle();

@@ -1053,15 +1053,15 @@ footer[role="contentinfo"] {
 #facet-body .sc-timeline-item, #facet-body-mobile .sc-timeline-item { padding: .35rem 0 0; }
 #facet-body .sc-timeline-item:first-child, #facet-body-mobile .sc-timeline-item:first-child { padding: 0; }
 .sc-bars { display: flex; align-items: flex-end; gap: 3px; height: 84px; border-bottom: 1px solid var(--sc-zinc-500); }
-#facet-body .sc-bars a.sc-bar, #facet-body-mobile .sc-bars a.sc-bar {
-  flex: 1 1 0; min-width: 24px; height: 100%; padding: 0; display: flex; align-items: flex-end; justify-content: stretch;
-  border-radius: 0; background: transparent; box-shadow: none; min-height: 0;
+#facet-body .sc-bars button.sc-bar, #facet-body-mobile .sc-bars button.sc-bar {
+  flex: 1 1 0; min-width: 24px; height: 100%; padding: 0; margin: 0; display: flex; align-items: flex-end; justify-content: stretch;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; min-height: 0; font: inherit; cursor: pointer;
 }
-#facet-body .sc-bars a.sc-bar:hover, #facet-body-mobile .sc-bars a.sc-bar:hover { background: var(--sc-zinc-100); }
+#facet-body .sc-bars button.sc-bar:hover, #facet-body-mobile .sc-bars button.sc-bar:hover { background: var(--sc-zinc-100); }
 .sc-bar-empty { flex: 1 1 0; min-width: 24px; align-self: flex-end; height: 2px; background: var(--sc-zinc-300); }
 .sc-bar-fill { display: block; width: 100%; min-height: 3px; background: #9C6B79; }
 .sc-bar:hover .sc-bar-fill { background: var(--sc-primary-hover); }
-#facet-body .sc-bars a.sc-bar.active, #facet-body-mobile .sc-bars a.sc-bar.active { background: var(--sc-primary-subtle); box-shadow: none; }
+#facet-body .sc-bars button.sc-bar.active, #facet-body-mobile .sc-bars button.sc-bar.active { background: var(--sc-primary-subtle); box-shadow: none; }
 .sc-bar.active .sc-bar-fill { background: var(--sc-primary); }
 .sc-axis { display: flex; justify-content: space-between; margin-top: .25rem; font-size: .75rem; color: var(--sc-zinc-600); font-variant-numeric: tabular-nums; }
 
@@ -1072,7 +1072,7 @@ footer[role="contentinfo"] {
 .sc-badge {
   display: inline-block; padding: .22rem .45rem .18rem; border: 1px solid currentColor; border-radius: var(--sc-radius-sm);
   font-family: var(--sc-font-body); font-size: .68rem; font-weight: 700; letter-spacing: .09em; line-height: 1.2; text-transform: uppercase;
-  color: var(--sc-zinc-600);
+  color: var(--sc-zinc-600); max-width: 100%; overflow-wrap: anywhere;
 }
 .sc-type-article { color: #7A1E3A; }
 .sc-type-book { color: #1F5C4A; }

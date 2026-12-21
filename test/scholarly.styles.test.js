@@ -79,7 +79,7 @@ describe("scholarly: the size of what can be pressed", () => {
     expect(px(rule(".sc-action")["min-height"])).toBeGreaterThanOrEqual(24);
   });
   it("gives a bar of the timeline at least 24px of width (and there are never more than ten)", () => {
-    const decl = rule("#facet-body .sc-bars a.sc-bar");
+    const decl = rule("#facet-body .sc-bars button.sc-bar");
     expect(px(decl["min-width"])).toBeGreaterThanOrEqual(24);
   });
   it("gives a facet value and the remove button of a chip at least 24px", () => {

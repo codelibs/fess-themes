@@ -2075,9 +2075,10 @@ function buildTimelineGroup(buckets) {
     }
     const selected = barSelected(bar, state.year);
     const name = t("scholarly.year_bar", { label: bar.label, count: bar.count.toLocaleString() });
-    const a = el("a", {
+    // A real button: Enter and Space both work, and aria-pressed is its own.
+    const a = el("button", {
       className: "sc-bar" + (selected ? " active" : ""),
-      attrs: { href: "#", role: "button", "aria-pressed": selected ? "true" : "false", "aria-label": name, title: name }
+      attrs: { type: "button", "aria-pressed": selected ? "true" : "false", "aria-label": name, title: name }
     });
     const fill = el("span", { className: "sc-bar-fill", attrs: { "aria-hidden": "true" } });
     fill.style.height = barHeight(bar.count, max) + "%";
@@ -2258,8 +2259,9 @@ function renderFacets(env, labels) {
     while (mobile.firstChild) mobile.removeChild(mobile.firstChild);
     body.querySelectorAll("ul.list-group").forEach(ul => {
       const clone = ul.cloneNode(true);
-      const srcAnchors = ul.querySelectorAll("li.list-group-item a");
-      clone.querySelectorAll("li.list-group-item a").forEach((ca, i) => {
+      // The links of the facet values and the buttons of the timeline.
+      const srcAnchors = ul.querySelectorAll("li.list-group-item a, li.list-group-item button.sc-bar");
+      clone.querySelectorAll("li.list-group-item a, li.list-group-item button.sc-bar").forEach((ca, i) => {
         const src = srcAnchors[i];
         if (src) ca.addEventListener("click", ev => { ev.preventDefault(); src.click(); });
       });
