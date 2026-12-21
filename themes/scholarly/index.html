@@ -144,6 +144,7 @@
             <h1 class="mainLogo">
               <img src="themes/scholarly/assets/logo.png" alt="" data-i18n-alt="page.heading" class="home-logo">
             </h1>
+            <p class="sc-tagline" data-i18n="scholarly.tagline">Search papers, books and reports</p>
             <!-- Notification banner (parity index.jsp .notification) — rendered by
                  app.js renderNotifications() from config.notifications.search_top. -->
             <div class="notification" id="home-notification" role="status" aria-live="polite"></div>
@@ -176,6 +177,12 @@
                 </button>
               </div>
             </fieldset>
+            <!-- Browse by subject: the labels of /api/v2/labels (named by the administrator, role-filtered), each a
+                 link to the records of that label. Hidden while there are none. Filled by app.js. -->
+            <section id="home-subjects" class="sc-subjects d-none" aria-labelledby="home-subjects-title">
+              <h2 id="home-subjects-title" class="sc-subjects-title" data-i18n="scholarly.browse_subjects">Browse by subject</h2>
+              <ul id="home-subjects-list" class="list-unstyled sc-subject-list"></ul>
+            </section>
           </div>
         </div>
       </form>
@@ -243,8 +250,8 @@
         <div id="result" class="row">
           <input type="hidden" id="queryId" value="">
           <input type="hidden" id="rt" value="">
-          <aside class="col-md-4 d-none d-md-block" id="facet-body"></aside>
-          <ol class="list-unstyled col-md-8" id="results" role="list"></ol>
+          <aside class="col-md-4 col-lg-3 d-none d-md-block" id="facet-body"></aside>
+          <ol class="list-unstyled col-md-8 col-lg-9" id="results" role="list"></ol>
         </div>
 
         <!-- Pagination (parity searchResults.jsp div.row > nav#subfooter). -->

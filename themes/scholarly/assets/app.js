@@ -231,6 +231,36 @@ async function renderHomePopularWords() {
   } catch { /* popular words are optional — fail silently */ }
 }
 
+/**
+ * Render the labels of /api/v2/labels as the "Browse by subject" chips of the home view: a label name each,
+ * linking to the records of that label. /labels rather than ui/config.label_options, which is built with a
+ * fixed root locale and never localizes; /labels is role-filtered, so a user only sees their own. Renders
+ * nothing when none are registered - an unconfigured instance must not show an empty heading.
+ */
+async function renderHomeSubjects() {
+  const host = document.getElementById("home-subjects");
+  const list = document.getElementById("home-subjects-list");
+  if (!host || !list) return;
+  try {
+    const env = await api.get("/labels");
+    while (list.firstChild) list.removeChild(list.firstChild);
+    for (const l of env?.labels || []) {
+      const value = l.value != null ? l.value : "";
+      if (!value) continue;
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.className = "sc-subject-chip";
+      a.textContent = l.label || value;
+      // data-spa: the router follows it and runFromUrl() turns it into a search on the label.
+      a.setAttribute("href", "search?q=&fields.label=" + encodeURIComponent(value));
+      a.setAttribute("data-spa", "");
+      li.appendChild(a);
+      list.appendChild(li);
+    }
+    host.classList.toggle("d-none", list.childNodes.length === 0);
+  } catch { /* subjects are optional - fail silently */ }
+}
+
 /** Attach the home view search form submit handler and render popular words. */
 function attachHomeView() {
   const form = document.getElementById("home-search-form");
@@ -309,6 +339,7 @@ function attachHomeView() {
     renderHomeFlash(null);
   }
   renderHomePopularWords();
+  renderHomeSubjects();
 }
 
 /**

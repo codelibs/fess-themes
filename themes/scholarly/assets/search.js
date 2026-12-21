@@ -3,6 +3,10 @@ import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { escapeHtml, formatFileSize, formatDate, renderHighlightedSnippet, renderSnippetText, sanitizeAdminHtml } from "./format.js";
 import { historyState, navigate } from "./router.js";
+import {
+  FIELDS, recordOf, typeOf, bylineOf, citationText, citationBibtex, doiUrl, timelineOf, barHeight, barSelected,
+  facetClause, parseFacetClause, yearClause, parseYearClause, facetFieldsFor, sortOptionsFor,
+} from "./scholarly.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload. */
 let attached = false;
@@ -22,7 +26,8 @@ const state = {
   lang: [],             // string[] — zero or more language codes; serialised as repeated lang= params
   collapseGroup: "",    // collapsed_docs_group of a hit: lists the documents of that collapse group
   as: {},               // advanced-search conditions from JSP URLs: name -> [values], sent as as.<name>
-  facets: {},           // field -> [values]
+  facets: {},           // field -> [values]: the subject, type and author selections of the refine rail (ex_q clauses)
+  year: null,           // {from, to}: the selected publication years (the timeline of the refine rail)
   fields: {},           // extra field filters (e.g. label)
   facetQueries: [],     // string[] — active ex_q clause strings from facet_views (SRCH-4)
   exQ: [],             // string[] — extra ex_q clauses forwarded from advance search (ADV-2)
@@ -212,23 +217,137 @@ function plainTitle(d) {
   return d.title || d.url || "";
 }
 
+/**
+ * The label of the badge of a record: the kind of item (doc_type), or - when the hit has none - its file format.
+ *
+ * @param {{kind: string, raw: string, format: string}} type
+ * @returns {string} "" when the hit says nothing about either
+ */
+function typeLabel(type) {
+  if (type.kind && type.kind !== "other") return t("scholarly.type_" + type.kind);
+  if (type.kind === "other") return type.raw;
+  if (!type.format) return "";
+  const key = "labels.facet_filetype_" + type.format;
+  const name = t(key);
+  return name !== key ? name : type.format.toUpperCase();
+}
+
+/** Counter of the citation panels, so that the ids and the radio group names of two records never meet. */
+let citeSeq = 0;
+
+/**
+ * The citation panel of one record: the reference as plain text or as BibTeX in a read-only box, and a button that
+ * copies it. Built from the record the card shows, in the browser only; nothing is sent anywhere. The text is made
+ * when the panel is opened, so the "retrieved" date is the day it was opened.
+ *
+ * @param {function(): object} getSource returns {title, url, record, retrieved}
+ * @param {HTMLElement} trigger the Cite button: it gets aria-expanded, and the focus back on Close
+ * @returns {HTMLElement}
+ */
+function buildCitePanel(getSource, trigger) {
+  const n = ++citeSeq;
+  const panel = el("div", {
+    className: "sc-cite",
+    attrs: { id: "cite-panel-" + n, role: "group", "aria-label": t("scholarly.cite_title"), hidden: "" }
+  });
+  const words = () => ({
+    nodate: t("scholarly.cite_nodate"),
+    retrieved: (date, url) => t("scholarly.cite_retrieved", { date, url })
+  });
+  const box = el("textarea", {
+    className: "sc-cite-box",
+    attrs: { readonly: "", rows: "4", spellcheck: "false", "aria-label": t("scholarly.cite_title") }
+  });
+  const status = el("span", { className: "sc-cite-status", attrs: { role: "status", "aria-live": "polite" } });
+  let format = "text";
+  const fill = () => {
+    const source = getSource();
+    box.value = format === "bibtex" ? citationBibtex(source) : citationText(source, words());
+    box.rows = format === "bibtex" ? 7 : 4;
+    status.textContent = "";
+  };
+
+  const formats = el("div", { className: "sc-cite-formats", attrs: { role: "radiogroup", "aria-label": t("scholarly.cite_format") } });
+  [["text", "scholarly.cite_text"], ["bibtex", "scholarly.cite_bibtex"]].forEach(([value, key]) => {
+    const label = el("label", { className: "sc-cite-format" });
+    const radio = el("input", { attrs: { type: "radio", name: "cite-format-" + n, value } });
+    radio.checked = value === format;
+    radio.addEventListener("change", () => { format = value; fill(); });
+    label.appendChild(radio);
+    label.appendChild(document.createTextNode(" " + t(key)));
+    formats.appendChild(label);
+  });
+  panel.appendChild(formats);
+  panel.appendChild(box);
+
+  const actions = el("div", { className: "sc-cite-actions" });
+  const copy = el("button", { className: "btn btn-primary btn-sm", text: t("scholarly.cite_copy"), attrs: { type: "button" } });
+  copy.addEventListener("click", () => {
+    copyToClipboard(box.value).then(() => {
+      status.textContent = t("scholarly.cite_copied");
+    }).catch(() => {
+      // No clipboard (an insecure origin without execCommand, or a refusal): leave the text selected for the user's own copy.
+      box.focus();
+      box.select();
+      status.textContent = t("scholarly.cite_failed");
+    });
+  });
+  const close = el("button", { className: "btn btn-light btn-sm", text: t("scholarly.cite_close"), attrs: { type: "button" } });
+  const hide = () => {
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.focus();
+  };
+  close.addEventListener("click", hide);
+  panel.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.stopPropagation(); hide(); } });
+  actions.appendChild(copy);
+  actions.appendChild(close);
+  actions.appendChild(status);
+  panel.appendChild(actions);
+
+  trigger.setAttribute("aria-controls", panel.id);
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.addEventListener("click", () => {
+    if (!panel.hidden) { hide(); return; }
+    fill();
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    box.focus();
+    box.select();
+  });
+  return panel;
+}
+
+/**
+ * True when content_title is the abbreviated form of a longer title: the server ends a title it cut with "...", and
+ * the title field still has the rest of the words.
+ */
+function isTruncatedTitle(d) {
+  if (!d.content_title || typeof d.title !== "string") return false;
+  const shown = renderSnippetText(d.content_title);
+  return shown.endsWith("...") && d.title.trim().length > shown.length - 3;
+}
+
 function buildResultCard(d, queryId, order) {
-  // Tag-parity with searchResults.jsp result item:
-  //   li#result{n}
-  //     h3.title.text-truncate > a.link[data-uri,data-id,data-order]
-  //     div.body > (div.me-3 > a.link.d-none.d-sm-flex > img.thumbnail)? + div.description
-  //     div.site.text-truncate > (button.url-copy-btn > i.far.fa-copy.url-copy)? + cite
-  //     div.more > a
-  //     div.info > date + (size) + (cache)
-  // Deliberate divergence on the copy control: the JSP still emits it as a bare
-  // <i aria-hidden="true">, which is absent from the accessibility tree and
-  // unreachable by keyboard. This theme wraps the glyph in a real <button>, so
-  // a11y wins over tag-parity for that one row.
+  // One bibliographic record:
+  //   li#result{n}.sc-record
+  //     p.sc-kicker > span.sc-badge                          the kind of item (doc_type), else the file format
+  //     h3.title > a.link[data-uri,data-id,data-order]      the title, through go/ so the click is logged
+  //     p.sc-authors                                         author (several: the first three and "et al.")
+  //     p.sc-source                                          publisher, year (or, with no year, the date of the last change)
+  //     div.body > div.description                           the abstract: content_description, else digest
+  //     div.site > (button.url-copy-btn)? + cite             where the document is
+  //     div.sc-actions                                       Cite, DOI, cached copy, similar, favorite, size, views
+  //     div.sc-cite                                          the citation panel (Cite opens it)
+  // Everything but the abstract and the title is built from text nodes; those two are the HTML Fess has
+  // escaped and highlighted, and go through renderHighlightedSnippet().
   const cfg = api.getConfig() || {};
   const features = cfg.features || {};
   const idx0 = order - 1;
+  const rec = recordOf(d);
 
   const li = el("li", {
+    className: "sc-record",
     attrs: { id: "result" + idx0 },
     dataset: { docId: d.doc_id || "", queryId: queryId || "" }
   });
@@ -236,28 +355,60 @@ function buildResultCard(d, queryId, order) {
   // Build /go/ URL so click-logging + server-side redirect work for all click types.
   const originalUrl = d.url_link || d.url || "";
   const goHref = buildGoUrl(originalUrl, d.doc_id, queryId, idx0, state.requestedTime);
+  const linkable = safeHref(originalUrl) !== "#";
+
+  const kind = typeLabel(rec.type);
+  if (kind) {
+    const kicker = el("p", { className: "sc-kicker" });
+    kicker.appendChild(el("span", { className: "sc-badge sc-type-" + (rec.type.kind || "format"), text: kind }));
+    li.appendChild(kicker);
+  }
 
   // --- h3.title > a.link ---
-  const h3 = el("h3", { className: "title text-truncate", attrs: { dir: "auto" } });
+  const h3 = el("h3", { className: "title", attrs: { dir: "auto" } });
   const a = el("a", {
     className: "link",
     attrs: {
       href: goHref,
-      "data-uri": safeHref(originalUrl) !== "#" ? originalUrl : "",
+      "data-uri": linkable ? originalUrl : "",
       "data-id": d.doc_id || "",
       "data-order": String(idx0),
-      title: safeHref(originalUrl) !== "#" ? originalUrl : ""
+      title: linkable ? originalUrl : ""
     }
   });
-  if (d.content_title) {
+  if (d.content_title && !isTruncatedTitle(d)) {
     a.innerHTML = renderHighlightedSnippet(d.content_title);
   } else {
+    // A title of a paper is long and is the first thing read: when the server cut content_title short
+    // (response.max.title.length, 50 by default), the whole title, without the highlight, is better than half of it.
     a.textContent = d.title || d.url || "";
   }
   h3.appendChild(a);
   li.appendChild(h3);
 
-  // --- div.body > (thumbnail)? + div.description ---
+  // --- authors ---
+  if (rec.authors.length > 0) {
+    const { shown, more } = bylineOf(rec.authors);
+    li.appendChild(el("p", {
+      className: "sc-authors",
+      text: shown.join("; ") + (more ? " " + t("scholarly.et_al") : ""),
+      attrs: { dir: "auto" }
+    }));
+  }
+
+  // --- publisher and year ---
+  const source = [];
+  if (rec.publisher) source.push(rec.publisher);
+  if (rec.year != null) {
+    source.push(String(rec.year));
+  } else {
+    // With no publication year the only date there is is the document's own last change; say what it is.
+    const modified = formatDate(d.last_modified);
+    if (modified) source.push(t("scholarly.updated_on", { date: modified }));
+  }
+  if (source.length > 0) li.appendChild(el("p", { className: "sc-source", text: source.join(" \u00b7 "), attrs: { dir: "auto" } }));
+
+  // --- div.body > div.description (the abstract) ---
   const body = el("div", { className: "body" });
   if (d.thumbnail && features.thumbnail_enabled) {
     const thumbWrap = el("div", { className: "me-3" });
@@ -280,8 +431,6 @@ function buildResultCard(d, queryId, order) {
   const description = el("div", { className: "description", attrs: { dir: "auto" } });
   // content_description is server-escaped HTML; digest is the raw index field,
   // so escape it here to meet the contract renderHighlightedSnippet() expects.
-  // Without that, a digest like "Michael Froh <msfroh@example.com>" would have
-  // the address parsed as a tag and dropped.
   description.innerHTML = renderHighlightedSnippet(
     d.content_description || escapeHtml(d.digest || ""));
   body.appendChild(description);
@@ -290,19 +439,8 @@ function buildResultCard(d, queryId, order) {
   // --- div.site.text-truncate > (copy icon)? + cite ---
   const site = el("div", { className: "site text-truncate" });
   if (features.clipboard_copy_icon) {
-    const rawUrl = d.url_link || d.url || "";
-    // A real <button>, not an <i> carrying role="button": the element that takes
-    // focus has to be the one that carries the role and the accessible name, and
-    // only a button gets keyboard activation (Enter/Space) without hand-rolling a
-    // keydown handler. The previous markup also set aria-hidden="true" on the same
-    // element as role/aria-label, which removed the control from the accessibility
-    // tree entirely — so it was both invisible to assistive tech and unreachable by
-    // keyboard. The glyph inside stays aria-hidden and keeps the url-copy /
-    // url-copied classes, so each theme's existing colour rules apply unchanged.
-    const copyIcon = el("i", {
-      className: "far fa-copy url-copy",
-      attrs: { "aria-hidden": "true" }
-    });
+    const rawUrl = originalUrl;
+    const copyIcon = el("i", { className: "far fa-copy url-copy", attrs: { "aria-hidden": "true" } });
     const copyBtn = el("button", {
       className: "url-copy-btn d-print-none",
       attrs: { type: "button", "data-clipboard-text": rawUrl, "aria-label": t("result.copy_url") + ": " + rawUrl }
@@ -310,7 +448,6 @@ function buildResultCard(d, queryId, order) {
     copyBtn.appendChild(copyIcon);
     copyBtn.addEventListener("click", () => {
       copyToClipboard(rawUrl).then(() => {
-        // JSP parity (js/search.js): swap the copy icon to a green checkmark for ~2s.
         copyIcon.classList.remove("url-copy", "far", "fa-copy");
         copyIcon.classList.add("url-copied", "fas", "fa-check");
         copyBtn.setAttribute("aria-label", t("result.copied"));
@@ -322,73 +459,47 @@ function buildResultCard(d, queryId, order) {
       }).catch(() => { /* clipboard not available */ });
     });
     site.appendChild(copyBtn);
-    // JSP has whitespace between the copy icon and the cite — keep them from touching.
     site.appendChild(document.createTextNode(" "));
   }
   site.appendChild(el("cite", { text: d.site_path || d.site || d.url || "" }));
   li.appendChild(site);
 
-  // --- div.more > a (hidden on desktop via #result .more{display:none}) ---
-  const more = el("div", { className: "more" });
-  const moreLink = el("a", {
-    text: t("labels.search_result_more"),
-    attrs: { href: "#result" + idx0, "aria-label": t("labels.search_result_more") + " - " + plainTitle(d) }
+  // --- div.sc-actions ---
+  const actions = el("div", { className: "sc-actions" });
+  const citeBtn = el("button", {
+    className: "sc-action sc-cite-btn d-print-none",
+    attrs: { type: "button" }
   });
-  // Phones hide the info line (styles.css) until it is asked for, as the JSP pages did.
-  moreLink.addEventListener("click", ev => {
-    ev.preventDefault();
-    li.classList.add("show-info");
-    // The link goes away with its row: move to what it opened.
-    const details = li.querySelector(".info");
-    details.setAttribute("tabindex", "-1");
-    details.focus();
-  });
-  more.appendChild(moreLink);
-  li.appendChild(more);
+  citeBtn.appendChild(el("i", { className: "fa fa-quote-right", attrs: { "aria-hidden": "true" } }));
+  citeBtn.appendChild(document.createTextNode(" " + t("scholarly.cite")));
+  actions.appendChild(citeBtn);
 
-  // --- div.info > date + (size) + (cache) + (similar) + (favorite) ---
-  const info = el("div", { className: "info" });
-  const dateStr = formatDate(d.last_modified || d.created);
-  if (dateStr) info.appendChild(document.createTextNode(dateStr + " "));
-
-  const appendNbspSpacer = () => {
-    info.appendChild(el("div", { className: "d-sm-none" }));
-    const sp = el("span", { className: "d-none d-sm-inline-block" });
-    sp.appendChild(document.createTextNode(" "));
-    info.appendChild(sp);
-  };
-
-  const sizeStr = formatFileSize(d.content_length, getLocale());
-  if (sizeStr) {
-    appendNbspSpacer();
-    info.appendChild(document.createTextNode(sizeStr + " "));
-  }
-
-  // view count (JSP parity, searchResults.jsp: between the size and the cache link,
-  // only while search logging is on)
-  const clickCount = Number(d.click_count);
-  if (features.search_log_enabled && clickCount > 0) {
-    appendNbspSpacer();
-    info.appendChild(document.createTextNode(t(viewCountKey(clickCount), { n: clickCount }) + " "));
+  if (rec.doi) {
+    actions.appendChild(el("a", {
+      className: "sc-action sc-doi d-print-none",
+      text: t("scholarly.doi"),
+      attrs: {
+        href: doiUrl(rec.doi), target: "_blank", rel: "noopener noreferrer", title: rec.doi,
+        "aria-label": t("scholarly.open_doi") + ": " + rec.doi
+      }
+    }));
   }
 
   // cache link
   if (d.has_cache === "true" || d.has_cache === true) {
-    appendNbspSpacer();
     const hlParam = state.highlightParams || ("&hq=" + encodeURIComponent(state.q || ""));
-    info.appendChild(el("a", {
-      className: "cache d-print-none",
+    actions.appendChild(el("a", {
+      className: "sc-action cache d-print-none",
       text: t("result.cache"),
-      attrs: { href: `cache/?docId=${encodeURIComponent(d.doc_id || "")}${hlParam}`, target: "_blank", rel: "noopener" }
+      attrs: { href: `cache/?docId=${encodeURIComponent(d.doc_id || "")}${hlParam}`, target: "_blank", rel: "noopener noreferrer" }
     }));
   }
 
-  // collapsed docs link (theme extra; same .info row): the documents the hit stands for
+  // collapsed docs link: the documents the hit stands for
   const collapsedCount = Number(d.collapsed_docs_count);
   if (collapsedCount > 1 && d.collapsed_docs_group) {
-    appendNbspSpacer();
     const simLink = el("a", {
-      className: "similar d-print-none",
+      className: "sc-action similar d-print-none",
       text: t(COLLAPSE_LABELS[features.collapse_type] || COLLAPSE_LABELS.minhash, { count: collapsedCount }),
       attrs: { href: "#" }
     });
@@ -401,32 +512,38 @@ function buildResultCard(d, queryId, order) {
       syncUrlParams(true);
       runSearch();
     });
-    info.appendChild(simLink);
+    actions.appendChild(simLink);
   }
 
-  // favorite button (theme extra; same .info row). Config flag is features.user_favorite
-  // (searchResults.jsp favoriteSupport / FessConfig.isUserFavorite), not features.favorite.
-  // The star + favorite count are shown to EVERYONE (guests included) when the feature is on
-  // — matching the legacy searchResults.jsp, which renders the star purely on ${favoriteSupport}
-  // — so the count acts as a popularity / social-proof signal. Adding a favorite, however,
-  // requires login: a guest click hits FavoritePostHandler's AUTH_REQUIRED gate and
-  // addFavorite() opens the login modal. So gate display only on features.user_favorite; do
-  // NOT add an api.isAuthenticated() check here (that would hide the count from guests).
+  // favorite button. Config flag is features.user_favorite. The star and its count are shown to everyone
+  // when the feature is on; adding a favorite requires login (addFavorite() opens the login modal).
   if (features.user_favorite) {
-    // Spacer before the star (searchResults.jsp puts an &nbsp; before the favorite).
-    appendNbspSpacer();
     const favBtn = el("button", {
-      className: "btn btn-link btn-sm favorite-btn p-0",
+      className: "btn btn-link btn-sm favorite-btn sc-action",
       attrs: { type: "button", "aria-pressed": "false", "aria-label": t("result.favorite_add") }
     });
-    const favIcon = el("i", { className: "far fa-star", attrs: { "aria-hidden": "true" } });
-    favBtn.appendChild(favIcon);
+    favBtn.appendChild(el("i", { className: "far fa-star", attrs: { "aria-hidden": "true" } }));
     favBtn.dataset.count = String(d.favorite_count || 0);
     setFavoriteUi(favBtn, false, d.favorite_count || 0);
-    info.appendChild(favBtn);
+    actions.appendChild(favBtn);
   }
 
-  li.appendChild(info);
+  // size and views: plain facts, not controls
+  const facts = [];
+  const sizeStr = formatFileSize(d.content_length, getLocale());
+  if (sizeStr) facts.push(sizeStr);
+  const clickCount = Number(d.click_count);
+  if (features.search_log_enabled && clickCount > 0) facts.push(t(viewCountKey(clickCount), { n: clickCount }));
+  if (facts.length > 0) actions.appendChild(el("span", { className: "sc-facts", text: facts.join(" \u00b7 ") }));
+  li.appendChild(actions);
+
+  // --- the citation panel: the title is the index field (not the highlighted markup), the link is where the document is ---
+  li.appendChild(buildCitePanel(() => ({
+    title: d.title || plainTitle(d),
+    url: originalUrl,
+    record: rec,
+    retrieved: new Date()
+  }), citeBtn));
   return li;
 }
 
@@ -534,7 +651,7 @@ function renderCurrentFilters() {
 
   // Sort
   if (state.sort) {
-    const opt = (cfg.sort_options || []).find(o => o.value === state.sort);
+    const opt = sortOptionsFor(cfg).find(o => o.value === state.sort);
     const name = opt ? t(opt.label_key || opt.value) : state.sort;
     badges.push({ name, targetId: "sortSearchOption" });
   }
@@ -588,6 +705,35 @@ function renderCurrentFilters() {
  * Each value badge is an <a> that toggles the #searchOptions drawer collapse
  * (JSP parity: searchResults.jsp options links open header.jsp #searchOptions).
  */
+/**
+ * The sort control of the results toolbar: a labelled select that searches again, on the same query and filters,
+ * as soon as the choice changes. Relevance is sent as score.desc while the server has a default sort of its own,
+ * since a URL with no sort is read as that default.
+ */
+function makeSortItem(cfg) {
+  const li = el("li", { className: "list-inline-item sc-sort" });
+  li.appendChild(el("label", { text: t("scholarly.sort_by"), attrs: { for: "sc-sort" } }));
+  li.appendChild(document.createTextNode(" "));
+  const sel = el("select", { className: "form-select form-select-sm", attrs: { id: "sc-sort" } });
+  for (const o of sortOptionsFor(cfg)) {
+    const opt = document.createElement("option");
+    opt.value = o.value != null ? o.value : "";
+    opt.textContent = t(o.label_key || o.value || "");
+    sel.appendChild(opt);
+  }
+  sel.value = sortSelectValue();
+  sel.addEventListener("change", () => {
+    const params = new URLSearchParams(location.search);
+    const value = sel.value || (cfg.default_sort ? "score.desc" : "");
+    if (value) params.set("sort", value); else params.delete("sort");
+    params.delete("start");
+    params.delete("offset");
+    navigate("search?" + params.toString());
+  });
+  li.appendChild(sel);
+  return li;
+}
+
 function renderOptionsBar() {
   const bar = document.getElementById("options-bar");
   if (!bar) return;
@@ -607,16 +753,8 @@ function renderOptionsBar() {
     return li;
   };
 
-  // Sort
-  const sortOpts = cfg.sort_options || [];
-  let sortLabel;
-  if (state.sort) {
-    const found = sortOpts.find(o => o.value === state.sort);
-    sortLabel = found ? t(found.label_key || found.value || "") : state.sort;
-  } else {
-    sortLabel = t("search.menu_score");
-  }
-  bar.appendChild(makeItem(t("search.menu_sort"), sortLabel));
+  // Sort: a select of its own, since the order is what a reader of a catalogue changes most.
+  bar.appendChild(makeSortItem(cfg));
 
   // Num
   const numNums = cfg.num_options && cfg.num_options.length > 0 ? cfg.num_options : [10, 20, 50];
@@ -756,8 +894,9 @@ function showSearchLoading(show) {
 function exQClauses() {
   const clauses = [];
   for (const [field, values] of Object.entries(state.facets)) {
-    (values || []).forEach(v => clauses.push(field + ":" + v));
+    (values || []).forEach(v => clauses.push(facetClause(field, v)));
   }
+  if (state.year) clauses.push(yearClause(state.year));
   if (Array.isArray(state.facetQueries)) clauses.push(...state.facetQueries);
   if (Array.isArray(state.exQ)) clauses.push(...state.exQ);
   return clauses;
@@ -884,7 +1023,7 @@ async function runSearch() {
     // these the API returns no facet data, so the query-view groups render empty and
     // the sidebar is effectively dead (JSP parity: query.facet.fields + .queries).
     const cfgFacet = api.getConfig() || {};
-    params["facet.field"] = ["label"];
+    params["facet.field"] = facetFieldsFor(cfgFacet);
     const facetQueryValues = [];
     (cfgFacet.facet_views || []).forEach(v =>
       (v.queries || []).forEach(qy => { if (qy && qy.value) facetQueryValues.push(qy.value); }));
@@ -1205,36 +1344,26 @@ function ensureRouteListener() {
 // ─── Phase 3: Search option selects ──────────────────────────────────────────
 
 /**
- * Task 3.1 — Populate the sort <select> from api config sort_options.
- * Uses fess_label-compatible keys directly as i18n keys (no mapping needed).
+ * Task 3.1 — Populate the sort <select> of the drawer: relevance, newest first, oldest first (see sortOptionsFor),
+ * then the server's own sort_options.
  */
+/** The value the sort selects show: relevance is the empty option, whether the URL says nothing or score.desc. */
+function sortSelectValue() {
+  return state.sort === "score.desc" ? "" : (state.sort || "");
+}
+
 function renderSortOptions() {
   const sel = document.getElementById("sortSearchOption");
   if (!sel) return;
   while (sel.firstChild) sel.removeChild(sel.firstChild);
   const cfg = api.getConfig() || {};
-  const rawOpts = cfg.sort_options && cfg.sort_options.length > 0
-    ? cfg.sort_options
-    : [{ value: "score.desc", label_key: "labels.search_result_sort_score_desc" }];
-  // JSP parity (searchOptions.jsp): a single empty-value placeholder heads the
-  // sort list, followed by the real sort options. The server's sort_options
-  // already supplies a leading value="" entry (labelled "Score"); drop it before
-  // prepending the placeholder so the list does not show a duplicate empty
-  // option + "Score"/"スコア順" pair.
-  const body = (rawOpts.length > 0 && (rawOpts[0].value == null || rawOpts[0].value === ""))
-    ? rawOpts.slice(1)
-    : rawOpts;
-  const opts = [
-    { value: "", label_key: "labels.advance_search_sort_default" },
-    ...body,
-  ];
-  for (const o of opts) {
+  for (const o of sortOptionsFor(cfg)) {
     const opt = document.createElement("option");
     opt.value = o.value != null ? o.value : "";
     opt.textContent = t(o.label_key || o.value || "");
     sel.appendChild(opt);
   }
-  sel.value = state.sort || "";
+  sel.value = sortSelectValue();
 }
 
 /**
@@ -1404,6 +1533,7 @@ export function runFromUrl() {
   // ex_q clauses (see syncUrlParams), so every navigation re-derives them from the URL;
   // a URL without them (e.g. a search-options submit) clears them.
   state.facets = {};
+  state.year = null;
   state.facetQueries = [];
   // The collapse group (collapse_group) is merged into the request. The SPA keeps it in memory,
   // but JSP result and paging links carry it in the URL, so take it from there and clear
@@ -1431,8 +1561,12 @@ export function runFromUrl() {
   state.exQ = [];
   for (const v of new Set(params.getAll("ex_q"))) {
     if (v === "") continue;
-    if (v.startsWith("label:") && v.length > "label:".length) {
-      (state.facets.label = state.facets.label || []).push(v.slice("label:".length));
+    const facet = parseFacetClause(v, facetFieldsFor(api.getConfig()));
+    const year = parseYearClause(v);
+    if (facet) {
+      (state.facets[facet.field] = state.facets[facet.field] || []).push(facet.value);
+    } else if (year && !state.year) {
+      state.year = year;
     } else if (facetQueryValues.has(v)) {
       state.facetQueries.push(v);
     } else {
@@ -1507,6 +1641,7 @@ export function resetSearchState() {
   state.collapseGroup = "";
   state.as = {};
   state.facets = {};
+  state.year = null;
   state.fields = defaultLabels.length > 0 ? { label: [...defaultLabels] } : {};
   state.facetQueries = [];
   state.exQ = [];
@@ -1604,6 +1739,7 @@ export function attach() {
       // A new query from the header search box starts a fresh search, so any facet
       // filters applied to the previous query are reset (they no longer apply).
       state.facets = {};
+      state.year = null;
       state.fields = {};
       state.facetQueries = [];
       // A fetch that typing scheduled just before Enter would open the list over the results.
@@ -1830,20 +1966,63 @@ async function loadLabels() {
   } catch { return []; }
 }
 
+const FACET_LIMIT = 8;
+/** The facet fields whose list the user opened in full ("Show more"). */
+const expandedFacets = new Set();
+/** [env, labels] of the last renderFacets(): "Show more" draws the rail again from it. */
+let lastFacetInput = null;
+
+/** The heading of the facet group of a field. */
+function facetTitle(field) {
+  switch (field) {
+    case FIELDS.year: return t("scholarly.facet_year");
+    case FIELDS.type: return t("scholarly.facet_type");
+    case FIELDS.author: return t("scholarly.facet_author");
+    case FIELDS.publisher: return t("scholarly.facet_publisher");
+    case "label": return t("scholarly.facet_subject");
+    default: return field;
+  }
+}
+
+/** What a value of a facet field is called on the screen: the name of a label, the kind of item of a doc_type, the value itself otherwise. */
+function facetValueText(field, value) {
+  if (field === "label") {
+    const opt = ((api.getConfig() || {}).label_options || []).find(o => o.value === value);
+    return opt ? (opt.name || opt.value) : value;
+  }
+  if (field === FIELDS.type) return typeLabel(typeOf({ [FIELDS.type]: value })) || value;
+  return value;
+}
+
+function toggleFacetExpansion(field) {
+  if (expandedFacets.has(field)) expandedFacets.delete(field); else expandedFacets.add(field);
+  if (lastFacetInput) renderFacets(lastFacetInput[0], lastFacetInput[1]);
+  // The link that was pressed is gone with the old rail: put the focus on its successor.
+  const mobileOpen = !!document.getElementById("facetOffcanvas")?.classList.contains("show");
+  const scope = document.getElementById(mobileOpen ? "facet-body-mobile" : "facet-body");
+  const next = scope && [...scope.querySelectorAll("[data-facet-toggle]")].find(a => a.dataset.facetToggle === field);
+  if (next) next.focus();
+}
+
 /**
- * Build a generic facet group for field-value facets (label, dynamic fields).
- * Each entry click toggles the value in state.facets[fieldKey].
+ * Build a generic facet group for field-value facets (subject, type, author, publisher, any other facet field).
+ * Each entry click toggles the value in state.facets[fieldKey]; the first eight entries are shown, the selected
+ * ones always, and a link opens the rest.
  */
 function buildFacetGroup(title, entries, fieldKey) {
   // Tag-parity with searchResults.jsp facet group:
   //   ul.list-group.mb-2 > li.list-group-item.text-uppercase(title)
   //                      + li.list-group-item > a > span.badge.rounded-pill.text-bg-secondary.float-end
-  const ul = el("ul", { className: "list-group mb-2" });
+  const ul = el("ul", { className: "list-group mb-2 sc-facet", dataset: { field: fieldKey } });
   ul.appendChild(el("li", { className: "list-group-item text-uppercase", text: title }));
-  entries.forEach(entry => {
-    const active = (state.facets[fieldKey] || []).includes(entry.value);
+  const selected = state.facets[fieldKey] || [];
+  const expanded = expandedFacets.has(fieldKey);
+  entries.forEach((entry, i) => {
+    const active = selected.includes(entry.value);
+    if (!expanded && i >= FACET_LIMIT && !active) return;
     const li = el("li", { className: "list-group-item" + (active ? " active" : "") });
     const a = el("a", { attrs: { href: "#" } });
+    if (active) a.setAttribute("aria-current", "true");
     a.appendChild(document.createTextNode(entry.labelText + " "));
     if (entry.count != null) {
       a.appendChild(el("span", { className: "badge rounded-pill text-bg-secondary float-end", text: String(entry.count) }));
@@ -1861,6 +2040,63 @@ function buildFacetGroup(title, entries, fieldKey) {
     li.appendChild(a);
     ul.appendChild(li);
   });
+  if (entries.length > FACET_LIMIT) {
+    const li = el("li", { className: "list-group-item sc-facet-more" });
+    const more = el("a", {
+      text: t(expanded ? "scholarly.facet_less" : "scholarly.facet_more"),
+      attrs: { href: "#", "data-facet-toggle": fieldKey, "aria-expanded": expanded ? "true" : "false" }
+    });
+    more.addEventListener("click", ev => { ev.preventDefault(); toggleFacetExpansion(fieldKey); });
+    li.appendChild(more);
+    ul.appendChild(li);
+  }
+  return ul;
+}
+
+/**
+ * The publication-year timeline: at most ten bars, each a control that narrows the results to its years (the one
+ * pressed again, or the chip above the results, clears it). It is a facet group like the others, so the mobile
+ * copy of the rail carries it too.
+ *
+ * @param {Array<{value: string, count: number}>} buckets the pub_year facet of the response
+ * @returns {HTMLElement|null} null when no bucket is a year
+ */
+function buildTimelineGroup(buckets) {
+  const { bars, max } = timelineOf(buckets);
+  if (bars.length === 0) return null;
+  const ul = el("ul", { className: "list-group mb-2 sc-facet sc-timeline", dataset: { field: FIELDS.year } });
+  ul.appendChild(el("li", { className: "list-group-item text-uppercase", text: t("scholarly.facet_year") }));
+  const li = el("li", { className: "list-group-item sc-timeline-item" });
+  const chart = el("div", { className: "sc-bars", attrs: { role: "group", "aria-label": t("scholarly.timeline_label") } });
+  bars.forEach(bar => {
+    if (bar.count === 0) {
+      chart.appendChild(el("span", { className: "sc-bar sc-bar-empty", attrs: { "aria-hidden": "true" } }));
+      return;
+    }
+    const selected = barSelected(bar, state.year);
+    const name = t("scholarly.year_bar", { label: bar.label, count: bar.count.toLocaleString() });
+    const a = el("a", {
+      className: "sc-bar" + (selected ? " active" : ""),
+      attrs: { href: "#", role: "button", "aria-pressed": selected ? "true" : "false", "aria-label": name, title: name }
+    });
+    const fill = el("span", { className: "sc-bar-fill", attrs: { "aria-hidden": "true" } });
+    fill.style.height = barHeight(bar.count, max) + "%";
+    a.appendChild(fill);
+    a.addEventListener("click", ev => {
+      ev.preventDefault();
+      state.year = selected ? null : { from: bar.from, to: bar.to };
+      state.start = 0;
+      state.offset = 0;
+      runSearch();
+    });
+    chart.appendChild(a);
+  });
+  li.appendChild(chart);
+  const axis = el("div", { className: "sc-axis", attrs: { "aria-hidden": "true" } });
+  axis.appendChild(el("span", { text: bars[0].label }));
+  if (bars.length > 1) axis.appendChild(el("span", { text: bars[bars.length - 1].label }));
+  li.appendChild(axis);
+  ul.appendChild(li);
   return ul;
 }
 
@@ -1939,6 +2175,7 @@ function renderFacetQueryViews(body, env) {
 function renderFacets(env, labels) {
   const body = document.getElementById("facet-body");
   if (!body) return;
+  lastFacetInput = [env, labels];
   // Clear existing children without innerHTML = ""
   while (body.firstChild) body.removeChild(body.firstChild);
 
@@ -1956,6 +2193,7 @@ function renderFacets(env, labels) {
   const anyActive =
     Object.values(state.facets).some(arr => Array.isArray(arr) && arr.length > 0) ||
     Object.values(state.fields).some(arr => Array.isArray(arr) && arr.length > 0) ||
+    !!state.year ||
     (Array.isArray(state.facetQueries) && state.facetQueries.length > 0);
   const showFacets = hasResults || anyActive;
   body.classList.toggle("d-md-block", showFacets);
@@ -1965,28 +2203,43 @@ function renderFacets(env, labels) {
     return;
   }
 
-  // 1. Label facet — built from env.facet_field where name === "label" with per-label counts,
-  //    zero-count suppressed, de-duplicated against the /labels list (SRCH-3).
+  body.appendChild(el("h2", { className: "sc-rail-title", text: t("scholarly.refine") }));
+
+  // The rail, in the order a reader refines a literature search: when (the year timeline), what kind of item,
+  // by whom, on which subject; then any other facet field the server lists, then the server's own groups.
   const facetField = env.facet_field || [];
+  const byName = name => facetField.find(f => f.name === name);
+
+  // 1. Year timeline (pub_year).
+  const yearField = byName(FIELDS.year);
+  const timeline = yearField && buildTimelineGroup(yearField.result || []);
+  if (timeline) body.appendChild(timeline);
+
+  // 2. Type (doc_type) and author, then subject: the labels, zero-count suppressed and de-duplicated against the
+  //    /labels list (SRCH-3), named as the administrator named them.
+  const groupOf = (field, entries) => {
+    if (entries.length > 0) body.appendChild(buildFacetGroup(facetTitle(field), entries, field));
+  };
+  const plainEntries = field => ((byName(field) || {}).result || [])
+    .filter(r => Number(r.count) > 0)
+    .map(r => ({ labelText: facetValueText(field, r.value), value: r.value, count: r.count }));
+  groupOf(FIELDS.type, plainEntries(FIELDS.type));
+  groupOf(FIELDS.author, plainEntries(FIELDS.author));
   const labelValueSet = new Set((labels || []).map(l => l.value));
   const labelTitleByValue = new Map((labels || []).map(l => [l.value, l.label]));
-  const labelField = facetField.find(f => f.name === "label");
+  const labelField = byName("label");
   if (labelField) {
-    const entries = (labelField.result || [])
+    groupOf("label", (labelField.result || [])
       .filter(r => Number(r.count) > 0 && labelValueSet.has(r.value))
-      .map(r => ({ labelText: labelTitleByValue.get(r.value) || r.value, value: r.value, count: r.count }));
-    if (entries.length > 0) {
-      body.appendChild(buildFacetGroup(t("labels.facet_label_title"), entries, "label"));
-    }
+      .map(r => ({ labelText: labelTitleByValue.get(r.value) || r.value, value: r.value, count: r.count })));
   }
 
-  // 2. Dynamic facet fields from API (excluding filetype and label — rendered separately)
+  // 2b. Any other facet field of the server (publisher, or a field the deployment added), excluding filetype -
+  //     it is one of the server's query views below (filetype:html, filetype:word, ...), as in the JSP sidebar.
+  const handled = new Set(["filetype", "label", FIELDS.year, FIELDS.type, FIELDS.author]);
   for (const field of facetField) {
-    if (field.name === "filetype" || field.name === "label") continue;
-    const entries = (field.result || []).map(r => ({ labelText: r.value, value: r.value, count: r.count }));
-    if (entries.length > 0) {
-      body.appendChild(buildFacetGroup(field.name, entries, field.name));
-    }
+    if (handled.has(field.name)) continue;
+    groupOf(field.name, plainEntries(field.name));
   }
 
   // 3. Server-driven facet query views (timestamp ranges, size ranges, filetype
@@ -2027,6 +2280,7 @@ function renderFacets(env, labels) {
       link.addEventListener("click", ev => {
         ev.preventDefault();
         state.facets = {};
+        state.year = null;
         state.fields = {};
         state.facetQueries = [];
         state.start = 0;
@@ -2069,7 +2323,7 @@ function renderActiveChips() {
 
   for (const [field, valueSet] of Object.entries(chipFieldSets)) {
     valueSet.forEach(v => chips.push({
-      label: field + ": " + v,
+      label: facetTitle(field) + ": " + facetValueText(field, v),
       remove: () => {
         // Remove from whichever store(s) hold this value.
         if (state.facets[field]) {
@@ -2087,6 +2341,20 @@ function renderActiveChips() {
         runSearch();
       }
     }));
+  }
+
+  // The selected publication years
+  if (state.year) {
+    const years = state.year.from === state.year.to ? String(state.year.from) : state.year.from + "\u2013" + state.year.to;
+    chips.push({
+      label: t("scholarly.facet_year") + ": " + years,
+      remove: () => {
+        state.year = null;
+        state.start = 0;
+        state.offset = 0;
+        runSearch();
+      }
+    });
   }
 
   // Filetype chips from state.fields.filetype
