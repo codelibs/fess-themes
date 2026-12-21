@@ -168,6 +168,11 @@ describe("scholarly: the citation panel", () => {
     expect(panel.getAttribute("aria-label")).toBe("Cite this record");
   });
 
+  it("can take the focus itself, so that Escape reaches it in Safari, which does not focus a radio button a mouse presses", async () => {
+    const { panel } = openPanel(await loadFlow());
+    expect(panel.getAttribute("tabindex")).toBe("-1");
+  });
+
   it("opens with the reference as text and the focus in the box", async () => {
     const { btn, panel, box } = openPanel(await loadFlow());
     btn.click();

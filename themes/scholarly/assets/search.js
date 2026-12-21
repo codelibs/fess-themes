@@ -248,7 +248,9 @@ function buildCitePanel(getSource, trigger) {
   const n = ++citeSeq;
   const panel = el("div", {
     className: "sc-cite",
-    attrs: { id: "cite-panel-" + n, role: "group", "aria-label": t("scholarly.cite_title"), hidden: "" }
+    // tabindex -1: Safari does not focus a radio button or a button that a mouse presses, and the focus then stays
+    // where it was (often <body>), where Escape would no longer reach the panel; it falls to the panel instead.
+    attrs: { id: "cite-panel-" + n, role: "group", "aria-label": t("scholarly.cite_title"), hidden: "", tabindex: "-1" }
   });
   const words = () => ({
     nodate: t("scholarly.cite_nodate"),
