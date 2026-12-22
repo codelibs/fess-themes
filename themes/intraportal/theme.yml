@@ -1,0 +1,31 @@
+apiVersion: fess.codelibs.org/v1
+kind: StaticTheme
+name: intraportal
+displayName: "IntraPortal"
+version: "15.11.1"
+author: "CodeLibs Project"
+description: "Intranet portal theme for Fess: search at the top, quick-link tiles and notices from one editable JSON file (assets/portal.json), popular words, favorites, and a dense result list with department and label tags. Self-contained (no Bootstrap), built on /api/v2/*."
+license: "Apache-2.0"
+homepage: "https://fess.codelibs.org/"
+minFessVersion: "15.11"
+supportedLocales:
+  - en
+  - ja
+  - de
+  - es
+  - fr
+  - ko
+  - pt-BR
+  - zh-CN
+  - hi
+  - id
+  - it
+  - nl
+  - pl
+  - ru
+  - tr
+  - zh-TW
+entry: index.html
+spaFallback: true
+type: static
+thumbnail: thumbnail.png
