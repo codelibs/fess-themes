@@ -287,6 +287,9 @@ The suites:
   `chat.reset()` aborts the running stream, forgets the session id and empties the mounted views, and
   each theme's real `app.js` calls it first on `fess:auth:login`, `fess:auth:logout` (also the one
   that leaves for the identity provider) and `fess:auth:required` (also when login is optional).
+- `chat-stale-token.test.js` — a chat request refused because the CSRF token went stale (a login in
+  another tab) is sent once more with a new token, for the same user only: the streaming question and
+  the deletion of the session, in every theme, and codesearch's ask panel.
 - `plural-messages.test.js` — the singular messages of every theme in all 16 locales through the real
   `t()`, for the counts 0, 1, 2, 5, 21 and 1000: each reads as a sentence that names the count, with
   no fixed "1", unreplaced brace, `NaN` or `undefined`.
@@ -393,7 +396,7 @@ test/
 ├── relative-urls.test.js  compat-modal.test.js  i18n-keys.test.js
 ├── search-parity.test.js  search-defaults.test.js  search-conditions.test.js  search-offset.test.js
 ├── app-boot.test.js  app-auth.test.js
-├── user-recheck.test.js  user-recheck-app.test.js
+├── user-recheck.test.js  user-recheck-app.test.js  chat-stale-token.test.js
 └── router.test.js  locale.test.js  auth.test.js  profile.test.js  login-modal.test.js
 ```
 
