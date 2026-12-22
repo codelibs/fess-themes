@@ -1602,3 +1602,12 @@ li[id^="result"].result--keyword {
   .lightbox__close:hover { transform: none; }
   .lightbox__nav:hover { transform: translateY(-50%); }
 }
+
+/* ---- Controls of at least 24 x 24 CSS px (WCAG 2.5.8) ----
+   The badges of the options bar, the popular words above the results, the copy button of the list view, the checkboxes of the advanced search.
+   Only the box grows: the badge text stays centred, the words and the icon keep their size. */
+#options-bar .badge { min-height: 24px; }
+#results-popular-words a, #popular-words a { display: inline-block; min-height: 24px; line-height: 24px; }
+#result .url-copy-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }  /* the list view */
+.form-check-input { width: 24px; height: 24px; }
+.navbar-brand { min-height: 24px; }  /* below 576px the wordmark is hidden and the glyph link was 20px high */

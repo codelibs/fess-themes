@@ -386,5 +386,6 @@
   "product.sort_price_asc": "Price: low to high",
   "product.sort_price_desc": "Price: high to low",
   "product.sort_rating_desc": "Rating: best first",
-  "aria.close": "Sluiten"
+  "aria.close": "Sluiten",
+  "search.results": "Zoekresultaten"
 }

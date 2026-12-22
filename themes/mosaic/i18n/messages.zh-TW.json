@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "過濾器縮小完整結果集的範圍——視覺匹配和關鍵字結果均適用。",
   "gallery.grid": "網格檢視",
   "gallery.list": "清單檢視",
-  "aria.close": "關閉"
+  "aria.close": "關閉",
+  "search.results": "搜尋結果"
 }

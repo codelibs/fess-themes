@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Shellscript",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Reset",
-  "aria.close": "Sluiten"
+  "aria.close": "Sluiten",
+  "search.results": "Zoekresultaten"
 }

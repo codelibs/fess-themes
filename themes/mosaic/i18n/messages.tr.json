@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "Filtreler tam sonuç kümesini daraltır — görsel ve anahtar kelime eşleşmeleri dahil.",
   "gallery.grid": "Izgara görünümü",
   "gallery.list": "Liste görünümü",
-  "aria.close": "Kapat"
+  "aria.close": "Kapat",
+  "search.results": "Arama sonuçları"
 }

@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "Filter mempersempit set hasil penuh — baik kata kunci maupun kecocokan visual.",
   "gallery.grid": "Tampilan kisi",
   "gallery.list": "Tampilan daftar",
-  "aria.close": "Tutup"
+  "aria.close": "Tutup",
+  "search.results": "Hasil pencarian"
 }

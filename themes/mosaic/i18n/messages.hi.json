@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "फ़िल्टर पूरे परिणाम सेट को संकुचित करते हैं — कीवर्ड और विज़ुअल मिलान दोनों।",
   "gallery.grid": "ग्रिड दृश्य",
   "gallery.list": "सूची दृश्य",
-  "aria.close": "बंद करें"
+  "aria.close": "बंद करें",
+  "search.results": "खोज परिणाम"
 }

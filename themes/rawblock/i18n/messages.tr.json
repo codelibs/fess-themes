@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Kabuk Betiği",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Sıfırla",
-  "aria.close": "Kapat"
+  "aria.close": "Kapat",
+  "search.results": "Arama sonuçları"
 }

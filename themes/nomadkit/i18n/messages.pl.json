@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Skrypt shell",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Resetuj",
-  "aria.close": "Zamknij"
+  "aria.close": "Zamknij",
+  "search.results": "Wyniki wyszukiwania"
 }

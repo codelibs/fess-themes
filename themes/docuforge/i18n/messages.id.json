@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Shell Script",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Atur Ulang",
-  "aria.close": "Tutup"
+  "aria.close": "Tutup",
+  "search.results": "Hasil pencarian"
 }
