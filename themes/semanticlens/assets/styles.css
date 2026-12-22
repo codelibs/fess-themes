@@ -112,6 +112,13 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+/* Nothing but the header's bar shows until app.js has set the page up (see theme-init.js): the contents of the header
+   and everything else in <body> (the main area, the footer, the skip link, the page heading) are hidden.
+   visibility, not display: the header keeps its height, which app.js measures.
+   Not the login dialog: when login is required, app.js opens it while the page is still marked, and a hidden
+   control cannot take the focus. It is display: none until then, so no template text of it is on screen. */
+html[data-fess-loading] header .navbar > *,
+html[data-fess-loading] body > :not(header):not(#login-modal) { visibility: hidden; }
 @media (max-width: 767.98px) { body { padding-top: 6rem; } }
 @media print { body { padding-top: 0 !important; } }
 
@@ -782,6 +789,9 @@ body.modal-open { overflow: hidden; }
 /* ---- Suggest dropdowns ---- */
 #suggest-dropdown, .suggest-dropdown { text-align: left; background: var(--df-surface); z-index: 1056; box-shadow: var(--df-shadow-medium); border-radius: var(--df-radius); overflow: hidden; }
 #suggest-dropdown .list-group-item, .suggest-dropdown .list-group-item { cursor: pointer; text-align: left; border-left: 0; border-right: 0; }
+/* A long candidate with no space wraps inside the home and advanced search lists instead of widening the page on a phone.
+   Not the header list: it is narrow on a phone and fixed with the header, so wrapped rows could leave the screen. */
+.suggest-dropdown .list-group-item { overflow-wrap: anywhere; }
 #suggest-dropdown .list-group-item.active, #suggest-dropdown .list-group-item:hover,
 .suggest-dropdown .list-group-item.active, .suggest-dropdown .list-group-item:hover { background: var(--df-stone-100); }
 

@@ -32,7 +32,7 @@ docsearch/
 ├── index.html            # SPA shell — semantic HTML5, no Bootstrap
 ├── thumbnail.png         # shown in /admin/theme/ (provisional screenshot — see note below)
 ├── assets/
-│   ├── theme-init.js     # FOUC-safe dark-mode init (synchronous, runs in <head>)
+│   ├── theme-init.js     # FOUC-safe dark-mode init and the page hiding until app.js has set it up (synchronous, runs in <head>)
 │   ├── styles.css        # self-contained DocSearch stylesheet (tokens + utilities + components)
 │   ├── compat.js         # Bootstrap-JS-API shim (Modal/Collapse/Dropdown/Offcanvas/Tooltip)
 │   ├── app.js            # entry point; loads modules in order
@@ -85,7 +85,7 @@ byte-for-byte identical (except for `themes/docsearch/` asset paths):
 | `index.html` | **DocSearch delta** — `#palette` dialog, palette-trigger button, `theme-toggle` button; `theme-init.js` added in `<head>` |
 | `palette.js` | **DocSearch addition** — ⌘K command palette |
 | `docsearch.js` | **DocSearch addition** — content-type icons, breadcrumb helper, light/dark toggle logic |
-| `theme-init.js` | **DocSearch addition** — FOUC-safe synchronous theme init |
+| `theme-init.js` | **DocSearch addition** — FOUC-safe synchronous theme init; also hides the page until `app.js` has set it up (the same script as the other themes) |
 | `search.js` | **DocSearch delta** — result-card render produces breadcrumb cards with content-type icons |
 | `chat.js` | **DocSearch delta** — query prefill from `?q=` + Ask-AI disclaimer banner |
 

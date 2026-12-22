@@ -775,85 +775,91 @@ function registerRoutes() {
 }
 
 async function main() {
-  // The text-size buttons work from the first paint, before the config and the bundle arrive.
-  textSize.init();
   try {
-    await api.init();
-  } catch (e) {
-    console.error("Fess /ui/config failed:", e);
+    // The text-size buttons work from the first paint, before the config and the bundle arrive.
+    textSize.init();
+    try {
+      await api.init();
+    } catch (e) {
+      console.error("Fess /ui/config failed:", e);
+    }
+    // ui_locale honours ?browser_lang= and the session, as the JSP pages did.
+    await i18n.init(api.getConfig()?.ui_locale);
+    // Render the site name next to the logo.
+    renderBrand();
+    // Render warning indicators after config is loaded.
+    renderWarnings();
+    // Render notification banners from config.notifications.
+    renderNotifications();
+    // D.8: Render footer copyright with CodeLibs link.
+    renderFooterCopyright();
+    // D.4: Conditionally insert Chat nav link.
+    renderChatNavLink();
+    await auth.attach();
+    search.attach();
+    // JSP parity: searchResults.jsp has NO inline chat sidebar — chat lives only on the
+    // standalone /chat page (chat.attachStandalone, wired in the /chat route). Mounting
+    // the inline panel here wrongly showed a chat column on the results page, so it is
+    // intentionally not called. (#chat-column stays d-none as defined in index.html.)
+    // The config depends on the user (label options, default labels and sort), so fetch it
+    // again after a login or logout and run the current route for the new user.
+    document.addEventListener("fess:auth:login", () => refreshForUser());
+    document.addEventListener("fess:auth:logout", ev => {
+      // JSP parity: the page size was remembered in the session that just ended.
+      search.forgetNum();
+      // Leaving for the identity provider's logout: do not reload or re-gate this page, which
+      // would start a second navigation and cancel single logout.
+      if (ev.detail && ev.detail.redirecting) return;
+      // A logout from the user menu: start over at the top page, so that whoever uses the browser
+      // next finds neither what was on screen (results, chat, cached copy) nor the search in the
+      // address bar.
+      if (ev.detail?.fromUserMenu) {
+        showView("");
+        router.redirect("./", { replace: true });
+        return;
+      }
+      refreshForUser();
+    });
+    // A search answered auth_required: the session ended while the site requires login.
+    document.addEventListener("fess:auth:required", async () => {
+      if (!auth.isLoginRequired()) return;
+      await auth.endSession();
+      showLoginGate();
+    });
+
+    // Close the search-options drawer on client-side navigation. The JSP dismisses it
+    // via a full page reload; in the SPA the Bootstrap collapse would otherwise stay
+    // open across view changes (e.g. after submitting a search or opening /search/advance).
+    document.addEventListener("fess:route:change", () => {
+      const so = document.getElementById("searchOptions");
+      if (so && window.bootstrap && window.bootstrap.Collapse) {
+        // {toggle:false} is REQUIRED: Bootstrap Collapse defaults to toggle:true, so
+        // getOrCreateInstance() would OPEN a freshly-seen (closed) drawer on creation.
+        // With toggle:false, hide() just closes it if open (no-op when already closed).
+        window.bootstrap.Collapse.getOrCreateInstance(so, { toggle: false }).hide();
+      }
+    });
+
+    attachHeaderMenu();
+    attachFilterDrawer();
+    attachSearchShortcut();
+
+    // Wire back-to-top button.
+    attachBackToTop();
+
+    // Keep the "Advanced" links carrying the current query (JSP parity).
+    attachAdvanceLinkSync();
+
+    // Client-side routing: register routes, attach listeners, then run the current route
+    // (or ask for login first when login.required gates it).
+    registerRoutes();
+    router.attach();
+    dispatchOrGate();
+  } finally {
+    // Show the page (see theme-init.js), also when the boot failed. Must stay synchronous with the route above:
+    // the focus() a view defers to a microtask needs a visible target.
+    document.documentElement.removeAttribute("data-fess-loading");
   }
-  // ui_locale honours ?browser_lang= and the session, as the JSP pages did.
-  await i18n.init(api.getConfig()?.ui_locale);
-  // Render the site name next to the logo.
-  renderBrand();
-  // Render warning indicators after config is loaded.
-  renderWarnings();
-  // Render notification banners from config.notifications.
-  renderNotifications();
-  // D.8: Render footer copyright with CodeLibs link.
-  renderFooterCopyright();
-  // D.4: Conditionally insert Chat nav link.
-  renderChatNavLink();
-  await auth.attach();
-  search.attach();
-  // JSP parity: searchResults.jsp has NO inline chat sidebar — chat lives only on the
-  // standalone /chat page (chat.attachStandalone, wired in the /chat route). Mounting
-  // the inline panel here wrongly showed a chat column on the results page, so it is
-  // intentionally not called. (#chat-column stays d-none as defined in index.html.)
-  // The config depends on the user (label options, default labels and sort), so fetch it
-  // again after a login or logout and run the current route for the new user.
-  document.addEventListener("fess:auth:login", () => refreshForUser());
-  document.addEventListener("fess:auth:logout", ev => {
-    // JSP parity: the page size was remembered in the session that just ended.
-    search.forgetNum();
-    // Leaving for the identity provider's logout: do not reload or re-gate this page, which
-    // would start a second navigation and cancel single logout.
-    if (ev.detail && ev.detail.redirecting) return;
-    // A logout from the user menu: start over at the top page, so that whoever uses the browser
-    // next finds neither what was on screen (results, chat, cached copy) nor the search in the
-    // address bar.
-    if (ev.detail?.fromUserMenu) {
-      showView("");
-      router.redirect("./", { replace: true });
-      return;
-    }
-    refreshForUser();
-  });
-  // A search answered auth_required: the session ended while the site requires login.
-  document.addEventListener("fess:auth:required", async () => {
-    if (!auth.isLoginRequired()) return;
-    await auth.endSession();
-    showLoginGate();
-  });
-
-  // Close the search-options drawer on client-side navigation. The JSP dismisses it
-  // via a full page reload; in the SPA the Bootstrap collapse would otherwise stay
-  // open across view changes (e.g. after submitting a search or opening /search/advance).
-  document.addEventListener("fess:route:change", () => {
-    const so = document.getElementById("searchOptions");
-    if (so && window.bootstrap && window.bootstrap.Collapse) {
-      // {toggle:false} is REQUIRED: Bootstrap Collapse defaults to toggle:true, so
-      // getOrCreateInstance() would OPEN a freshly-seen (closed) drawer on creation.
-      // With toggle:false, hide() just closes it if open (no-op when already closed).
-      window.bootstrap.Collapse.getOrCreateInstance(so, { toggle: false }).hide();
-    }
-  });
-
-  attachHeaderMenu();
-  attachFilterDrawer();
-  attachSearchShortcut();
-
-  // Wire back-to-top button.
-  attachBackToTop();
-
-  // Keep the "Advanced" links carrying the current query (JSP parity).
-  attachAdvanceLinkSync();
-
-  // Client-side routing: register routes, attach listeners, then run the current route
-  // (or ask for login first when login.required gates it).
-  registerRoutes();
-  router.attach();
-  dispatchOrGate();
 }
 
 if (document.readyState === "loading") {

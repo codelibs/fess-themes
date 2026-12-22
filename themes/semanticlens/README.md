@@ -143,6 +143,7 @@ semanticlens/
 ├── thumbnail.png         # shown in /admin/theme/ (512×320 screenshot of the redesign)
 ├── assets/
 │   ├── compat.js         # Bootstrap-JS-API shim
+│   ├── theme-init.js     # classic head script: hides the page until app.js has set it up
 │   ├── styles.css        # self-contained SemanticLens stylesheet
 │   ├── app.js            # entry point
 │   ├── search.js         # search + searcher badge/composition/filter logic

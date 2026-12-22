@@ -19,8 +19,8 @@ import { themes, readModuleSource } from "./helpers/themes.js";
 const FS_SCHEMES = ["file:", "smb:", "smb1:", "storage:", "s3:", "gcs:"];
 
 describe("theme file: link fix", () => {
-  it("covers all 11 themes", () => {
-    expect(themes.length).toBe(11);
+  it("covers every theme (at least the 11 shipped before this check was written)", () => {
+    expect(themes.length).toBeGreaterThanOrEqual(11);
   });
 
   describe.each(themes)("scheme gate: %s/assets/search.js", (theme) => {

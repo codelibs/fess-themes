@@ -105,6 +105,13 @@ body {
   background-color: var(--hd-surface);
   overflow-wrap: break-word;
 }
+/* Nothing but the header's bar shows until app.js has set the page up (see theme-init.js): the contents of the header
+   and everything else in <body> (the main area, the footer, the skip link, the page heading) are hidden.
+   visibility, not display: the header keeps its height, which app.js measures.
+   Not the login dialog: when login is required, app.js opens it while the page is still marked, and a hidden
+   control cannot take the focus. It is display: none until then, so no template text of it is on screen. */
+html[data-fess-loading] .hd-header > *,
+html[data-fess-loading] body > :not(header):not(#login-modal) { visibility: hidden; }
 .hd-body { flex: 1 0 auto; }
 
 h1, h2, h3, h4, h5, h6 {
@@ -644,6 +651,9 @@ body.modal-open { overflow: hidden; }
   display: flex; align-items: center; min-height: var(--hd-touch);
   cursor: pointer; text-align: left; border-left: 6px solid transparent;
 }
+/* A long candidate with no space wraps inside the home and advanced search lists instead of widening the page on a phone.
+   Not the header list: it is narrow on a phone and fixed with the header, so wrapped rows could leave the screen. */
+.suggest-dropdown .list-group-item { overflow-wrap: anywhere; }
 #suggest-dropdown .list-group-item + .list-group-item, .suggest-dropdown .list-group-item + .list-group-item { border-top: 1px solid var(--hd-border); }
 #suggest-dropdown .list-group-item.active, #suggest-dropdown .list-group-item:hover,
 .suggest-dropdown .list-group-item.active, .suggest-dropdown .list-group-item:hover {
@@ -980,7 +990,10 @@ div.hd-ai-src .hd-ai-src-title { color: var(--hd-ink); text-decoration: none; }
  * MOTION AND FORCED COLORS
  * ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+  /* No transition at all, not a .001ms one: the page is shown by taking visibility: hidden off (theme-init.js), and
+     where a transition is running Firefox and Safari still report the element as hidden for a moment, so the focus()
+     that a view makes right after the boot (the search box of the home page) would not take. */
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
   .hd-ai-caret, .hd-ai-skel-line { animation: none !important; }
   .spinner-border { animation: none; border-right-color: currentColor; }
 }

@@ -129,6 +129,7 @@ mosaic/
 ├── thumbnail.png          # shown in /admin/theme/ (placeholder gallery-grid graphic)
 ├── assets/
 │   ├── compat.js           # Bootstrap-JS-API shim (Modal/Collapse/Dropdown/Offcanvas/Tooltip)
+│   ├── theme-init.js       # classic head script: hides the page until app.js has set it up
 │   ├── styles.css          # self-contained Mosaic stylesheet (--mm-*/--df-* tokens)
 │   ├── app.js               # entry point / router wiring
 │   ├── search.js            # search, gallery/lightbox, searcher badges, composition band
