@@ -8,14 +8,14 @@
 // (~9% aggregate). These cases drive runSearch() end to end with a mocked api + a
 // superset DOM scaffold (helpers/searchFlow.js), asserting on the rendered DOM.
 //
-// Every theme's search.js is derived from the bootstrap theme, so nine of the ten
-// share one runSearch contract (Bootstrap "d-none" visibility, #results-status,
+// Every theme's search.js is derived from the bootstrap theme, so the themes of
+// DNONE_THEMES share one runSearch contract (Bootstrap "d-none" visibility, #results-status,
 // renderResultsStatus / renderCurrentFilters / renderOptionsBar, the same endpoint
 // sequence). codesearch diverges (its own renderSummary, the `hidden` attribute,
 // a #query-input header, a two-arg buildResultCard), so it gets its own block.
 // storefront draws product tiles and mosaic/semanticlens use renderFilterGroups
 // instead of renderFacetQueryViews, so the facet-shape assertions are scoped to the
-// six themes that keep the bootstrap facet DOM.
+// themes of STD_THEMES, which keep the bootstrap facet DOM.
 //
 // i18n.t() returns its key unchanged (messages are empty without init()), so the
 // exact-string assertions below match raw i18n keys.
@@ -62,7 +62,7 @@ beforeEach(() => {
 });
 afterEach(() => setLocation("/"));
 
-// ─── Shared runSearch pipeline across the nine bootstrap-contract themes ─────────
+// ─── Shared runSearch pipeline across the bootstrap-contract themes ──────────────
 
 describe.each(DNONE_THEMES)("runSearch pipeline [%s]", (theme) => {
   async function boot(overrides, cfg = FULL_CFG) {
@@ -242,7 +242,7 @@ describe.each(DNONE_THEMES)("runSearch pipeline [%s]", (theme) => {
   });
 });
 
-// ─── Facet / pagination / chip DOM on the six bootstrap-facet themes ─────────────
+// ─── Facet / pagination / chip DOM on the bootstrap-facet themes ───────────────────
 
 describe.each(STD_THEMES)("runSearch facet & pagination render [%s]", (theme) => {
   async function boot(overrides, cfg = FULL_CFG) {
@@ -882,7 +882,7 @@ describe("runSearch pipeline [codesearch]", () => {
 });
 
 // ─── Type-ahead suggest across every theme (attachSuggest) ───────────────────────
-// attachSuggest shares one contract across the ten themes: a 150ms debounce, a
+// attachSuggest shares one contract across the themes: a 150ms debounce, a
 // GET /suggest-words with { q, num, fn }, and a role="option" item per suggestion
 // with aria-expanded on the input. Only the dropdown/item CSS class names differ
 // (codesearch uses visually-hidden/suggest-item vs the others' d-none/list-group-item),

@@ -9,7 +9,7 @@ import { loadSearchFlow } from "./helpers/loadSearch.js";
 import { resetDom, mountBody, setLocation } from "./helpers/dom.js";
 import { SEARCH_FIXTURE, FULL_CFG, installDispatch, settle } from "./helpers/searchFlow.js";
 
-/** Themes with the bootstrap runSearch contract (every theme but codesearch). */
+/** Themes with the bootstrap runSearch contract that this file covers. */
 const DNONE_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
   "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",

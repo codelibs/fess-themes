@@ -15,7 +15,7 @@ output that the `format.js` sanitizer strips before display.
 Most suites parametrize over every theme (`describe.each`), so each theme's
 own copy is exercised and a new theme is picked up automatically. A handful of
 suites instead exercise only **docuforge's copy** of a module that
-`parity.test.js` proves byte-identical across all 10 themes — `router.js`
+`parity.test.js` proves byte-identical across every theme — `router.js`
 (`router.test.js`), `auth.js` (`auth.test.js`), `profile.js`
 (`profile.test.js`), `api.js`/`i18n.js` (`locale.test.js`), and the login-modal
 lock in `login-modal.test.js` (which also has a `describe.each` half for the
@@ -100,11 +100,12 @@ The suites:
   `voicebox.headermenu.test.js` — the header nav of those themes below 768px (cases in
   `helpers/headerMenu.js`): closed behind a labelled toggle, opened and closed by it, closed again by
   a choice, a route change and Escape.
-- `docuforge-family.results.test.js` — the same four themes' results page: a rejected (400) search
+- `docuforge-family.results.test.js` — the results page of those four themes and scholarly (whose
+  `search.js` keeps the same contract): a rejected (400) search
   clears the previous output, the string `exec_time`, `$&` in the title, the pager as real links,
   the add-only favorite star, and the stylesheet contract of the layout fixes.
 - `docuforge-family.suggest.test.js` — the keyboard model of the home search box's suggest list
-  (`attachSuggest`) and its IME handling in those four themes.
+  (`attachSuggest`) and its IME handling in the same five themes.
 - `mosaic.gallery.test.js` — mosaic's label-filter chip and options bar for a
   label set through `ex_q`, the lightbox's no-thumbnail fallback, and the
   single popular-words request on the home view.
@@ -163,11 +164,11 @@ The suites:
   final suite pins the opposite case — the codesearch elements that are driven
   through the `hidden` DOM *property* (`#search-error`, `#empty-state`,
   `#chat-nav-item`, `#drawer-scrim`) must keep the attribute.
-- `parity.test.js` — locks the cross-theme invariant that all 10 copies of
-  `format.js` and `markdown.js` are byte-identical (line 2 included), and that
-  all 10 copies of `router.js`, `api.js`, `i18n.js`, `help.js`, `cache.js`,
+- `parity.test.js` — locks the cross-theme invariant that every theme's copy of
+  `format.js` and `markdown.js` is byte-identical (line 2 included), and that
+  every theme's copy of `router.js`, `api.js`, `i18n.js`, `help.js`, `cache.js`,
   `error.js`, `auth.js` and `profile.js` — copied unchanged from the fess
-  bootstrap theme — are byte-identical too. Nothing else in the repo enforces
+  bootstrap theme — is byte-identical too. Nothing else in the repo enforces
   either invariant.
 - `wire-error-codes.test.js` / `wire-error-codes.contract.test.js` — the
   shared JS branches on the lowercase snake_case v2 API error codes the
@@ -178,8 +179,8 @@ The suites:
 - `compat-modal.test.js` — `compat.js`'s `Modal` fires a cancelable
   `hide.bs.modal` before closing and `hidden.bs.modal` after, from Escape,
   the backdrop, `data-bs-dismiss` and a direct `hide()` call, in every theme
-  (`compat.js` itself is not byte-identical across themes, so all 10 copies
-  run here, unlike the docuforge-only suites above).
+  (`compat.js` itself is not byte-identical across themes, so every theme's
+  copy runs here, unlike the docuforge-only suites above).
 - `i18n-keys.test.js` — the JSP wording shared with the fess bootstrap theme
   (the permission notice, the forced password change, the view count) is
   present with the same keys in every theme's locale bundles.
@@ -199,27 +200,27 @@ The suites:
   parity for the themes that carry them (storefront and codesearch opt out
   of view counts by design).
 - `search-defaults.test.js` — the user's default labels and sort, and the
-  page size remembered per tab (`initialNum`/`forgetNum`), for the nine
-  themes with the bootstrap search contract, plus codesearch's own
-  default-sort-only case.
+  page size remembered per tab (`initialNum`/`forgetNum`), for the themes with
+  the bootstrap search contract (its `DNONE_THEMES` list), plus codesearch's
+  own default-sort-only case.
 - `search-conditions.test.js` — `collapse_group` and `as.*` carried by JSP-made
   `/search` URLs, a facet click narrowing the search with an `ex_q` clause,
   and the header search form dropping both while carrying the labels picked
-  in the drawer — for the same nine themes.
-- `partial-empty.test.js` — a partial result with no hit in all eleven themes: the incomplete-search
-  warning stands alone and the empty state is not shown, while a complete result with no hit still
-  shows it.
+  in the drawer — for the same themes.
+- `partial-empty.test.js` — a partial result with no hit in the themes it lists (every theme but
+  codesearch and intraportal): the incomplete-search warning stands alone and the empty state is
+  not shown, while a complete result with no hit still shows it.
 - `label-names.test.js` — a label from `ui/config`'s `label_options`
   (`{ value, name }`) is shown by its name, falling back to its value: in the
-  search-options label select, the current-filters badge and the options bar
-  (the nine themes above), and in the advanced-search checkboxes and the chat
-  filter panel (all 10 themes).
-- `empty-state.test.js` — the popular words of the empty state in ten themes: requested once when a search has no hit, not
+  search-options label select (every theme but codesearch), the current-filters
+  badge and the options bar (those but filesearch, which shows chips), and in the
+  advanced-search checkboxes and the chat filter panel (every theme).
+- `empty-state.test.js` — the popular words of the empty state in the themes it lists: requested once when a search has no hit, not
   by `search.attach()` on the home page, and not for a partial result with no hit.
 - `results-status.test.js` — the results-status banner for a blank query (a
   category tile's `/search?q=&fields.label=x`): it names the active labels in
   place of `{bq}`, or uses the `_noquery` wording when there is no label either,
-  rendered with each theme's real English bundle (the nine themes above).
+  rendered with each theme's real English bundle (the themes `results-status.test.js` lists).
 - `docsearch.drawer.test.js` — docsearch's search-options drawer and clipped legacy
   header form: both are `visibility: hidden` while closed (out of the tab order and
   the accessibility tree), and the drawer closes on Escape and on a click outside it,
@@ -244,7 +245,7 @@ The suites:
   parsed `styles.css` (jsdom has no layout): alert and accent-fill text colours with 4.5:1 in both
   palettes, `color-scheme`, long unbroken text that wraps, the type icon sharing the title's row, a
   24px copy-URL target, and the print palette with what it hides.
-- `focus.test.js` — the keyboard focus after a search renders in all eleven themes: a pager link or
+- `focus.test.js` — the keyboard focus after a search renders in the themes it lists: a pager link or
   facet entry that was replaced hands the focus to the count line (or to the view with no hits), a
   focus in the search box is left alone, a page opened by its address keeps the focus on `<body>`,
   and `showView()` does not focus a result title of the results view.
@@ -318,7 +319,8 @@ The suites:
   (register / navigate / dispatch / attach). `router.js` is byte-identical in
   every theme (`parity.test.js`), so only docuforge's copy is exercised.
 - `locale.test.js` — `api.init()`'s `?browser_lang=` forwarding and `i18n.js`
-  preferring the server's `ui_locale` over `navigator.language`. `api.js` and
+  preferring the server's `ui_locale` over `navigator.language`, the Chinese script and
+  Portuguese region rules of `pickLocale()`, and the ICU plural choice of `t()`. `api.js` and
   `i18n.js` are byte-identical, so only docuforge's copies are exercised.
 - `auth.test.js` — ported from the fess repository's bootstrap theme test:
   `getCurrentUser`, `promptLogin`, `endSession`, `isSessionGone`,
@@ -327,7 +329,7 @@ The suites:
 - `profile.test.js` — ported the same way, for the profile / password-change
   view. `profile.js` is byte-identical, so only docuforge's copy is exercised.
 - `login-modal.test.js` — every theme ships the new-password form `auth.js`
-  switches the login modal to (checked in all 10); the modal *lock* itself
+  switches the login modal to (checked in every theme); the modal *lock* itself
   (Escape, the backdrop and `hide()` all refused while login is required) is
   exercised once, against docuforge's `compat.js` + `auth.js`, since both are
   proven identical or behaviourally locked elsewhere (`parity.test.js`,

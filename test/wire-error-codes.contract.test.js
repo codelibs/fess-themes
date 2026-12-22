@@ -11,7 +11,7 @@
 // message (or, where a `|| e.httpStatus === 4xx` fallback exists, the right message for
 // the wrong reason — which is why the defect survived so long).
 //
-// Writing a behavioural test for each of the ~40 comparison sites across ten themes is
+// Writing a behavioural test for each comparison site across every theme is
 // not practical, and behavioural tests only cover the sites someone remembered to write
 // one for. This suite instead reads the shipped source of every theme and fails on ANY
 // uppercase-only comparison, so neither a new branch nor a new theme can reintroduce
@@ -116,7 +116,7 @@ describe("v2 wire-code table", () => {
   });
 
   it("actually finds wire-code comparisons to check (guards against a vacuous pass)", () => {
-    expect(themes.length).toBeGreaterThanOrEqual(10);
+    expect(themes.length, "no themes found: nothing would be scanned").toBeGreaterThan(0);
     const total = themes.reduce(
       (n, t) => n + assetsOf(t).reduce((m, f) => m + scan(t, f).checked, 0),
       0,

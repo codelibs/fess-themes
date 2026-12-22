@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // URLs made by the JSP pages (collapse_group, as.*), facet clicks that narrow the search, and the
-// header search form, for the nine themes with the bootstrap search contract.
+// header search form, for the themes with the bootstrap search contract (DNONE_THEMES below).
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { loadSearchFlow } from "./helpers/loadSearch.js";

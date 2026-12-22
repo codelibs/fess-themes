@@ -5,14 +5,14 @@
 // the bootstrap theme. runSearch() reads its config from api.getConfig(), issues
 // api.get("/search", …) plus a handful of auxiliary endpoints (labels, related,
 // popular words, favorites), then renders into a fixed set of container ids. These
-// fixtures build a SUPERSET DOM scaffold (every id any of the ten themes reaches for)
+// fixtures build a SUPERSET DOM scaffold (every id any theme reaches for)
 // and a per-endpoint api.get dispatcher so a single describe.each can drive the whole
 // render pipeline across the themes that share it.
 //
 // Not a *.test.js file, so Vitest does not collect it as a suite.
 
 /**
- * Superset DOM scaffold: the union of every element id the ten themes' runSearch /
+ * Superset DOM scaffold: the union of every element id the themes' runSearch /
  * renderResults / renderFacets / renderPagination / renderOptionsBar reach for. The
  * render code reads each optionally (`const x = getElementById(id); if (x) …`), so a
  * theme that never touches a given id simply ignores it — extra ids are harmless,

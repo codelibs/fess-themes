@@ -18,7 +18,7 @@ import {
   SEARCH_FIXTURE, FULL_CFG, SAMPLE_DOCS, makeSearchEnv, installDispatch, settle,
 } from "./helpers/searchFlow.js";
 
-// The nine themes that render #results-status (codesearch has its own summary line).
+// The themes below render #results-status (codesearch has its own summary line).
 const STATUS_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
   "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The two refusals of Fess 15.11 every theme has to act on: a session that must change its password
 // first (password_change_required) and the bot challenge (challenge_required). api.js is byte-identical
-// in the 11 themes (parity.test.js), so it is tested once, on docuforge's copy.
+// in every theme (parity.test.js), so it is tested once, on docuforge's copy.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as api from "../themes/docuforge/assets/api.js";
 import { installFetch, jsonResponse } from "./helpers/net.js";
