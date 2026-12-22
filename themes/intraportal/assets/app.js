@@ -624,7 +624,7 @@ function showLoginRequired() {
 }
 
 /** Fetch the config for the user who just logged in or out, then re-run the route. */
-async function refreshForUser(background = false) {
+async function refreshForUser(background = false, heldBack = false) {
   try {
     await api.init();
   } catch (e) {
@@ -632,7 +632,8 @@ async function refreshForUser(background = false) {
   }
   search.initSearchOptions();
   renderFavoritesNavLink();
-  if (background && wouldLeaveForSso()) {
+  // Nor is a route run for a session that is held back: its requests would end that session.
+  if (heldBack || (background && wouldLeaveForSso())) {
     // The header's search box still holds what the previous user searched for.
     search.resetSearchState();
     showLoginRequired();
@@ -831,7 +832,7 @@ async function main() {
       }
       // Another user takes over: the login that follows fetches the config and runs the route.
       if (ev.detail?.loginFollows) return;
-      refreshForUser(ev.detail?.background === true);
+      refreshForUser(ev.detail?.background === true, ev.detail?.heldBack === true);
     });
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
