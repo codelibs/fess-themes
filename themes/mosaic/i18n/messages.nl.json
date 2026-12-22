@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "Filters beperken de volledige resultatenset — zowel op trefwoord als visueel.",
   "gallery.grid": "Rasterweergave",
   "gallery.list": "Lijstweergave",
-  "aria.close": "Sluiten"
+  "aria.close": "Sluiten",
+  "search.results": "Zoekresultaten"
 }

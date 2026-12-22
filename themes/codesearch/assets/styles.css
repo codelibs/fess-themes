@@ -22,7 +22,7 @@
   --border:  #1f2733;
   --text:    #d7dee8;
   --muted:   #8b97a8;
-  --faint:   #5c6678;
+  --faint:   #758195;  /* 4.5:1 on --surface and --bg; every text that uses it has to read */
   --accent:  #5aa0ff;  /* interactive chrome: focus rings, active rail item */
   --match:   #ffb454;  /* reserved: search-match highlight (grep-hit amber)   */
   --match-bg: rgba(255, 180, 84, 0.16);

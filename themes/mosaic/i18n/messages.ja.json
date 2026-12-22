@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "フィルターはキーワード・ビジュアル検索を含む全結果を絞り込みます。",
   "gallery.grid": "グリッド表示",
   "gallery.list": "リスト表示",
-  "aria.close": "閉じる"
+  "aria.close": "閉じる",
+  "search.results": "検索結果"
 }

@@ -21,7 +21,7 @@ import {
 // The nine themes that render #results-status (codesearch has its own summary line).
 const STATUS_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox",
+  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",
 ];
 
 const LABEL_OPTIONS = [

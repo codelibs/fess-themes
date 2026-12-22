@@ -8,7 +8,7 @@ import { resetDom, setLocation } from "./helpers/dom.js";
 
 const THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox",
+  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",
 ];
 
 describe.each(THEMES)("advanced search link [%s]", (theme) => {

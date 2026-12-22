@@ -32,7 +32,7 @@ import {
 // Themes that keep the bootstrap runSearch contract (d-none visibility, #results-status).
 const DNONE_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox",
+  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",
 ];
 // filesearch has no facet sidebar (#facet-body): its filters are a panel of toggle buttons
 // and its file-type selection is a facet field, not a facet query view. The sidebar-bound
@@ -42,12 +42,17 @@ const SIDEBAR_THEMES = DNONE_THEMES.filter((t) => t !== "filesearch");
 const facetFieldsOf = (theme) => (theme === "filesearch" ? ["filetype", "label"] : ["label"]);
 // Themes that keep the bootstrap facet DOM (renderFacetQueryViews → ul.list-group)
 // and a #result <li> card the chip/current-filter renderers were written against.
+// wikisearch is not listed: its left column is a navigation, not a facet box. A space is chosen by a real
+// link (fields.label=<value> in the address, through navigate()) and not by an ex_q clause the entry writes
+// itself; the Updated ranges bring three facet.query clauses ahead of the configured ones, so the request
+// differs from the one asserted below. wikisearch.search.test.js covers that navigation, and the cases of
+// this file that do not depend on those two choices run for it (DNONE_THEMES, SIDEBAR_THEMES).
 const STD_THEMES = [
   "docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "scholarly", "voicebox",
 ];
 
 // Themes whose favorite star is add-only: a starred document's star is disabled, not a toggle.
-const ADD_ONLY_FAVORITE = ["docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "scholarly", "voicebox"];
+const ADD_ONLY_FAVORITE = ["docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "scholarly", "voicebox", "wikisearch"];
 
 beforeEach(() => {
   resetDom();
@@ -440,7 +445,9 @@ describe.each(SIDEBAR_THEMES)("facet selections in the URL [%s]", (theme) => {
     [...document.querySelectorAll("#facet-body ul.list-group li.list-group-item")]
       .find((li) => li.textContent.startsWith(text));
 
-  it("keeps a clicked label facet through the drawer's Search and a reload", async () => {
+  // wikisearch chooses a space by navigating (see STD_THEMES above): a click on its entry is a navigate() call
+  // and not a second /search request with an ex_q clause, so this case is its own (wikisearch.search.test.js).
+  it.skipIf(theme === "wikisearch")("keeps a clicked label facet through the drawer's Search and a reload", async () => {
     setLocation("/search?q=fess");
     const flow = await loadSearchFlow(theme, FULL_CFG);
     installDispatch(flow.get);

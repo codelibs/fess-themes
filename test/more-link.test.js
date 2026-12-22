@@ -9,7 +9,7 @@ import { resetDom } from "./helpers/dom.js";
 import { modulePath } from "./helpers/themes.js";
 
 // scholarly is not listed: a record shows its actions, size and views at every width, so there is no "More.." link to open.
-const THEMES = ["docuforge", "mosaic", "nomadkit", "rawblock", "semanticlens", "voicebox"];
+const THEMES = ["docuforge", "mosaic", "nomadkit", "rawblock", "semanticlens", "voicebox", "wikisearch"];
 
 beforeEach(() => resetDom());
 

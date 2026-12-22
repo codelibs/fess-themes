@@ -398,5 +398,6 @@
   "composition.mostly_keyword": "Çoğunlukla anahtar kelime eşleşmeleri",
   "sidebar.caption_semantic": "Sonuçların çoğu anlam olarak eşleşti. Filtreler hem anahtar kelime hem de anlam eşleşmelerine uygulanır.",
   "sidebar.caption_mixed": "Filtreler hem anahtar kelime hem de anlam eşleşmelerine uygulanır.",
-  "aria.close": "Kapat"
+  "aria.close": "Kapat",
+  "search.results": "Arama sonuçları"
 }

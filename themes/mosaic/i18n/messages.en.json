@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "Filters narrow the full result set — keyword and visual alike.",
   "gallery.grid": "Grid view",
   "gallery.list": "List view",
-  "aria.close": "Close"
+  "aria.close": "Close",
+  "search.results": "Search results"
 }

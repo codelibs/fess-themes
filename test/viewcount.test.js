@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { loadSearch } from "./helpers/loadSearch.js";
 import { modulePath } from "./helpers/themes.js";
 
-const THEMES = ["docuforge", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "voicebox"];
+const THEMES = ["docuforge", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "voicebox", "wikisearch"];
 const LOCALES = ["de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"];
 
 afterEach(() => vi.unstubAllGlobals());
