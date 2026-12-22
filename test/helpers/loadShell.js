@@ -141,9 +141,10 @@ function recordListeners() {
  *
  * @param {string} theme  - theme directory name under themes/
  * @param {object} config - the object api.getConfig() should return
- * @param {{get?: Function, post?: Function, realI18n?: boolean}} [impl] - api.get / api.post
- *   implementations; realI18n leaves i18n.init() real, so a case that stubs the global fetch
- *   with a message bundle sees translated text instead of raw keys
+ * @param {{get?: Function, post?: Function, realI18n?: boolean, api?: object}} [impl] - api.get /
+ *   api.post implementations; realI18n leaves i18n.init() real, so a case that stubs the global fetch
+ *   with a message bundle sees translated text instead of raw keys; api overrides further members of
+ *   the api module (e.g. sseStream, which the chat reaches the server with)
  * @returns {Promise<{mod: object, get: Function, post: Function, i18nInit: Function,
  *                     apiInit: Function, redirect: Function, detach: Function}>}
  */
@@ -167,6 +168,7 @@ export async function bootApp(theme, config = {}, impl = {}) {
       post,
       isAuthenticated: () => false,
       setCsrfToken: vi.fn(),
+      ...impl.api,
     };
   });
   if (!impl.realI18n) {
