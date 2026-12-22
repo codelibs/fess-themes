@@ -58,6 +58,25 @@ describe("codesearch: search-match highlight contrast", () => {
   });
 });
 
+// --muted and --faint are the two quieter text colours (the prompt, the section titles, the line numbers, the
+// execution time, the separators of a result's footer, the label of the popular words, the empty states). In the dark
+// palette --faint was #5c6678: 3.31:1 on --bg and 3.08:1 on --surface, the two surfaces it is painted on (the light
+// palette's --faint is not held to this).
+describe("codesearch: the quiet text colours reach 4.5:1 in the dark palette", () => {
+  for (const token of ["--bg", "--surface"]) {
+    for (const quiet of ["--muted", "--faint"]) {
+      it(`${quiet} on ${token} is at least 4.5:1`, () => {
+        expect(ratio(rgb(dark[quiet]), rgb(dark[token]))).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+
+  it("keeps --faint quieter than --muted, and --muted quieter than --text", () => {
+    expect(luminance(rgb(dark["--faint"]))).toBeLessThan(luminance(rgb(dark["--muted"])));
+    expect(luminance(rgb(dark["--muted"]))).toBeLessThan(luminance(rgb(dark["--text"])));
+  });
+});
+
 describe("codesearch: the popular words of the home page wrap", () => {
   it("draws each popular word as an inline block (renderPopularWords() puts no space between the links)", () => {
     // as plain inline boxes with no white space between them, seven words were one 567 px line in a 390 px window

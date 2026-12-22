@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Shell स्क्रिप्ट",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "रीसेट",
-  "aria.close": "बंद करें"
+  "aria.close": "बंद करें",
+  "search.results": "खोज परिणाम"
 }

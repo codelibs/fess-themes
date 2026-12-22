@@ -30,7 +30,7 @@ async function renderHit(theme) {
   return document.getElementById("results").firstElementChild;
 }
 
-describe.each(["docsearch", "docuforge", "nomadkit", "rawblock", "semanticlens", "voicebox"])(
+describe.each(["docsearch", "docuforge", "nomadkit", "rawblock", "semanticlens", "voicebox", "wikisearch"])(
   "result card [%s]",
   (theme) => {
     it("puts dir=auto on the title block and on the snippet block, not on the URL", async () => {

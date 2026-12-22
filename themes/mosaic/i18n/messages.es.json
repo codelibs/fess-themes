@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "Los filtros reducen el conjunto completo de resultados — tanto coincidencias por palabras clave como visuales.",
   "gallery.grid": "Vista de cuadrícula",
   "gallery.list": "Vista de lista",
-  "aria.close": "Cerrar"
+  "aria.close": "Cerrar",
+  "search.results": "Resultados de búsqueda"
 }

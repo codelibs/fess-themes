@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Shell script",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Restablecer",
-  "aria.close": "Cerrar"
+  "aria.close": "Cerrar",
+  "search.results": "Resultados de búsqueda"
 }

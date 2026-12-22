@@ -398,5 +398,6 @@
   "composition.mostly_keyword": "Głównie dopasowania słów kluczowych",
   "sidebar.caption_semantic": "Większość wyników dopasowano znaczeniowo. Filtry dotyczą zarówno dopasowań słów kluczowych, jak i znaczeniowych.",
   "sidebar.caption_mixed": "Filtry dotyczą zarówno dopasowań słów kluczowych, jak i znaczeniowych.",
-  "aria.close": "Zamknij"
+  "aria.close": "Zamknij",
+  "search.results": "Wyniki wyszukiwania"
 }

@@ -1357,3 +1357,10 @@ footer[role="contentinfo"] {
   .tile__img { transition: none; }
   .tile:hover .tile__img, .tile:focus-within .tile__img { transform: none; }
 }
+
+/* ---- Controls of at least 24 x 24 CSS px (WCAG 2.5.8) ----
+   The badges of the options bar, the popular words above the results, the checkboxes of the advanced search.
+   Only the box grows: the badge text stays centred, the words and the icon keep their size. */
+#options-bar .badge { min-height: 24px; }
+#results-popular-words a, #popular-words a { display: inline-block; min-height: 24px; line-height: 24px; }
+.form-check-input { width: 24px; height: 24px; }

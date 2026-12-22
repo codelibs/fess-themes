@@ -386,5 +386,6 @@
   "product.sort_price_asc": "Prix : croissant",
   "product.sort_price_desc": "Prix : décroissant",
   "product.sort_rating_desc": "Note : les meilleures d’abord",
-  "aria.close": "Fermer"
+  "aria.close": "Fermer",
+  "search.results": "Résultats de recherche"
 }

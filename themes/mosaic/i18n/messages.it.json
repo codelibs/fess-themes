@@ -393,5 +393,6 @@
   "sidebar.caption_mixed": "I filtri restringono l'intero set di risultati — sia per parole chiave che per corrispondenze visive.",
   "gallery.grid": "Vista a griglia",
   "gallery.list": "Vista a elenco",
-  "aria.close": "Chiudi"
+  "aria.close": "Chiudi",
+  "search.results": "Risultati della ricerca"
 }
