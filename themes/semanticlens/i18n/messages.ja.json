@@ -398,5 +398,6 @@
   "composition.mostly_keyword": "主にキーワードでマッチ",
   "sidebar.caption_semantic": "多くは意味検索の結果です。フィルターはキーワード検索と意味検索の両方に適用されます。",
   "sidebar.caption_mixed": "フィルターはキーワード検索と意味検索の両方に適用されます。",
-  "aria.close": "閉じる"
+  "aria.close": "閉じる",
+  "search.results": "検索結果"
 }

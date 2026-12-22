@@ -398,5 +398,6 @@
   "composition.mostly_keyword": "Voornamelijk overeenkomsten op trefwoorden",
   "sidebar.caption_semantic": "De meeste resultaten zijn op betekenis gevonden. Filters gelden voor zowel trefwoord- als betekenisresultaten.",
   "sidebar.caption_mixed": "Filters gelden voor zowel trefwoord- als betekenisresultaten.",
-  "aria.close": "Sluiten"
+  "aria.close": "Sluiten",
+  "search.results": "Zoekresultaten"
 }

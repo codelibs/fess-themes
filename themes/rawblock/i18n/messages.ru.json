@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Скрипт оболочки",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "Сброс",
-  "aria.close": "Закрыть"
+  "aria.close": "Закрыть",
+  "search.results": "Результаты поиска"
 }

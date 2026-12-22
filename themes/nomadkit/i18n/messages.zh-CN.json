@@ -369,5 +369,6 @@
   "labels.facet_filetype_shell": "Shell脚本",
   "labels.facet_filetype_vb": "Visual Basic",
   "labels.facet_label_reset": "重置",
-  "aria.close": "关闭"
+  "aria.close": "关闭",
+  "search.results": "搜索结果"
 }

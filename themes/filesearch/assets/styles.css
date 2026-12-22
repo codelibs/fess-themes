@@ -1064,3 +1064,12 @@ footer[role="contentinfo"] {
 /* ---- Focus management: showView() lands focus on a heading or a region, which needs no ring ---- */
 #page-root section[tabindex="-1"]:focus, #page-root section[tabindex="-1"]:focus-visible,
 #page-root :is(h1, h2, h3)[tabindex="-1"]:focus, #page-root :is(h1, h2, h3)[tabindex="-1"]:focus-visible { outline: none; }
+
+/* ---- Controls of at least 24 x 24 CSS px (WCAG 2.5.8) ----
+   The brand link, the breadcrumb buttons, the file names of the list, the popular words of the home page and of the empty state and the
+   checkboxes of the advanced search. Only the box grows: the text keeps its size and its place in the box. */
+.navbar-brand { min-height: 24px; }
+.fs-crumb-btn { min-height: 24px; }
+.fs-name { min-height: 24px; }
+#home-popular-words a, #popular-words a { display: inline-block; min-height: 24px; line-height: 24px; }
+.form-check-input { width: 24px; height: 24px; }

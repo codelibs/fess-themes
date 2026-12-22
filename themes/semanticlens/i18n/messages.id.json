@@ -398,5 +398,6 @@
   "composition.mostly_keyword": "Sebagian besar cocok berdasarkan kata kunci",
   "sidebar.caption_semantic": "Sebagian besar hasil dicocokkan berdasarkan makna. Filter berlaku untuk kecocokan kata kunci maupun makna.",
   "sidebar.caption_mixed": "Filter berlaku untuk kecocokan kata kunci maupun makna.",
-  "aria.close": "Tutup"
+  "aria.close": "Tutup",
+  "search.results": "Hasil pencarian"
 }
