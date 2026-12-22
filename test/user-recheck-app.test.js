@@ -18,6 +18,8 @@ const EMPTY_RESULT = { data: [], record_count: 0, page_number: 1, page_size: 10,
 
 /** Who the server's session belongs to: a user, or null for a guest. */
 let session;
+/** Whether that session has to change its password before it may do anything else. */
+let heldBack;
 let app;
 let modalShow;
 
@@ -29,13 +31,16 @@ const searches = (q) => app.get.mock.calls.filter(([path, params]) => path === "
 const headerQuery = () => (document.getElementById("query") || document.getElementById("query-input")).value;
 
 const server = async (path) => {
-  if (path === "/auth/me") return session ? { authenticated: true, user: session } : { authenticated: false };
+  if (path === "/auth/me") {
+    return session ? { authenticated: true, user: session, password_change_required: heldBack } : { authenticated: false };
+  }
   if (path === "/search") return EMPTY_RESULT;
   return { csrf_token: "t" };
 };
 
 beforeEach(() => {
   resetDom();
+  heldBack = false;
   sessionStorage.clear();
   localStorage.clear();
   window.scrollTo = () => {};
@@ -250,6 +255,50 @@ describe.each(themes)("%s: a change of the signed-in user found by a check", (th
     expect(hidden("error-view")).toBe(true);
     expect(hidden("results-view")).toBe(false);
     expect(searches("secret")).toBe(1);
+  });
+
+  it("only drops the previous user's page while another user's session has to change its password", async () => {
+    await open("/search?q=secret");
+    heldBack = true;
+
+    await returnToTab(BOB);
+
+    expect(headerName()).toBeUndefined();
+    expect(hidden("results-view")).toBe(true);
+    expect(headerQuery()).toBe("");
+    loginNotice();
+    // Nothing that the server would refuse, and no logout: that would end the session.
+    const asked = app.get.mock.calls.map(([path]) => path);
+    expect(asked.filter((path) => path !== "/auth/me" && path !== "/ui/config")).toEqual([]);
+    expect(app.post).not.toHaveBeenCalled();
+
+    // The password is changed in the other tab: the page takes bob on.
+    heldBack = false;
+    await returnToTab(BOB);
+    expect(headerName()).toBe("bob");
+    expect(hidden("results-view")).toBe(false);
+    expect(searches("secret")).toBe(1);
+  });
+
+  it("drops the previous user's conversation then too", async () => {
+    let answered;
+    const sseStream = (path, body, onEvent) => {
+      answered = onEvent;
+      return { abort() {} };
+    };
+    await open("/chat", { features: { rag_chat_enabled: true } }, { api: { sseStream } });
+    const view = document.getElementById("chat-view");
+    const field = view.querySelector("textarea");
+    field.value = "alice's question";
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    answered({ type: "done", data: { session_id: "sess-alice" } });
+    heldBack = true;
+
+    await returnToTab(BOB);
+
+    expect(hidden("chat-view")).toBe(true);
+    expect(view.textContent).not.toContain("alice's question");
+    loginNotice();
   });
 
   it("gates as before after a logout made in this tab on a page that requires login", async () => {
