@@ -47,7 +47,7 @@ function sampleDoc() {
 // SVG icon instead of the Font Awesome glyph this case looks for; filesearch.flow.test.js covers it.)
 const A11Y_THEMES = [
   "docsearch", "docuforge", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "semanticlens", "voicebox",
+  "nomadkit", "rawblock", "semanticlens", "voicebox", "wikisearch",
 ];
 
 describe.each(A11Y_THEMES)("copy-URL control is a real accessible button [%s]", (theme) => {
@@ -85,7 +85,7 @@ describe.each(A11Y_THEMES)("copy-URL control is a real accessible button [%s]", 
 // ---------------------------------------------------------------------------
 const PLAINTITLE_THEMES = [
   "docsearch", "docuforge", "filesearch", "mosaic", "nomadkit",
-  "rawblock", "semanticlens", "voicebox",
+  "rawblock", "semanticlens", "voicebox", "wikisearch",
 ];
 
 describe.each(PLAINTITLE_THEMES)("plainTitle [%s]", (theme) => {
@@ -208,7 +208,7 @@ describe.each(SUPPRESS_THEMES)("facet zero-count suppression [%s]", (theme) => {
 // features.osdd_link. codesearch never adds the link, so it is not listed.
 const OSDD_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit",
-  "rawblock", "semanticlens", "storefront", "voicebox",
+  "rawblock", "semanticlens", "storefront", "voicebox", "wikisearch",
 ];
 
 describe.each(OSDD_THEMES)("ensureOsddLink [%s]", (theme) => {
