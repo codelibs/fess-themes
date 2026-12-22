@@ -8,7 +8,8 @@
 //  - the controls that were smaller than 24 x 24 CSS px (WCAG 2.5.8): the badges of the options bar, the popular words
 //    above the results, the copy button of a result, the checkboxes of the advanced search, and in filesearch the brand
 //    link, the breadcrumb buttons and the file names (in mosaic the brand link below 576px).
-//  - rawblock: the search box of the black header showed no focus (its black border grew from 3px to 5px on black).
+//  - rawblock: the focus ring of the page is black, and the header and the options drawer are black: the search box showed no
+//    focus (its black border grew from 3px to 5px on black), and the brand, the buttons and the nav links drew a black ring on black.
 //
 // jsdom has no layout, so the sizes are read back from the shipped stylesheet: the last value declared for a selector.
 
@@ -99,9 +100,9 @@ describe("filesearch: the brand link, the breadcrumb buttons, the file names and
   it.each([".navbar-brand", ".fs-crumb-btn", ".fs-name"])("%s", (selector) => {
     expect(px(declared(css, selector, "min-height"))).toBeGreaterThanOrEqual(24);
   });
-  it("#home-popular-words a", () => {
-    expect(declared(css, "#home-popular-words a", "display")).toBe("inline-block");
-    expect(px(declared(css, "#home-popular-words a", "min-height"))).toBeGreaterThanOrEqual(24);
+  it.each(["#home-popular-words a", "#popular-words a"])("%s is a 24px box", (selector) => {
+    expect(declared(css, selector, "display")).toBe("inline-block");
+    expect(px(declared(css, selector, "min-height"))).toBeGreaterThanOrEqual(24);
   });
 });
 
@@ -117,7 +118,17 @@ describe("rawblock: a check mark and a focus ring that fit the larger box", () =
     const mark = '.form-check-input[type="checkbox"]:checked::after';
     expect([declared(css, mark, "left"), declared(css, mark, "top"), declared(css, mark, "width"), declared(css, mark, "height")]).toEqual(["6px", "2px", "6px", "12px"]);
   });
-  it("draws a white ring round the search box of the black header when it takes the focus", () => {
+  it("draws a white ring round the search box of the black header and of the black options drawer when it takes the focus", () => {
     expect(declared(css, ".df-header .form-control:focus-visible", "outline")).toMatch(/solid #FFFFFF$/i);
+    expect(declared(css, "#searchOptions .form-control:focus-visible", "outline")).toMatch(/solid #FFFFFF$/i);
+  });
+  it("turns the ring of every other control of the black header and drawer white, and keeps the white user menu's black", () => {
+    // the page's own ring is black (:focus-visible): on the black header it was invisible for the brand, the buttons and the nav links
+    expect(declared(css, ":focus-visible", "outline")).toMatch(/solid #000000$/i);
+    expect(declared(css, ".df-header :focus-visible", "outline-color")).toBe("#FFFFFF");
+    expect(declared(css, "#searchOptions :focus-visible", "outline-color")).toBe("#FFFFFF");
+    expect(declared(css, ".df-header .dropdown-menu :focus-visible", "outline-color")).toBe("#000000");
+    expect(declared(css, ".dropdown-menu", "background")).toBe("#FFFFFF");
+    expect(declared(css, ".df-header", "background")).toBe("#000000");
   });
 });

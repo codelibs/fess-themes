@@ -1062,5 +1062,9 @@ footer[role="contentinfo"] {
 /* The check mark is drawn for the larger box: the same shape, a fifth larger, centred as before. */
 .form-check-input[type="checkbox"]:checked::after { left: 6px; top: 2px; width: 6px; height: 12px; }
 
-/* The search box of the header sits on black: its black border that grows from 3px to 5px on focus cannot be seen there. */
-.df-header .form-control:focus-visible { outline: var(--df-border-thick) solid #FFFFFF; outline-offset: 2px; }
+/* The header and the options drawer are black, and the focus ring of the page is black: it cannot be seen there.
+   A white ring for every control in them; the user menu that opens from the header is white and keeps the black one.
+   The form controls draw no ring of their own (a border that grows from 3px to 5px is all they show), so they get it here. */
+.df-header :focus-visible, #searchOptions :focus-visible { outline-color: #FFFFFF; }
+.df-header .dropdown-menu :focus-visible { outline-color: #000000; }
+.df-header .form-control:focus-visible, #searchOptions .form-control:focus-visible { outline: var(--df-border-thick) solid #FFFFFF; outline-offset: 2px; }
