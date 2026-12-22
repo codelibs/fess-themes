@@ -16,7 +16,7 @@ import { resetDom, mountBody } from "./helpers/dom.js";
 import { SEARCH_FIXTURE, FULL_CFG, SAMPLE_DOCS, makeSearchEnv, installDispatch, settle } from "./helpers/searchFlow.js";
 
 // codesearch counts its hits in #result-summary instead of #results-status.
-const THEMES = ["codesearch", "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox", "wikisearch"];
+const THEMES = ["codesearch", "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch"];
 
 beforeEach(() => {
   resetDom();
@@ -90,7 +90,7 @@ describe.each(THEMES)("%s: the focus after a search renders", (theme) => {
 });
 
 // The results view's headings are the result titles, which a search replaces: focus on the view.
-describe.each(["docuforge", "mosaic", "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox", "wikisearch"])(
+describe.each(["docuforge", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch"])(
   "%s: showView does not focus a result title", (theme) => {
     it("targets the results view itself, not the first heading inside it", () => {
       const src = readFileSync(modulePath(theme, "app.js"), "utf8");

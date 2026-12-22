@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// docuforge, nomadkit, rawblock, voicebox: keyboard handling of the home search box's suggest list
+// docuforge, nomadkit, rawblock, voicebox, scholarly: keyboard handling of the home search box's suggest list
 // (search.js attachSuggest, also used by the advanced-search "all words" box).
 //
 // - It had no keyboard model: ArrowDown/ArrowUp/Enter/Escape did nothing, and aria-selected /
@@ -16,7 +16,7 @@ import { loadSearchFlow } from "./helpers/loadSearch.js";
 import { mountBody } from "./helpers/dom.js";
 import { FULL_CFG, installDispatch } from "./helpers/searchFlow.js";
 
-const FAMILY = ["docuforge", "nomadkit", "rawblock", "voicebox"];
+const FAMILY = ["docuforge", "nomadkit", "rawblock", "scholarly", "voicebox"];
 
 afterEach(() => vi.useRealTimers());
 

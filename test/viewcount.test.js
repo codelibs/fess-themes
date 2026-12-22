@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { loadSearch } from "./helpers/loadSearch.js";
 import { modulePath } from "./helpers/themes.js";
 
-const THEMES = ["docuforge", "helpdesk", "mosaic", "nomadkit", "rawblock", "semanticlens", "voicebox", "wikisearch"];
+const THEMES = ["docuforge", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "voicebox", "wikisearch"];
 const LOCALES = ["de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -34,7 +34,9 @@ describe.each(THEMES)("%s: the view count of a result", (THEME) => {
     await i18n.init(locale);
     vi.unstubAllGlobals();
     const li = mod.buildResultCard({ doc_id: "d1", title: "T", url: "https://ex.com/a", click_count: clickCount }, "q1", 1);
-    return li.querySelector(".info").textContent.replace(/\s+/g, " ");
+    // the info line of the card, or the facts of a scholarly record (which has none when there is nothing to tell)
+    const info = li.querySelector(".info, .sc-facts");
+    return (info ? info.textContent : "").replace(/\s+/g, " ");
   }
 
   it("reads '1 view' in English, not '1 views'", async () => {

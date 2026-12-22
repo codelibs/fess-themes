@@ -10,7 +10,7 @@ import { SEARCH_FIXTURE, FULL_CFG, installDispatch, settle } from "./helpers/sea
 
 const DNONE_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
-  "nomadkit", "rawblock", "semanticlens", "storefront", "voicebox", "wikisearch",
+  "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",
 ];
 
 /** The params of the first /search call. */

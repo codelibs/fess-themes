@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// docuforge, nomadkit, rawblock, voicebox: what runSearch() leaves on the page. The four themes
-// share a byte-identical search.js, so the same cases run against each theme's own copy.
+// docuforge, nomadkit, rawblock, voicebox, scholarly: what runSearch() leaves on the page. The first four
+// share a byte-identical search.js; scholarly's own copy of it keeps the same contract, so the same cases run
+// against each theme's own copy.
 //
 //   1. A search the server rejects with HTTP 400 (a query the page accepts but the API does not,
 //      e.g. one that is too long) replaces the previous results with the error, the way a fresh
@@ -35,7 +36,7 @@ import {
   SEARCH_FIXTURE, FULL_CFG, SAMPLE_DOCS, makeSearchEnv, installDispatch, settle,
 } from "./helpers/searchFlow.js";
 
-const FAMILY = ["docuforge", "nomadkit", "rawblock", "voicebox"];
+const FAMILY = ["docuforge", "nomadkit", "rawblock", "scholarly", "voicebox"];
 
 const english = (theme) => JSON.parse(readFileSync(
   join(dirname(dirname(modulePath(theme, "app.js"))), "i18n", "messages.en.json"), "utf8"));

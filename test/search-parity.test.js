@@ -12,7 +12,7 @@ import { SEARCH_FIXTURE, FULL_CFG, SAMPLE_DOCS, makeSearchEnv, installDispatch, 
  * Themes whose result card shows the view count (storefront and codesearch do not; filesearch
  * shows it in its preview pane, not on the row).
  */
-const VIEW_COUNT_THEMES = ["docsearch", "docuforge", "helpdesk", "mosaic", "nomadkit", "rawblock", "semanticlens", "voicebox", "wikisearch"];
+const VIEW_COUNT_THEMES = ["docsearch", "docuforge", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "voicebox", "wikisearch"];
 /** Themes with the bootstrap runSearch contract (d-none banners). */
 const DNONE_THEMES = themes.filter((t) => t !== "codesearch");
 
