@@ -580,6 +580,9 @@ function dispatchOrGate() {
   router.dispatch();
 }
 
+// True while the route runs again for the user who just logged in or out (see refreshForUser).
+let routeRerunForUser = false;
+
 /** Fetch the config for the user who just logged in or out, then re-run the route. */
 async function refreshForUser() {
   try {
@@ -588,7 +591,12 @@ async function refreshForUser() {
     console.error("Fess /ui/config failed:", e);
   }
   search.initSearchOptions();
-  dispatchOrGate();
+  routeRerunForUser = true;
+  try {
+    dispatchOrGate();
+  } finally {
+    routeRerunForUser = false;
+  }
 }
 
 function registerRoutes() {
@@ -690,7 +698,10 @@ function registerRoutes() {
       // labels.chat_title is a whole title already ("KI-Suche - Fess" in most locales).
       document.title = t("labels.chat_title");
       const q = new URLSearchParams(location.search).get("q") || "";
-      chat.attachStandalone(q, !!q);
+      // The question of the address bar is sent when the page is opened. When the route runs again
+      // for a user who logged in or out, it was asked by whoever opened the page, who may be
+      // someone else: it is put in the input and left for this user to send.
+      chat.attachStandalone(q, !!q && !routeRerunForUser);
     }
   );
 

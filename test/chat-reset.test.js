@@ -292,3 +292,69 @@ describe.each(themes)("%s: the chat when the user changes", (theme) => {
     expect(streams[1].abort).toHaveBeenCalledTimes(1);
   });
 });
+
+// docsearch is the only theme whose /chat route reads ?q= and asks it on its own (the header's
+// "ask AI" button and the command palette open chat?q=...). A chat that is built again for the
+// next user must not send that question under the new identity — whoever opened the page asked it.
+describe.each(themes)("%s: the question in the address bar of /chat when the user changes", (theme) => {
+  const question = "alice's question from the address bar";
+  const opens = theme === "docsearch" ? 1 : 0;
+  let app;
+  let streams;
+
+  async function boot(url) {
+    const double = streamDouble();
+    streams = double.streams;
+    setLocation(url);
+    app = await bootApp(theme, { features: { rag_chat_enabled: true }, notifications: {} },
+      { get: answerMe({ name: "alice" }), api: { sseStream: double.sseStream } });
+  }
+  const fire = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
+
+  afterEach(() => {
+    if (app) app.detach();
+    app = undefined;
+  });
+
+  it("asks it once, when the page is opened", async () => {
+    await boot("/chat?q=" + encodeURIComponent(question));
+    expect(streams).toHaveLength(opens);
+    if (opens) expect(streams[0].body.message).toBe(question);
+  });
+
+  it.each([
+    ["a login", () => fire("fess:auth:login")],
+    ["a logout", () => fire("fess:auth:logout", { redirecting: false })],
+    ["a logout of the page itself", () => fire("fess:auth:logout")],
+  ])("does not ask it again for the user of the page after %s", async (_name, change) => {
+    await boot("/chat?q=" + encodeURIComponent(question));
+    change();
+    await settle();
+    // The chat is built again for the new user, and nothing is sent for them.
+    expect(document.getElementById("chat-view").querySelector("textarea")).not.toBeNull();
+    expect(streams).toHaveLength(opens);
+    if (opens) expect(streams[0].abort).toHaveBeenCalledTimes(1);
+  });
+
+  if (theme === "docsearch") {
+    it("leaves the question in the input for the user to send", async () => {
+      await boot("/chat?q=" + encodeURIComponent(question));
+      fire("fess:auth:logout", { redirecting: false });
+      await settle();
+      expect(document.getElementById("chat-view").querySelector("textarea").value).toBe(question);
+    });
+
+    it("asks a question in the address bar again when /chat is opened after the user changed", async () => {
+      await boot("/");
+      fire("fess:auth:logout", { redirecting: false });
+      await settle();
+      expect(streams).toHaveLength(0);
+
+      history.pushState({}, "", "/chat?q=" + encodeURIComponent("bob's question"));
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await settle();
+      expect(streams).toHaveLength(1);
+      expect(streams[0].body.message).toBe("bob's question");
+    });
+  }
+});
