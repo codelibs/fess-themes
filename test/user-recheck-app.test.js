@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { themes } from "./helpers/themes.js";
 import { resetDom, setLocation } from "./helpers/dom.js";
+import { jsonResponse, installFetch } from "./helpers/net.js";
 import { bootApp, settle } from "./helpers/loadShell.js";
 
 const ALICE = { user_id: "alice", name: "alice", editable: true };
@@ -49,6 +50,16 @@ afterEach(() => {
   vi.resetModules();
   setLocation("/");
 });
+
+/** The notice shown in place of a page that needs a login; returns its button. */
+function loginNotice() {
+  const view = document.getElementById("error-view");
+  expect(view.hasAttribute("hidden")).toBe(false);
+  expect(view.querySelector('[role="status"]').textContent).toBe("flash.login_required");
+  const button = view.querySelector("button");
+  expect(button.textContent).toBe("auth.login");
+  return button;
+}
 
 describe.each(themes)("%s: a change of the signed-in user found by a check", (theme) => {
   /** The page as alice opened it at `url`. */
@@ -187,10 +198,17 @@ describe.each(themes)("%s: a change of the signed-in user found by a check", (th
     expect(headerQuery()).toBe("");
   });
 
-  it("does not leave for the identity provider from a page that requires login, and shows nothing", async () => {
-    await open("/search?q=secret", { login_required: true, ...SSO });
+  it.each([
+    ["shown", "sso/"],
+    ["disabled", false],
+  ])("does not leave for the identity provider from a page that requires login, and offers the login (login link %s)", async (_name, link) => {
+    // With a message bundle, the tab title shows what was searched for.
+    installFetch(async () => jsonResponse({ "page.title": "Search", "page.search_title": "{0} - Search" }));
+    await open("/search?q=secret", { login_required: true, features: { sso_enabled: true, login_link: link } },
+      { realI18n: true });
     expect(hidden("results-view")).toBe(false);
     expect(headerQuery()).toBe("secret");
+    expect(document.title).toContain("secret");
 
     await returnToTab(null);
 
@@ -198,10 +216,15 @@ describe.each(themes)("%s: a change of the signed-in user found by a check", (th
     expect(hidden("results-view")).toBe(true);
     expect(headerQuery()).toBe("");
     expect(searches("secret")).toBe(0);
-    expect(document.getElementById("login-btn").getAttribute("href")).toBe("sso/");
+    expect(document.getElementById("login-btn")?.getAttribute("href")).toBe(link || undefined);
+    // Neither does the tab title name what was searched for.
+    expect(document.title).not.toContain("secret");
+    loginNotice().click();
+    expect(app.redirect).toHaveBeenCalledWith("sso/?q=secret");
 
     // The user signs in again in another tab: the page comes back.
     await returnToTab(ALICE);
+    expect(hidden("error-view")).toBe(true);
     expect(hidden("results-view")).toBe(false);
     expect(searches("secret")).toBe(1);
   });
@@ -245,6 +268,8 @@ describe.each(themes)("%s: a change of the signed-in user found by a check", (th
     expect(app.redirect).not.toHaveBeenCalled();
     expect(document.getElementById("password-form")).toBeNull();
     expect(hidden("profile-view")).toBe(true);
+    loginNotice().click();
+    expect(app.redirect).toHaveBeenCalledWith("sso/");
   });
 
   it("asks for a login in the dialog where login is required without SSO", async () => {
