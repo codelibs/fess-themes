@@ -49,13 +49,18 @@ export function authorsOf(hit) {
   return [...new Set(parts.filter(Boolean))].slice(0, MAX_AUTHORS);
 }
 
+/** True for a year the theme reads: four digits from 1000 to 2999. */
+function isYear(y) {
+  return y >= 1000 && y <= 2999;
+}
+
 /** A four-digit year in a text ("2019", "2019-05-12", "May 2019"), or null. */
 export function parseYear(value) {
   const s = text(value);
   const m = s.match(/(?:^|\D)(\d{4})(?!\d)/);
   if (!m) return null;
   const y = Number(m[1]);
-  return y >= 1000 && y <= 2999 ? y : null;
+  return isYear(y) ? y : null;
 }
 
 /** The publication year of a hit (pub_year), or null. */
@@ -338,12 +343,13 @@ export function yearClause(selection) {
     : FIELDS.year + ":[" + selection.from + " TO " + selection.to + "]";
 }
 
-/** The reverse of yearClause(): {from, to} or null when the clause is not a year selection. */
+/** The reverse of yearClause(): {from, to} or null when the clause is not a year selection (years as parseYear reads them). */
 export function parseYearClause(clause) {
   const single = String(clause).match(/^pub_year:(\d{4})$/);
-  if (single) return { from: Number(single[1]), to: Number(single[1]) };
+  if (single) return isYear(Number(single[1])) ? { from: Number(single[1]), to: Number(single[1]) } : null;
   const range = String(clause).match(/^pub_year:\[(\d{4}) TO (\d{4})\]$/);
-  return range && Number(range[1]) <= Number(range[2]) ? { from: Number(range[1]), to: Number(range[2]) } : null;
+  const [from, to] = range ? [Number(range[1]), Number(range[2])] : [0, -1];
+  return range && isYear(from) && isYear(to) && from <= to ? { from, to } : null;
 }
 
 /** True when the deployment declared the year field: it lists pub_year in query.facet.fields (ui/config facet_fields). */

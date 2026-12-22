@@ -308,6 +308,11 @@ describe("clauses", () => {
   it("does not take another clause for a year selection", () => {
     for (const c of ["pub_year:abc", "pub_year:[2019 TO 2010]", "year:2019", "pub_year:2019 OR x", "pub_year:20190"]) expect(S.parseYearClause(c)).toBeNull();
   });
+  it("reads a year only as parseYear does: 1000 to 2999, at both ends of a range", () => {
+    expect(S.parseYearClause("pub_year:1000")).toEqual({ from: 1000, to: 1000 });
+    expect(S.parseYearClause("pub_year:[1000 TO 2999]")).toEqual({ from: 1000, to: 2999 });
+    for (const c of ["pub_year:0999", "pub_year:0000", "pub_year:3000", "pub_year:[0999 TO 2019]", "pub_year:[2010 TO 3000]", "pub_year:[0001 TO 0002]"]) expect(S.parseYearClause(c)).toBeNull();
+  });
 });
 
 describe("facets and sort of the deployment", () => {

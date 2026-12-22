@@ -468,6 +468,13 @@ describe("scholarly: one year in the address", () => {
     expect(new URLSearchParams(location.search).getAll("ex_q")).toEqual(["pub_year:2019"]);
   });
 
+  it("does not take a hand-written year outside 1000 to 2999 for the selection of the timeline", async () => {
+    const flow = await fromUrl("/search?q=engine&ex_q=pub_year:0999");
+    expect(flow.mod._state.year).toBeNull();
+    expect(lastSearch(flow).ex_q).toEqual(["pub_year:0999"]);
+    expect(bars().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
+  });
+
   it("is released by pressing its bar again, not doubled", async () => {
     const flow = await fromUrl("/search?q=engine&ex_q=pub_year:2019");
     bars()[0].click();
