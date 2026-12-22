@@ -318,6 +318,13 @@ The suites:
   logout and a lost session do to the page, in every theme; each case's
   `detach()` removes the listeners its boot added so an earlier theme never
   answers a later case's events.
+- `user-recheck.test.js` — ported from the fess repository: when an open page asks `/auth/me` again
+  (tab shown or focused, restored from the back/forward cache, a search answered), when it leaves the
+  session alone, and what a changed user does to it. `auth.js` is byte-identical, so only docuforge's
+  copy is exercised.
+- `user-recheck-app.test.js` — what each theme's real `app.js` does with such a change: the previous
+  user's chat, stored preferences and search are dropped, and a check in the background never leaves
+  for the identity provider.
 - `router.test.js` — behavioural coverage of the predicate-driven SPA router
   (register / navigate / dispatch / attach). `router.js` is byte-identical in
   every theme (`parity.test.js`), so only docuforge's copy is exercised.
@@ -386,6 +393,7 @@ test/
 ├── relative-urls.test.js  compat-modal.test.js  i18n-keys.test.js
 ├── search-parity.test.js  search-defaults.test.js  search-conditions.test.js  search-offset.test.js
 ├── app-boot.test.js  app-auth.test.js
+├── user-recheck.test.js  user-recheck-app.test.js
 └── router.test.js  locale.test.js  auth.test.js  profile.test.js  login-modal.test.js
 ```
 

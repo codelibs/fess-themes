@@ -585,14 +585,30 @@ function dispatchOrGate() {
   router.dispatch();
 }
 
+/**
+ * True when running the route as a guest would leave for the identity provider: a page that
+ * requires login, or the profile, which asks for a login itself.
+ */
+function wouldLeaveForSso() {
+  const path = router.currentPath();
+  return api.getConfig()?.features?.sso_enabled === true
+    && (path === "/profile" || (auth.isLoginGateClosed() && isLoginGatedPath(path)));
+}
+
 /** Fetch the config for the user who just logged in or out, then re-run the route. */
-async function refreshForUser() {
+async function refreshForUser(background = false) {
   try {
     await api.init();
   } catch (e) {
     console.error("Fess /ui/config failed:", e);
   }
   search.initSearchOptions();
+  if (background && wouldLeaveForSso()) {
+    // The header's search box still holds what the previous user searched for.
+    search.resetSearchState();
+    showView("");
+    return;
+  }
   dispatchOrGate();
 }
 
@@ -783,7 +799,9 @@ async function main() {
         router.redirect("./", { replace: true });
         return;
       }
-      refreshForUser();
+      // Another user takes over: the login that follows fetches the config and runs the route.
+      if (ev.detail?.loginFollows) return;
+      refreshForUser(ev.detail?.background === true);
     });
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
