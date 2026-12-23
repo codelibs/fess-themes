@@ -139,7 +139,7 @@ upload the ZIP at `/admin/theme/`.
 
 ```bash
 ./scripts/package.sh wikisearch
-# → dist/wikisearch-15.11.3.zip
+# → dist/wikisearch-15.11.5.zip
 # In Fess: /admin/theme/ → Upload ZIP → choose it as the Default Theme and Set
 #   (or theme.default=wikisearch in system.properties, or -Dfess.system.theme.default=wikisearch
 #    while system.properties has no theme.default key; fess_config.properties is not read)
