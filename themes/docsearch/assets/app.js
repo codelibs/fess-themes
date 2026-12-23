@@ -580,6 +580,9 @@ function dispatchOrGate() {
   router.dispatch();
 }
 
+// True while the route runs again for the user who just logged in or out (see refreshForUser).
+let routeRerunForUser = false;
+
 /** Fetch the config for the user who just logged in or out, then re-run the route. */
 async function refreshForUser() {
   try {
@@ -588,7 +591,12 @@ async function refreshForUser() {
     console.error("Fess /ui/config failed:", e);
   }
   search.initSearchOptions();
-  dispatchOrGate();
+  routeRerunForUser = true;
+  try {
+    dispatchOrGate();
+  } finally {
+    routeRerunForUser = false;
+  }
 }
 
 function registerRoutes() {
@@ -690,7 +698,10 @@ function registerRoutes() {
       // labels.chat_title is a whole title already ("KI-Suche - Fess" in most locales).
       document.title = t("labels.chat_title");
       const q = new URLSearchParams(location.search).get("q") || "";
-      chat.attachStandalone(q, !!q);
+      // The question of the address bar is sent when the page is opened. When the route runs again
+      // for a user who logged in or out, it was asked by whoever opened the page, who may be
+      // someone else: it is put in the input and left for this user to send.
+      chat.attachStandalone(q, !!q && !routeRerunForUser);
     }
   );
 
@@ -759,8 +770,14 @@ async function main() {
     // intentionally not called. (#chat-column stays d-none as defined in index.html.)
     // The config depends on the user (label options, default labels and sort), so fetch it
     // again after a login or logout and run the current route for the new user.
-    document.addEventListener("fess:auth:login", () => refreshForUser());
+    document.addEventListener("fess:auth:login", () => {
+      // The chat holds the conversation and the session of whoever used it last, and the page
+      // is never reloaded: drop them when the user changes (login, logout, or a lost session).
+      chat.reset();
+      refreshForUser();
+    });
     document.addEventListener("fess:auth:logout", ev => {
+      chat.reset();
       // JSP parity: the page size was remembered in the session that just ended.
       search.forgetNum();
       palette.forget();
@@ -779,6 +796,7 @@ async function main() {
     });
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
+      chat.reset();
       if (!auth.isLoginRequired()) return;
       await auth.endSession();
       showLoginGate();

@@ -771,8 +771,14 @@ async function main() {
     // intentionally not called. (#chat-column stays d-none as defined in index.html.)
     // The config depends on the user (label options, default labels and sort), so fetch it
     // again after a login or logout and run the current route for the new user.
-    document.addEventListener("fess:auth:login", () => refreshForUser());
+    document.addEventListener("fess:auth:login", () => {
+      // The chat holds the conversation and the session of whoever used it last, and the page
+      // is never reloaded: drop them when the user changes (login, logout, or a lost session).
+      chat.reset();
+      refreshForUser();
+    });
     document.addEventListener("fess:auth:logout", ev => {
+      chat.reset();
       // JSP parity: the page size was remembered in the session that just ended.
       search.forgetNum();
       portal.forgetFavorites();
@@ -791,6 +797,7 @@ async function main() {
     });
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
+      chat.reset();
       if (!auth.isLoginRequired()) return;
       await auth.endSession();
       showLoginGate();

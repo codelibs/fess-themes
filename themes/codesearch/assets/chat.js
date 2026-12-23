@@ -1580,3 +1580,40 @@ export function attachStandalone() {
     }
   };
 }
+
+// ---------------------------------------------------------------------------
+// Reset when the user changes
+// ---------------------------------------------------------------------------
+
+/**
+ * Throw away everything the chat holds for the current user: stop a running stream,
+ * forget the session id, and empty the standalone view and the ask panel so that the
+ * next attachStandalone() or attachAskPanel() builds them again. app.js calls this on
+ * fess:auth:login, fess:auth:logout and fess:auth:required. The SPA never reloads the
+ * page, so without it the next user of the tab would see the previous user's
+ * conversation and send the next message into the previous user's session.
+ *
+ * The ask panel goes back to the placeholder index.html ships, which the next click on
+ * the toggle replaces. The fess:route:change listener stays registered: it is added
+ * once and only aborts.
+ */
+export function reset() {
+  if (currentStream) {
+    try { currentStream.abort(); } catch { /* ignore */ }
+    currentStream = null;
+  }
+  sessionId = null;
+  standaloneMounted = false;
+  askPanelMounted = false;
+  const view = document.getElementById("chat-view");
+  if (view) while (view.firstChild) view.removeChild(view.firstChild);
+  const askBody = document.getElementById("ask-body");
+  if (askBody) {
+    while (askBody.firstChild) askBody.removeChild(askBody.firstChild);
+    askBody.appendChild(el("p", {
+      className: "ask-empty",
+      attrs: { "data-i18n": "ask.empty" },
+      text: t("ask.empty")
+    }));
+  }
+}
