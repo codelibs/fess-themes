@@ -19,13 +19,22 @@ function matchLocale(tag) {
   }
   const subtags = lower.split("-");
   const primary = subtags[0];
-  // Chinese: the script or region picks the bundle (zh-Hant, zh-HK, zh-MO → zh-TW; zh, zh-Hans, zh-SG → zh-CN).
+  // Chinese: the script picks the bundle when there is one (zh-Hans-HK → zh-CN, zh-Hant-CN → zh-TW), as the server
+  // reads it for its own messages (LocaleUtil#toBundleLocale); without a script the region does
+  // (zh-HK, zh-MO, zh-TW → zh-TW; zh, zh-SG → zh-CN).
   if (primary === "zh") {
-    return subtags.some(s => s === "hant" || s === "tw" || s === "hk" || s === "mo") ? "zh-TW" : "zh-CN";
+    if (subtags.includes("hans")) return "zh-CN";
+    if (subtags.includes("hant")) return "zh-TW";
+    return subtags.some(s => s === "tw" || s === "hk" || s === "mo") ? "zh-TW" : "zh-CN";
   }
-  // Primary-subtag match (e.g. "ja-JP" → "ja", "de-AT" → "de").
+  // Primary-subtag match (e.g. "ja-JP" → "ja", "de-AT" → "de"). A bundle that carries a region
+  // ("pt-BR") answers its bare language and the other regions ("pt", "pt-PT"), as the server reads them for its own
+  // messages (LocaleUtil#toBundleLocale).
   for (const s of SUPPORTED) {
     if (s.toLowerCase() === primary) return s;
+  }
+  for (const s of SUPPORTED) {
+    if (s.toLowerCase().split("-")[0] === primary) return s;
   }
   return null;
 }
@@ -76,6 +85,9 @@ export function setPageTitle(name) {
   document.title = name ? t("page.search_title", [name]) : t("page.title");
 }
 
+/** A "{name, plural, one {...} other {...}}" choice of a message (see t()). */
+const PLURAL = /\{(\w+),\s*plural,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g;
+
 /**
  * Translate a message key with optional parameter substitution.
  *
@@ -90,6 +102,13 @@ export function setPageTitle(name) {
  * positional indices). Numeric string keys in an Object are also treated as
  * positional by the pattern, so { "0": "foo" } replaces {0}.
  *
+ * A message can choose its wording by a number, as ICU MessageFormat does:
+ *   "{n, plural, one {# view} other {# views}}"  with { n: 1 } → "1 view"
+ * The categories (zero, one, two, few, many, other) are those of Intl.PluralRules for the UI
+ * locale, so each language lists the forms it has; "other" is the fallback and "#" stands for
+ * the number (a value that is not a number takes "other" and is shown as it is). A form cannot contain braces. A language without plural forms (Japanese) keeps
+ * a plain "{n}" message.
+ *
  * WARNING: substituted values are treated as plain text and must not contain
  * curly-brace placeholder patterns themselves (e.g. "{n}"). If a value might
  * contain braces, escape it before passing: val.replace(/\{/g, "&#123;").
@@ -101,6 +120,15 @@ export function setPageTitle(name) {
 export function t(key, params) {
   let s = messages[key] || key;
   if (params != null) {
+    s = s.replace(PLURAL, (_, name, forms) => {
+      const v = Array.isArray(params) ? params[Number(name)] : params[name];
+      // A value that is not a number (an already formatted "1,234") takes the "other" form and is shown as it is.
+      const n = v == null || v === "" ? NaN : Number(v);
+      const byCategory = {};
+      for (const m of forms.matchAll(/(\w+)\s*\{([^{}]*)\}/g)) byCategory[m[1]] = m[2];
+      const text = byCategory[Number.isNaN(n) ? "other" : new Intl.PluralRules(locale).select(n)] ?? byCategory.other ?? "";
+      return text.replace(/#/g, v == null ? "" : String(v));
+    });
     s = s.replace(/\{([^{}]+)\}/g, (_, k) => {
       const v = Array.isArray(params) ? params[Number(k)] : params[k];
       return v == null ? "" : String(v);

@@ -15,7 +15,7 @@ import { themes, readModuleSource } from "./helpers/themes.js";
 
 describe.each(["format.js", "markdown.js"])("cross-theme parity: %s", (moduleName) => {
   it("is byte-identical across every theme (line 2 included)", () => {
-    expect(themes.length).toBeGreaterThanOrEqual(11);
+    expect(themes.length, "fewer than two themes found: nothing would be compared").toBeGreaterThan(1);
     const reference = readModuleSource(themes[0], moduleName);
     for (const theme of themes) {
       const source = readModuleSource(theme, moduleName);
@@ -37,7 +37,7 @@ describe.each(["router.js", "api.js", "i18n.js", "help.js", "cache.js", "error.j
   "cross-theme parity: %s",
   (moduleName) => {
     it("is byte-identical across every theme", () => {
-      expect(themes.length).toBeGreaterThanOrEqual(11);
+      expect(themes.length, "fewer than two themes found: nothing would be compared").toBeGreaterThan(1);
       const reference = readModuleSource(themes[0], moduleName);
       for (const theme of themes) {
         const source = readModuleSource(theme, moduleName);

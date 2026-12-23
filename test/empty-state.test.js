@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The popular words of the empty state of the results page ("Your search did not match any
-// documents") in the ten themes that have it (codesearch has its own results page).
+// documents") in the themes listed below, which have it (codesearch has its own results page).
 //
 // They are requested when the state is shown: once for a search with no hit, and not at all by
 // search.attach() on the home page, which has its own request in app.js. The home page used to ask
