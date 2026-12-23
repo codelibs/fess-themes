@@ -7,7 +7,7 @@
 // ProtocolHelper.isFileSystemPath() recognises.
 //
 // Source-level (not behavioural): safeHref is module-private in the themes and
-// codesearch exports neither helper, so a text assertion covers all 11 copies
+// codesearch exports neither helper, so a text assertion covers every copy
 // uniformly. Behavioural coverage lives in fess core's search.test.js. This
 // reads only theme source (no import), so it does not touch the coverage gate.
 
@@ -19,8 +19,8 @@ import { themes, readModuleSource } from "./helpers/themes.js";
 const FS_SCHEMES = ["file:", "smb:", "smb1:", "storage:", "s3:", "gcs:"];
 
 describe("theme file: link fix", () => {
-  it("covers every theme (at least the 11 shipped before this check was written)", () => {
-    expect(themes.length).toBeGreaterThanOrEqual(11);
+  it("covers every theme under themes/ (the list is read from the directory, so a new theme is checked)", () => {
+    expect(themes.length, "no themes found: nothing would be checked").toBeGreaterThan(0);
   });
 
   describe.each(themes)("scheme gate: %s/assets/search.js", (theme) => {

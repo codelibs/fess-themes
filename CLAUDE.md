@@ -156,16 +156,16 @@ anything but 200 or 404 aborts the run instead of being read as "nothing is publ
 
 Every theme carries its own copy of the same core modules. Eight of them — `router.js`,
 `api.js`, `i18n.js`, `help.js`, `cache.js`, `error.js`, `auth.js`, `profile.js` — are copied
-unchanged from the fess bootstrap theme and are **byte-identical** across all 11 themes,
+unchanged from the fess bootstrap theme and are **byte-identical** across every theme,
 enforced by `test/parity.test.js` (see below). `format.js` and `markdown.js` are also fully
 byte-identical, including line 2: their line-2 comment was neutralized to a theme-agnostic
-string (`// ... for the Fess theme SPA.`), so a plain `md5` confirms all 11 copies
-(and the `bootstrap` 12th copy). The rest of the shared modules (`advance.js`, `chat.js`)
+string (`// ... for the Fess theme SPA.`), so a plain `md5` confirms every theme's copy
+(and the copy in the fess `bootstrap` theme). The rest of the shared modules (`advance.js`, `chat.js`)
 still carry a per-theme module comment on line 2 — they are not byte-identical, so a plain
 `md5` reports a difference for every theme and tells you nothing there; strip line 2 before
 hashing (below).
 
-Identical across all 11 themes:
+Identical across every theme:
 
 ```
 format.js  markdown.js                                    (byte-identical, line 2 included)
@@ -175,26 +175,30 @@ auth.js    profile.js                                     (byte-identical copies
 
 `router.js`, `api.js`, `i18n.js`, `help.js`, `cache.js`, `error.js`, `auth.js` and `profile.js`
 are copied unchanged from `src/main/webapp/themes/bootstrap/assets/` in the fess repository, at
-the Fess release the themes target (`test/parity.test.js` checks that the eleven copies stay
+the Fess release the themes target (`test/parity.test.js` checks that every theme's copy stays
 identical). Update them by copying the new fess version into every theme, not by editing one
 copy.
 
-`advance.js` is identical across every theme **except `storefront`**, which imports
-`sortOptionsFor()` from its own `storefront.js` so the advanced-search sort select offers
-the price/rating sorts the server has no way to advertise. Without them the select omits an
-incoming `sort=price.asc`, and submit silently drops it back to relevance order. The
-divergence is deliberate — a theme contributing its own sort fields has nowhere else to put
-them — so do **not** "restore" it by copying another theme's copy over it.
+`advance.js` is identical across every theme **except `storefront` and `helpdesk`**.
+`storefront` imports `sortOptionsFor()` from its own `storefront.js` so the advanced-search
+sort select offers the price/rating sorts the server has no way to advertise. Without them
+the select omits an incoming `sort=price.asc`, and submit silently drops it back to
+relevance order. `helpdesk` adds a location filter (`geo.location.point`,
+`geo.location.distance`) to the advanced search. Both divergences are deliberate — a theme
+contributing its own fields has nowhere else to put them — so do **not** "restore" them by
+copying another theme's copy over them.
 
-`chat.js` splits 9 / `codesearch` / `docsearch`.
+`chat.js` is identical across every theme **except `codesearch` and `docsearch`** (with line 2
+stripped).
 `compat.js` carries no `/themes/` path at all — it differs by header brand plus a
-CSS-class prefix (`df-` in eight, `fs-` in `filesearch`, `vb-` in `voicebox`, `bs-` in `codesearch`).
-`assets/logo.png` and `assets/logo-head.png` are byte-identical across all 11.
+CSS-class prefix (`df-` in eight, `fs-` in `filesearch`, `vb-` in `voicebox`, `ip-` in
+`intraportal`, `sc-` in `scholarly`, `wk-` in `wikisearch`, `bs-` in `codesearch`).
+`assets/logo.png` and `assets/logo-head.png` are byte-identical across every theme.
 
 `codesearch` is the usual outlier — it is the oldest lineage and its `theme.yml` also omits
-the `author` / `description` / `license` / `homepage` the other 10 carry.
+the `author` / `description` / `license` / `homepage` the other themes carry.
 
-`assets/format.js` (the HTML sanitizer) has a 12th copy in the `bootstrap` reference theme
+`assets/format.js` (the HTML sanitizer) has one more copy in the `bootstrap` reference theme
 of the `fess` repo (`src/main/webapp/themes/bootstrap/assets/format.js`), and some theme
 READMEs assert identity with it.
 
@@ -205,7 +209,7 @@ compares the other shared files (`advance.js`, `chat.js`, `compat.js`), so verif
 by hand.
 
 `format.js` and `markdown.js` are byte-identical including line 2, so a plain `md5`
-(no `sed`) confirms all 12 copies:
+(no `sed`) confirms every copy:
 
 ```bash
 for f in themes/*/assets/format.js ../fess/src/main/webapp/themes/bootstrap/assets/format.js; do
@@ -219,7 +223,7 @@ comment line stripped:
 ```bash
 for f in themes/*/assets/advance.js; do
   printf '%s  %s\n' "$(sed '2d' "$f" | md5 -q)" "$f"
-done | sort   # one hash for ten themes, plus storefront's deliberate copy
+done | sort   # one hash for the themes that share it, plus the deliberate copies of storefront and helpdesk
 ```
 
 `sed '2d'` assumes line 1 is the SPDX header and line 2 the per-theme comment. That holds
@@ -241,9 +245,9 @@ before believing the hash.
   name-bound, so renaming a theme means updating `theme.yml#name`, `#displayName`, and
   those paths.
 - i18n lives in `i18n/messages.<locale>.json`. Every theme ships **16** message bundles and
-  **16** `help/<locale>.json` bundles, but 9 of the 11 themes declare only 8 locales in
-  `theme.yml#supportedLocales` (`codesearch` and `filesearch` declare all 16) — the undeclared bundles ship
-  but the server never lists them. Keep key parity across *every shipped bundle*, not just
+  **16** `help/<locale>.json` bundles, and every theme declares all 16 locales in
+  `theme.yml#supportedLocales`. A bundle a theme did not declare would ship but the server
+  would never list it, so keep key parity across *every shipped bundle*, not just
   the declared ones. A help bundle is required for every locale `i18n.js` serves: `help.js`
   falls back to `help/en.json` only after the locale's own fetch 404s, and the browser logs
   that 404 as a console error.

@@ -41,7 +41,7 @@ function sampleDoc() {
 }
 
 // ---------------------------------------------------------------------------
-// (a) a11y copy button — the 8 themes whose buildResultCard renders a copy icon.
+// (a) a11y copy button — the themes whose buildResultCard renders a copy icon.
 // ---------------------------------------------------------------------------
 // (filesearch is not listed: its copy-path control is a real <button> too, but it draws its own
 // SVG icon instead of the Font Awesome glyph this case looks for; filesearch.flow.test.js covers it.)
@@ -80,7 +80,7 @@ describe.each(A11Y_THEMES)("copy-URL control is a real accessible button [%s]", 
 });
 
 // ---------------------------------------------------------------------------
-// (b) plain-text title — the 7 themes that define plainTitle().
+// (b) plain-text title — the themes that define plainTitle().
 // (helpdesk has a copy button but no plainTitle; storefront/codesearch have neither.)
 // ---------------------------------------------------------------------------
 const PLAINTITLE_THEMES = [
