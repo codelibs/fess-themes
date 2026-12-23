@@ -125,6 +125,29 @@ describe.each(themes)("%s: a change of the signed-in user found by a check", (th
     expect("session_id" in streams[1].body).toBe(false);
   });
 
+  it("shows the page of the user a refused chat question finds, and sends nothing again", async () => {
+    let refuse;
+    const sseStream = vi.fn((path, body, onEvent, onError) => {
+      refuse = onError;
+      return { abort() {} };
+    });
+    await open("/chat", { features: { rag_chat_enabled: true } }, { api: { sseStream } });
+    const view = document.getElementById("chat-view");
+    const field = view.querySelector("textarea");
+    field.value = "alice's question";
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    session = BOB;
+
+    // The server refuses the token alice's page holds.
+    refuse({ httpStatus: 403, code: "forbidden" });
+    await settle();
+    await settle();
+
+    expect(headerName()).toBe("bob");
+    expect(view.textContent).not.toContain("alice's question");
+    expect(sseStream).toHaveBeenCalledTimes(1);
+  });
+
   // codesearch does not remember the page size.
   if (theme !== "codesearch") {
     it("forgets the previous user's page size", async () => {

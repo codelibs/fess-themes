@@ -4,6 +4,7 @@
 // attachStandalone() for the full-width /chat route.
 
 import * as api from "./api.js";
+import { isCsrfRefusal, renewCsrfForSameUser } from "./auth.js";
 import { t, getLocale } from "./i18n.js";
 import { sanitizeHtml } from "./format.js";
 import { parseMarkdown } from "./markdown.js";
@@ -940,7 +941,34 @@ function submitQuestion(question, uiRefs) {
     }
   }
 
+  let tokenRenewed = false;
+
+  function send() {
+    currentStream = api.sseStream("/chat/stream", body, onEvent, onError);
+  }
+
+  // A login in another tab leaves this page with a CSRF token the server no longer takes: send the
+  // question once more with a new one. Meanwhile `pending` stands for the stream, so that New chat,
+  // leaving the view or another user cancel the question as they cancel a stream.
+  async function resend(err) {
+    const pending = new AbortController();
+    currentStream = pending;
+    const renewed = await renewCsrfForSameUser();
+    if (currentStream !== pending) return;
+    if (renewed) send();
+    else showFailure(err);
+  }
+
   function onError(err) {
+    if (!tokenRenewed && isCsrfRefusal(err)) {
+      tokenRenewed = true;
+      resend(err);
+      return;
+    }
+    showFailure(err);
+  }
+
+  function showFailure(err) {
     currentStream = null;
     if (inputEl) inputEl.disabled = false;
     if (submitEl) submitEl.disabled = false;
@@ -951,7 +979,7 @@ function submitQuestion(question, uiRefs) {
     if (activeBubble && activeBubble.wrap) activeBubble.wrap.remove();
   }
 
-  currentStream = api.sseStream("/chat/stream", body, onEvent, onError);
+  send();
 }
 
 // ---------------------------------------------------------------------------
@@ -1369,21 +1397,20 @@ export function attachStandalone() {
   });
 
   // New Chat (E.7)
-  newChatBtn.addEventListener("click", async () => {
+  newChatBtn.addEventListener("click", () => {
     if (currentStream) {
       try { currentStream.abort(); } catch { /* ignore */ }
       currentStream = null;
     }
     // DELETE session
     if (sessionId) {
-      try {
-        await fetch("api/v2/chat/sessions/" + encodeURIComponent(sessionId), {
-          method: "DELETE",
-          credentials: "same-origin",
-          headers: { "X-Fess-CSRF-Token": api.getCsrfToken() || "" }
-        });
-      } catch { /* ignore network errors */ }
+      const path = "/chat/sessions/" + encodeURIComponent(sessionId);
       sessionId = null;
+      // Not waited for: the new chat is ready at once.
+      api.del(path)
+        // Refused for a stale CSRF token: once more with a new one, as a question is.
+        .catch(async e => { if (isCsrfRefusal(e) && await renewCsrfForSameUser()) await api.del(path); })
+        .catch(() => { /* the server drops an idle session by itself */ });
     }
     // Reset UI
     while (chatMessages.firstChild) chatMessages.removeChild(chatMessages.firstChild);
