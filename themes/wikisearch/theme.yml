@@ -2,7 +2,7 @@ apiVersion: fess.codelibs.org/v1
 kind: StaticTheme
 name: wikisearch
 displayName: "WikiSearch"
-version: "15.11.5"
+version: "15.11.6"
 author: "CodeLibs Project"
 description: "Internal wiki and knowledge-base search theme for Fess. Self-contained (no Bootstrap), with a left navigation of spaces and Updated filters, page cards that show where a page sits (a trail read from its URL), its space chips and how fresh it is, a recently-updated sort, and a home view of spaces and the latest edits. Built on /api/v2/*."
 license: "Apache-2.0"
