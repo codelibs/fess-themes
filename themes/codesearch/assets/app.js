@@ -311,17 +311,30 @@ function renderFooterCopyright() {
 }
 
 /**
- * D.4: Conditionally insert a Chat nav link when rag_chat_enabled is true.
- * The Phase E agent will add the <a> element to the markup; until then we
- * create it dynamically next to the Help link so chat navigation works.
+ * D.4: Show the Chat nav link only while rag_chat_enabled is true. The flag depends on the
+ * user (rag.chat.permissions), so it is applied again after a login or logout.
  */
 function renderChatNavLink() {
   const features = api.getConfig()?.features || {};
-  if (!features.rag_chat_enabled) return;
   // The chat nav entry is the li.nav-item#chat-nav-item in markup (header.jsp
-  // parity). Reveal it by removing d-none from the li wrapper.
+  // parity). Show or hide it through the hidden attribute on the li wrapper.
   const item = document.getElementById("chat-nav-item");
-  if (item) item.hidden = false;
+  if (item) item.hidden = !features.rag_chat_enabled;
+}
+
+/**
+ * Without RAG the Ask panel of the results page does nothing: hide its toggle and the panel and give
+ * the results its column. Applied again after a login or logout, like the nav link.
+ */
+function renderAskPanel() {
+  const enabled = !!api.getConfig()?.features?.rag_chat_enabled;
+  const askToggle = document.getElementById("ask-toggle");
+  if (askToggle) askToggle.hidden = !enabled;
+  const askPanel = document.getElementById("ask-panel");
+  if (askPanel) askPanel.hidden = !enabled;
+  // A panel the user closed with its button stays closed when it comes back.
+  const closed = askToggle?.getAttribute("aria-pressed") === "false";
+  document.getElementById("app-shell")?.classList.toggle("ask-collapsed", !enabled || closed);
 }
 
 /**
@@ -644,6 +657,8 @@ async function refreshForUser(background = false, heldBack = false) {
   } catch (e) {
     console.error("Fess /ui/config failed:", e);
   }
+  renderChatNavLink();
+  renderAskPanel();
   // Nor is a route run for a session that is held back: its requests would end that session.
   if (heldBack || (background && wouldLeaveForSso())) {
     // The header's search box still holds what the previous user searched for.
@@ -811,20 +826,7 @@ async function main() {
     renderFooterCopyright();
     // D.4: Conditionally insert Chat nav link.
     renderChatNavLink();
-    // If rag_chat_enabled is false, hide the entire Ask (RAG) UI: the header
-    // toggle button AND the results-page Ask panel/column. The Ask panel is the
-    // RAG answer panel and does nothing without RAG, so leaving it visible just
-    // shows an unusable teaser. Collapsing the column reflows results to the
-    // freed width.
-    const features = api.getConfig()?.features || {};
-    if (!features.rag_chat_enabled) {
-      const askToggleBtn = document.getElementById("ask-toggle");
-      if (askToggleBtn) askToggleBtn.hidden = true;
-      const askPanel = document.getElementById("ask-panel");
-      if (askPanel) askPanel.hidden = true;
-      const appShell = document.getElementById("app-shell");
-      if (appShell) appShell.classList.add("ask-collapsed");
-    }
+    renderAskPanel();
     await auth.attach();
     search.attach();
     // JSP parity: searchResults.jsp has NO inline chat sidebar — chat lives only on the

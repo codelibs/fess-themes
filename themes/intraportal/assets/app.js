@@ -360,11 +360,10 @@ function renderFavoritesNavLink() {
 
 function renderChatNavLink() {
   const features = api.getConfig()?.features || {};
-  if (!features.rag_chat_enabled) return;
   // The chat nav entry is the li.nav-item#chat-nav-item in markup (header.jsp
-  // parity). Reveal it by removing d-none from the li wrapper.
+  // parity). Show or hide it through d-none on the li wrapper.
   const item = document.getElementById("chat-nav-item");
-  if (item) item.classList.remove("d-none");
+  if (item) item.classList.toggle("d-none", !features.rag_chat_enabled);
 }
 
 /**
@@ -632,6 +631,7 @@ async function refreshForUser(background = false, heldBack = false) {
   }
   search.initSearchOptions();
   renderFavoritesNavLink();
+  renderChatNavLink();
   // Nor is a route run for a session that is held back: its requests would end that session.
   if (heldBack || (background && wouldLeaveForSso())) {
     // The header's search box still holds what the previous user searched for.
