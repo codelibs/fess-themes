@@ -271,7 +271,7 @@
   "labels.chat_copy_failed": "Falha ao copiar",
   "labels.chat_hit_count": "{count} documents found",
   "labels.chat_hit_count_one": "{count} document found",
-  "labels.chat_auth_required": "Please log in to use chat.",
+  "labels.chat_auth_required": "Por favor, faça login para usar o chat.",
   "error.detail_docid_not_found": "O documento solicitado não foi encontrado.",
   "error.detail_document_not_found": "A URL do ID do documento solicitado não foi encontrada.",
   "error.detail_not_found_on_file_system": "O arquivo não foi encontrado no sistema de arquivos.",
