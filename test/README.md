@@ -285,6 +285,10 @@ The suites:
   copy button is named after what it does.
 - `chat-nav-user.test.js` — each theme's real `app.js` shows and hides the chat link (and codesearch's
   Ask panel) on a login or logout, without a reload.
+- `chat-reset.test.js` — the chat forgets the previous user when the user changes, in every theme:
+  `chat.reset()` aborts the running stream, forgets the session id and empties the mounted views, and
+  each theme's real `app.js` calls it first on `fess:auth:login`, `fess:auth:logout` (also the one
+  that leaves for the identity provider) and `fess:auth:required` (also when login is optional).
 - `plural-messages.test.js` — the singular messages of every theme in all 16 locales through the real
   `t()`, for the counts 0, 1, 2, 5, 21 and 1000: each reads as a sentence that names the count, with
   no fixed "1", unreplaced brace, `NaN` or `undefined`.
@@ -384,7 +388,7 @@ test/
 ├── relative-urls.test.js  compat-modal.test.js  i18n-keys.test.js
 ├── search-parity.test.js  search-defaults.test.js  search-conditions.test.js  search-offset.test.js
 ├── app-boot.test.js  app-auth.test.js
-├── chat-interrupted.test.js  chat-nav-user.test.js
+├── chat-interrupted.test.js  chat-nav-user.test.js  chat-reset.test.js
 └── router.test.js  locale.test.js  auth.test.js  profile.test.js  login-modal.test.js
 ```
 

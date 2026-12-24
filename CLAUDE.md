@@ -197,6 +197,9 @@ the `author` / `description` / `license` / `homepage` the other 10 carry.
 `assets/format.js` (the HTML sanitizer) has a 12th copy in the `bootstrap` reference theme
 of the `fess` repo (`src/main/webapp/themes/bootstrap/assets/format.js`), and some theme
 READMEs assert identity with it.
+On `15.10.x`, `format.js` differs from that copy as bundled with Fess 15.10 (the themes set a
+link's `target` and `rel` after copying its other attributes, and the bundled theme is not changed),
+so there the recipe below reports two hashes.
 
 **When patching a shared core file, patch every copy in the same PR and bump every
 affected theme**, otherwise the identity claims silently become false.

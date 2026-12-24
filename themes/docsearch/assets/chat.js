@@ -1452,3 +1452,31 @@ export function attachStandalone(initialQuery, autoSend) {
     if (autoSend) doSubmit(initialQuery);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Reset when the user changes
+// ---------------------------------------------------------------------------
+
+/**
+ * Throw away everything the chat holds for the current user: stop a running stream,
+ * forget the session id, and empty the mounted views so that the next attachStandalone()
+ * or attachInline() builds them again. app.js calls this on fess:auth:login,
+ * fess:auth:logout and fess:auth:required. The SPA never reloads the page, so without it
+ * the next user of the tab would see the previous user's conversation and send the next
+ * message into the previous user's session.
+ *
+ * The fess:route:change listener stays registered: it is added once and only aborts.
+ */
+export function reset() {
+  if (currentStream) {
+    try { currentStream.abort(); } catch { /* ignore */ }
+    currentStream = null;
+  }
+  sessionId = null;
+  standaloneMounted = false;
+  inlineMounted = false;
+  for (const id of ["chat-view", "chat-column"]) {
+    const node = document.getElementById(id);
+    if (node) while (node.firstChild) node.removeChild(node.firstChild);
+  }
+}
