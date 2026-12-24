@@ -148,8 +148,8 @@ semanticlens/
 │   ├── app.js            # entry point
 │   ├── search.js         # search + searcher badge/composition/filter logic
 │   ├── home-hero.js      # semantic-space hero: constellation canvas + typewriter placeholder
-│   ├── logo.png          # home hero logo (nomadkit placeholder)
-│   └── logo-head.png     # header brand logo (nomadkit placeholder)
+│   ├── logo.png          # home hero logo (the Fess logo)
+│   └── logo-head.png     # header brand logo (the Fess logo, white)
 ├── i18n/
 │   ├── messages.en.json  # English (includes searcher.*, composition.*, sidebar.* keys)
 │   ├── messages.ja.json  # Japanese
@@ -180,7 +180,7 @@ Key DOM landmarks added by the redesign:
 | `.sl-match-cards` | Container for the three match-type preview cards below the hero |
 | `.sl-match--kw` / `.sl-match--se` / `.sl-match--hy` | Individual Keyword / Semantic / Hybrid match-type cards |
 
-> **Note:** `#searcher-legend` / `.searcher-legend` from the initial badge pass have been removed. `thumbnail.png` is a screenshot of the redesigned search view. `logo.png` and `logo-head.png` remain nomadkit placeholders; custom SemanticLens branding art is a follow-up task.
+> **Note:** `#searcher-legend` / `.searcher-legend` from the initial badge pass have been removed. `thumbnail.png` is a screenshot of the redesigned search view.
 
 ## Customise / repackage
 

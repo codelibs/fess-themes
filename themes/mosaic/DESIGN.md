@@ -108,6 +108,6 @@ The gallery grid, lightbox, and grid/list toggle are **not** gated on `searcher`
 
 ## Out of scope / follow-ups
 
-- **Real Mosaic branding art.** `logo.png`, `logo-head.png`, and `thumbnail.png` are placeholder graphics; a genuine logo and a real product screenshot are a follow-up task.
+- **A real product screenshot.** `thumbnail.png` is a placeholder graphic.
 - **Accurate per-bucket filter counts.** As with the count-free rationale above, showing true per-option counts would require a separate fan-out request per filter option; count-free was chosen to avoid the N-parallel-requests cost and the "counts exclude visual matches" confusion a keyword-only aggregation would otherwise cause.
 - **Interactive server-side mode switch.** Whether hybrid rank fusion is active is a server/plugin-level configuration decision, not something the theme can toggle at request time.

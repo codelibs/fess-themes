@@ -134,8 +134,8 @@ mosaic/
 │   ├── app.js               # entry point / router wiring
 │   ├── search.js            # search, gallery/lightbox, searcher badges, composition band
 │   ├── home-hero.js         # multimodal-convergence canvas + typewriter placeholder
-│   ├── logo.png             # home hero logo (placeholder art)
-│   └── logo-head.png        # header brand logo (placeholder art)
+│   ├── logo.png             # home hero logo (the Fess logo)
+│   └── logo-head.png        # header brand logo (the Fess logo, white)
 ├── i18n/
 │   ├── messages.en.json     # English (includes searcher.*, composition.*, sidebar.* keys)
 │   ├── messages.ja.json     # Japanese
@@ -143,7 +143,7 @@ mosaic/
 └── help/                    # help page content, one JSON per supported locale
 ```
 
-> **Note:** `logo.png`, `logo-head.png`, and `thumbnail.png` are placeholder graphics; real Mosaic branding art and a genuine product screenshot are a follow-up task.
+> **Note:** `thumbnail.png` is a placeholder graphic; a genuine product screenshot is a follow-up task.
 
 ## Customise / repackage
 
