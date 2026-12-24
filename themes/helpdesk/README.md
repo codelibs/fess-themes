@@ -37,6 +37,7 @@ helpdesk/
 ├── thumbnail.png       # shown in /admin/theme/ (≤512KB, ≤512x512)
 ├── assets/
 │   ├── compat.js       # Bootstrap-JS-API shim (Modal/Collapse/Dropdown/Offcanvas/Tooltip)
+│   ├── theme-init.js   # classic head script: hides the page until app.js has set it up
 │   ├── styles.css      # self-contained HelpDesk stylesheet (tokens + utilities + components)
 │   ├── app.js          # entry point; loads modules in order; renders home category tiles
 │   ├── api.js          # centralised fetch wrapper (CSRF, envelope)

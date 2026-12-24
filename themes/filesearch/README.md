@@ -49,7 +49,7 @@ backslash-escaped (`smb://srv/share/` is `url:smb\:\/\/srv\/share\/*`).
 ## Install and activate
 
 ```bash
-./scripts/package.sh filesearch          # → dist/filesearch-15.10.16.zip
+./scripts/package.sh filesearch          # → dist/filesearch-15.10.17.zip
 ```
 
 Upload the ZIP at **Admin → Theme** (`/admin/theme/`) and set it as the default theme, or
@@ -205,6 +205,7 @@ filesearch/
 ├── index.html             # SPA shell: header, tree, location bar, list, preview, home
 ├── assets/
 │   ├── styles.css         # tokens (light + dark) + utilities + file-search components
+│   ├── theme-init.js      # classic head script: hides the page until app.js has set it up
 │   ├── app.js             # entry point; routes
 │   ├── search.js          # search state, the URL round trip, the request pipeline, wiring
 │   ├── scope.js           # folder scope <-> ex_q, query escaping, "browse without a keyword"

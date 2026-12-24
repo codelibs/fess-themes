@@ -99,6 +99,13 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+/* Nothing but the header's bar shows until app.js has set the page up (see theme-init.js): the contents of the header
+   and everything else in <body> (the main area, the footer, the skip link, the page heading) are hidden.
+   visibility, not display: the header keeps its height, which app.js measures.
+   Not the login dialog: when login is required, app.js opens it while the page is still marked, and a hidden
+   control cannot take the focus. It is display: none until then, so no template text of it is on screen. */
+html[data-fess-loading] header .navbar > *,
+html[data-fess-loading] body > :not(header):not(#login-modal) { visibility: hidden; }
 @media (max-width: 767.98px) { body { padding-top: 6rem; } }
 @media print { body { padding-top: 0 !important; } }
 
