@@ -337,17 +337,15 @@ function renderFooterCopyright() {
 }
 
 /**
- * D.4: Conditionally insert a Chat nav link when rag_chat_enabled is true.
- * The Phase E agent will add the <a> element to the markup; until then we
- * create it dynamically next to the Help link so chat navigation works.
+ * D.4: Show the Chat nav link only while rag_chat_enabled is true. The flag depends on the
+ * user (rag.chat.permissions), so it is applied again after a login or logout.
  */
 function renderChatNavLink() {
   const features = api.getConfig()?.features || {};
-  if (!features.rag_chat_enabled) return;
   // The chat nav entry is the li.nav-item#chat-nav-item in markup (header.jsp
-  // parity). Reveal it by removing d-none from the li wrapper.
+  // parity). Show or hide it through d-none on the li wrapper.
   const item = document.getElementById("chat-nav-item");
-  if (item) item.classList.remove("d-none");
+  if (item) item.classList.toggle("d-none", !features.rag_chat_enabled);
 }
 
 /**
@@ -621,6 +619,7 @@ async function refreshForUser(background = false, heldBack = false) {
     console.error("Fess /ui/config failed:", e);
   }
   search.initSearchOptions();
+  renderChatNavLink();
   // Nor is a route run for a session that is held back: its requests would end that session.
   if (heldBack || (background && wouldLeaveForSso())) {
     // The header's search box still holds what the previous user searched for.
@@ -833,6 +832,8 @@ async function main() {
       if (ev.detail?.loginFollows) return;
       refreshForUser(ev.detail?.background === true, ev.detail?.heldBack === true);
     });
+    // endSession() (a changed password) ends the session without a logout or login event.
+    document.addEventListener("fess:auth:ended", () => chat.reset());
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
       chat.reset();

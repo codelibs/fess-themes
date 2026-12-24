@@ -291,6 +291,14 @@ The suites:
 - `chat-stale-token.test.js` — a chat request refused because the CSRF token went stale (a login in
   another tab) is sent once more with a new token, for the same user only: the streaming question and
   the deletion of the session, in every theme, and codesearch's ask panel.
+- `chat-interrupted.test.js` — every theme's chat views (codesearch's Ask panel included) after an
+  answer did not arrive as planned: left mid-answer they are usable again, a refusal before the stream
+  says what happened (rate limit, login, permission), an `auth_error` event asks for no login, and the
+  copy button is named after what it does.
+- `chat-nav-user.test.js` — each theme's real `app.js` shows and hides the chat link (and codesearch's
+  Ask panel) on a login or logout, without a reload.
+- `helpdesk.summary-token.test.js` — the AI summary request refused for a stale CSRF token is sent once
+  more with a new one, for the same user and the same search only.
 - `plural-messages.test.js` — the singular messages of every theme in all 16 locales through the real
   `t()`, for the counts 0, 1, 2, 5, 21 and 1000: each reads as a sentence that names the count, with
   no fixed "1", unreplaced brace, `NaN` or `undefined`.
@@ -399,6 +407,7 @@ test/
 ├── search-parity.test.js  search-defaults.test.js  search-conditions.test.js  search-offset.test.js
 ├── app-boot.test.js  app-auth.test.js
 ├── user-recheck.test.js  user-recheck-app.test.js  chat-stale-token.test.js
+├── chat-interrupted.test.js  chat-nav-user.test.js  helpdesk.summary-token.test.js
 └── router.test.js  locale.test.js  auth.test.js  profile.test.js  login-modal.test.js
 ```
 
