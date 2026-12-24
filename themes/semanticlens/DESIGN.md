@@ -56,10 +56,10 @@ The `tallyKinds(data)` helper that drives the bar is also reused by the sidebar 
 
 ### Rationale for no counts
 
-What a facet bucket counts depends on how Fess fuses the searchers of a hybrid deployment (`rank.fusion.engine.enabled`):
+What a facet bucket counts depends on how Fess fuses the searchers of a hybrid deployment (`rank.fusion.mode` on Fess 15.11):
 
-- **Engine-side fusion (`true`).** The search engine ranks the keyword and semantic branches in one request, so facets and `record_count` describe the fused result set. A request the engine cannot fuse (for example one with a sort order) is fused by Fess instead.
-- **Fess-side fusion (`false`, the Fess 15.8 behaviour).** The facets come from the keyword (`default`) searcher's aggregation response alone. The semantic searcher's matches are fused into the result list by `RankFusionProcessor` after the fact and are not reflected in any facet bucket, so a count would read "PDF (12)" beside a result list holding 30 PDFs found semantically. A semantic-only result has no buckets at all.
+- **Engine-side fusion (`hybrid`, recommended, or the experimental `fusion`).** The search engine ranks the keyword and semantic branches in one request, so facets and `record_count` describe the fused result set. A request the engine cannot fuse (for example one with a sort order) is fused by Fess instead.
+- **Fess-side fusion (`legacy`, deprecated; the Fess 15.8 behaviour).** The facets come from the keyword (`default`) searcher's aggregation response alone. The semantic searcher's matches are fused into the result list by `RankFusionProcessor` after the fact and are not reflected in any facet bucket, so a count would read "PDF (12)" beside a result list holding 30 PDFs found semantically. A semantic-only result has no buckets at all.
 
 The File type, Updated and Size groups therefore carry no counts and are not built from the response: they read the same in either mode, which is also consistent with the count-free composition band. The new `record_count` after each filter click provides immediate real feedback.
 

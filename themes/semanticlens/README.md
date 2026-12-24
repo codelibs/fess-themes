@@ -16,8 +16,12 @@ A Search Composition band above the results list is shown whenever at least one 
 
 ## Requirements
 
-- Fess 15.10+, with semantic search enabled (`content_chunker.enabled` and
-  `content_chunker.search.enabled` in `system.properties`)
+- Fess 15.11+ (`theme.yml#minFessVersion`), with semantic search enabled:
+  `content_chunker.enabled=true` in `system.properties` and `rank.fusion.mode=hybrid`
+  in `fess_config.properties` (with Docker, `-Dfess.config.rank.fusion.mode=hybrid` in
+  `FESS_JAVA_OPTS`; the default `keyword` searches by keyword only, and a change needs a
+  restart). Fess 15.10 and earlier have no `rank.fusion.mode` and use
+  `content_chunker.search.enabled` in `system.properties` instead.
 - To show searcher badges, set in `fess_config.properties` (or via Java system properties):
   ```
   query.additional.api.response.fields=searcher
@@ -56,7 +60,7 @@ The band is hidden (`d-none`) when `searcher` is absent on all page results (non
 
 ### Count-free unified filter sidebar
 
-The sidebar always shows three option groups — **File type**, **Updated**, and **Size** — sourced from `GET /api/v2/ui/config` (`filetype_options` and `facet_views`). This makes the groups query-independent and always populated, whatever the response's facet buckets hold: with Fess-side fusion (`rank.fusion.engine.enabled=false`) the buckets come from the keyword searcher alone, so a semantic-only result has none; with engine-side fusion (`true`) they describe the fused result set.
+The sidebar always shows three option groups — **File type**, **Updated**, and **Size** — sourced from `GET /api/v2/ui/config` (`filetype_options` and `facet_views`). This makes the groups query-independent and always populated, whatever the response's facet buckets hold: with Fess-side fusion (`rank.fusion.mode=legacy`) the buckets come from the keyword searcher alone, so a semantic-only result has none; with engine-side fusion (`hybrid` or `fusion`) they describe the fused result set.
 
 Options are rendered as clickable `li.filter-opt` rows with a `.filter-chk` checkbox (filled when active) and a label. **No counts are shown on these rows** (only the label group, built from the response's `label` buckets, shows counts). Clicking toggles the clause in `state.facetQueries` and re-queries the server.
 
