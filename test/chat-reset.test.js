@@ -243,6 +243,15 @@ describe.each(themes)("%s: the chat when the user changes", (theme) => {
 
   const fire = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
 
+  // A changed password ends the session with endSession(): no logout or login event follows.
+  it("drops the conversation when endSession() ends the session", async () => {
+    await bootAsAlice();
+    const auth = await import(`../themes/${theme}/assets/auth.js`);
+    await auth.endSession();
+    expect(emptied(view())).toBe(true);
+    expect(streams[1].abort).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["a login", () => fire("fess:auth:login")],
     ["a logout", () => fire("fess:auth:logout", { redirecting: false })],
