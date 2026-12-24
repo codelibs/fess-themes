@@ -279,6 +279,16 @@ The suites:
   locales, as in docsearch.
 - `chat-hitcount.test.js` — the hit count of the chat's search phase in every theme: "1 document
   found" against "2 documents found" and the singular of the other locales.
+- `chat-interrupted.test.js` — every theme's chat views (codesearch's Ask panel included) after an
+  answer did not arrive as planned: left mid-answer they are usable again, a refusal before the stream
+  says what happened (rate limit, login, permission), an `auth_error` event asks for no login, and the
+  copy button is named after what it does.
+- `chat-nav-user.test.js` — each theme's real `app.js` shows and hides the chat link (and codesearch's
+  Ask panel) on a login or logout, without a reload.
+- `chat-reset.test.js` — the chat forgets the previous user when the user changes, in every theme:
+  `chat.reset()` aborts the running stream, forgets the session id and empties the mounted views, and
+  each theme's real `app.js` calls it first on `fess:auth:login`, `fess:auth:logout` (also the one
+  that leaves for the identity provider) and `fess:auth:required` (also when login is optional).
 - `plural-messages.test.js` — the singular messages of every theme in all 16 locales through the real
   `t()`, for the counts 0, 1, 2, 5, 21 and 1000: each reads as a sentence that names the count, with
   no fixed "1", unreplaced brace, `NaN` or `undefined`.
@@ -378,6 +388,7 @@ test/
 ├── relative-urls.test.js  compat-modal.test.js  i18n-keys.test.js
 ├── search-parity.test.js  search-defaults.test.js  search-conditions.test.js  search-offset.test.js
 ├── app-boot.test.js  app-auth.test.js
+├── chat-interrupted.test.js  chat-nav-user.test.js  chat-reset.test.js
 └── router.test.js  locale.test.js  auth.test.js  profile.test.js  login-modal.test.js
 ```
 
