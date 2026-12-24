@@ -23,6 +23,7 @@
 // normalizeSources, requestBody, reduce, displayUrl) touch no DOM and are unit tested directly.
 
 import * as api from "./api.js";
+import { isCsrfRefusal, renewCsrfForSameUser } from "./auth.js";
 import { t } from "./i18n.js";
 import { isSafeHref } from "./format.js";
 
@@ -508,10 +509,25 @@ export function start(ctx, opts = {}) {
   };
   current = run;
   armTimer(run, opts.firstChunkMs || FIRST_CHUNK_MS);
+  send(run, body);
+}
+
+/**
+ * POST the request of `run`. A refusal for a stale CSRF token (the session expired, or a login in
+ * another tab replaced it) is answered once with a new token, as the chat does: unless the search
+ * has changed meanwhile, or another user is signed in.
+ */
+function send(run, body, renewed = false) {
   try {
     run.controller = api.sseStream("/search/summary", body,
       ev => handle(run.gen, ev || {}),
-      err => handle(run.gen, { type: "failure", data: { status: err && err.httpStatus } }));
+      async err => {
+        if (!renewed && isCsrfRefusal(err) && await renewCsrfForSameUser()) {
+          if (current === run) send(run, body, true);
+          return;
+        }
+        handle(run.gen, { type: "failure", data: { status: err && err.httpStatus } });
+      });
   } catch {
     handle(run.gen, { type: "failure" });
   }
