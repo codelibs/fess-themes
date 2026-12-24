@@ -933,13 +933,13 @@ cite.result-site-path { color: #166534; font-size: .85rem; font-style: normal; w
 legend { display: none; }
 #home-view .searchFormBox { margin-top: 6em; margin-bottom: 4em; }
 #home-view .mainLogo { margin-bottom: 1em; }
-#home-view .home-logo { max-width: 280px; }
+#home-view .home-logo { max-width: 280px; max-height: 60px; }
 #home-view .notification { font-size: 1.1em; margin: .2em; color: var(--bs-secondary-color); }
 #home-view .searchButtonBox { margin-top: 1.25em; justify-content: center; }
 #home-popular-words { margin-top: .75rem; color: var(--bs-tertiary-color); }
 #home-view .form-control { font-size: 1.05rem; padding: 12px 16px; }
 @media (max-width: 575.98px) {
-  #home-view .mainLogo img { width: 200px; }
+  #home-view .mainLogo img { max-width: 200px; max-height: 50px; }
   #home-view .searchFormBox { margin-top: 3em; }
 }
 

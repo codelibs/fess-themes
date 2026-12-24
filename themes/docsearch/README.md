@@ -51,7 +51,7 @@ docsearch/
 │   ├── markdown.js       # minimal markdown renderer (chat)
 │   ├── i18n.js           # JSON bundle loader; navigator.language → en/ja/…
 │   ├── router.js         # client-side SPA router
-│   ├── logo.png          # home hero logo (generic Fess wordmark)
+│   ├── logo.png          # home hero logo (the Fess logo in this theme's colours)
 │   ├── logo-head.png     # header brand logo (sits on the dark top-bar)
 │   └── fonts/
 │       ├── inter-400.woff2

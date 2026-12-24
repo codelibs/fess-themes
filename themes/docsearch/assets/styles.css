@@ -967,13 +967,13 @@ cite.result-site-path { color: var(--ds-success-text); font-size: .85rem; font-s
 legend { display: none; }
 #home-view .searchFormBox { margin-top: 6em; margin-bottom: 4em; }
 #home-view .mainLogo { margin-bottom: 1em; }
-#home-view .home-logo { max-width: 280px; }
+#home-view .home-logo { max-width: 280px; max-height: 60px; }
 #home-view .notification { font-size: 1.1em; margin: .2em; color: var(--bs-secondary-color); }
 #home-view .searchButtonBox { margin-top: 1.25em; justify-content: center; }
 #home-popular-words { margin-top: .75rem; color: var(--bs-tertiary-color); }
 #home-view .form-control { font-size: 1.05rem; padding: 12px 16px; }
 @media (max-width: 575.98px) {
-  #home-view .mainLogo img { width: 200px; }
+  #home-view .mainLogo img { max-width: 200px; max-height: 50px; }
   #home-view .searchFormBox { margin-top: 3em; }
 }
 
@@ -1156,7 +1156,7 @@ footer[role="contentinfo"] {
 }
 #home-view .searchFormBox { max-width: 640px; width: 100%; margin: 0 auto; }
 #home-view .mainLogo { margin: 0 0 .5rem; }
-#home-view .home-logo { max-width: 240px; width: 60%; }
+#home-view .home-logo { max-width: 240px; max-height: 60px; }
 /* logo.png is dark blue on a transparent background: on the dark page it is drawn white, as the header's logo is */
 [data-theme="dark"] #home-view .home-logo { filter: brightness(0) invert(1); }
 #home-view .home-tagline { margin: 0 0 1.75rem; color: var(--ds-text-muted); font-size: 1.05rem; }

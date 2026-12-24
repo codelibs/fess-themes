@@ -193,7 +193,8 @@ stripped).
 `compat.js` carries no `/themes/` path at all — it differs by header brand plus a
 CSS-class prefix (`df-` in eight, `fs-` in `filesearch`, `vb-` in `voicebox`, `ip-` in
 `intraportal`, `sc-` in `scholarly`, `wk-` in `wikisearch`, `bs-` in `codesearch`).
-`assets/logo.png` and `assets/logo-head.png` are byte-identical across every theme.
+`assets/logo-head.png` (the white Fess logo for the dark header) is byte-identical across every theme.
+`assets/logo.png` and `assets/favicon.svg` are the same Fess logo drawn in the colours of each theme.
 
 `codesearch` is the usual outlier — it is the oldest lineage and its `theme.yml` also omits
 the `author` / `description` / `license` / `homepage` the other themes carry.

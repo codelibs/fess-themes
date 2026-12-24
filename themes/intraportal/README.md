@@ -141,7 +141,7 @@ row with its tag row, and the favorites list. See `DESIGN.md` for why it looks t
 ## Customising
 
 - Tiles, notices, title: `assets/portal.json` (above).
-- Brand: replace `assets/logo-head.png` (white, 103×22, shown on the deep-green header) and
+- Brand: replace `assets/logo-head.png` (white, shown 28px high on the deep-green header) and
   `theme.yml#displayName`; the colours are the `--ip-*` tokens at the top of `styles.css`.
 - Copy the directory to make another theme: change `theme.yml#name`, and the `themes/intraportal/…` paths
   in `index.html` and `portal.js` (`PORTAL_URL` in `intraportal.js`).
@@ -211,7 +211,7 @@ modules set.
 ## Building and installing
 
 ```bash
-./scripts/package.sh intraportal        # → dist/intraportal-15.11.6.zip
+./scripts/package.sh intraportal        # → dist/intraportal-15.11.9.zip
 # Fess admin → System → Theme → upload the ZIP, then choose it as the default theme.
 # (or theme.default=intraportal in system.properties)
 ```

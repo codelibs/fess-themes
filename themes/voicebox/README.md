@@ -57,8 +57,8 @@ voicebox/
 │   ├── markdown.js       # minimal markdown renderer (chat)
 │   ├── i18n.js           # JSON bundle loader; navigator.language → en/ja
 │   ├── router.js         # client-side SPA router
-│   ├── logo.svg          # home hero logo
-│   └── logo-head.svg     # header brand logo (sits on the stark black masthead)
+│   ├── logo.png          # home hero logo
+│   └── logo-head.png     # header brand logo (sits on the stark black masthead)
 ├── i18n/                 # messages.<locale>.json (16 locales)
 ├── help/                 # <locale>.json help content (16 locales)
 └── README.md
@@ -126,7 +126,7 @@ the theme and load it with `@font-face`.
 Copy this directory, rename it, edit `theme.yml#name` to match, update the
 hard-coded `/themes/voicebox/…` paths in `index.html`, `help.js`, and
 `i18n.js`, then upload as a ZIP via `/admin/theme/`. Brand logos are
-`assets/logo.svg` (home hero) and `assets/logo-head.svg` (header masthead).
+`assets/logo.png` (home hero) and `assets/logo-head.png` (header masthead).
 
 ## License
 
