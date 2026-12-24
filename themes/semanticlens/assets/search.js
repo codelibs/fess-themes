@@ -1058,8 +1058,8 @@ async function runSearch() {
     // counts, as the label group. The File type / Updated / Size groups are count-free and
     // come from /api/v2/ui/config, so no facet.query counts are requested. What the label
     // buckets count depends on how Fess fuses the searchers: with engine-side fusion
-    // (rank.fusion.engine.enabled=true) they describe the fused result set, semantic
-    // matches included; with Fess-side fusion (false, the 15.8 behaviour) they come from
+    // (rank.fusion.mode=hybrid or fusion) they describe the fused result set, semantic
+    // matches included; with Fess-side fusion (legacy, the 15.8 behaviour) they come from
     // the keyword searcher alone, so a semantic-only result has none and the label group
     // is not rendered.
     params["facet.field"] = ["label"];
@@ -2200,7 +2200,7 @@ function renderFacets(env, labels) {
 
   // 3. Count-free filter groups (File type / Updated / Size) built from
   //    /api/v2/ui/config — always present and functional, whatever the facet buckets
-  //    hold: with Fess-side fusion (rank.fusion.engine.enabled=false) a semantic-only
+  //    hold: with Fess-side fusion (rank.fusion.mode=legacy) a semantic-only
   //    result has no buckets, and these are then the only groups. Clicking a row
   //    re-queries the server with the clause appended.
   renderFilterGroups(body);
