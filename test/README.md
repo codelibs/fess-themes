@@ -53,6 +53,11 @@ The suites:
   `search.js`: taken from the response (missing or invalid is 0), sent to `/search` only with
   `start > 0`, kept in the address bar and read back, carried on the prev/next/numbered page
   links, and forgotten wherever the search returns to the first page.
+- `search-lifecycle.test.js` — every theme while a search is awaited, on its shipped `index.html`:
+  the previous results, counts, pages and filters are gone before the server answers; an answer (or
+  failure) that arrives after a newer search or after the results view was left changes nothing,
+  and `app.js` cancels the search on leaving; the filter panel of a narrow screen, filesearch's
+  preview, mosaic's lightbox, codesearch's count line and helpdesk's drawer focus.
 - `helpdesk.plaintitle.test.js` — characterization test for helpdesk's own
   DOM-free `plainTitle()` entity decode (it does not route through
   `format.js` like the other themes' `search.js`).
@@ -276,7 +281,7 @@ The suites:
   default list, and `javascript:`, `data:` and `vbscript:` are never linked.
 - `docsearch.searchstate.test.js` — docsearch's search the server rejects with HTTP 400 replacing the
   previous results (cards, status line, facets, chips, pager, related content) with the error banner,
-  while a network error keeps them.
+  and a network error leaving none of them on the page.
 - `docsearch.viewcount.test.js` — docsearch's view count on a result card: "1 view" against "2 views"
   and the singular of the other locales, picked with `Intl.PluralRules`.
 - `viewcount.test.js` — the view count on a result card of docuforge, helpdesk, mosaic, nomadkit,

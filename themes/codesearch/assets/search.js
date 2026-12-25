@@ -31,6 +31,16 @@ let attached = false;
 /** AbortController for the most-recent in-flight search; null when idle. */
 let currentSearchAbort = null;
 
+/**
+ * Bumped when a search starts and when the results view is left (cancelSearch). A step that began
+ * under an older value belongs to a search nobody waits for any more and must not touch the page.
+ */
+let searchGeneration = 0;
+
+function isCurrentSearch(gen) {
+  return gen === searchGeneration;
+}
+
 /** The seven custom codesearch fields. A doc is "code" when at least one is present. */
 const CODE_FIELDS = ["domain", "organization", "repository", "path", "repository_url", "owner", "homepage"];
 
@@ -527,12 +537,14 @@ function setFavoriteUi(btn, on, count) {
 
 async function addFavorite(docId, btn, queryId) {
   if (btn.getAttribute("aria-pressed") === "true") return;
+  // The card may be gone by the time the answer arrives.
+  const gen = searchGeneration;
   try {
     const env = await api.post("/documents/" + encodeURIComponent(docId) + "/favorite", { query_id: queryId || "" });
     setFavoriteUi(btn, !!env.favorite, env.count || 0);
   } catch (e) {
     // 401/403: adding a favorite requires login — open the login modal if present.
-    if (e && (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401 || e.httpStatus === 403)) {
+    if (isCurrentSearch(gen) && e && (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401 || e.httpStatus === 403)) {
       const modal = document.getElementById("login-modal");
       if (modal && window.bootstrap && window.bootstrap.Modal) {
         window.bootstrap.Modal.getOrCreateInstance(modal).show();
@@ -548,8 +560,10 @@ async function addFavorite(docId, btn, queryId) {
 /** Bulk-sync per-user favorite state for all rendered cards in one request. */
 async function syncFavorites(queryId) {
   if (!queryId) return;
+  const gen = searchGeneration;
   try {
     const env = await api.get("/favorites", { query_id: queryId });
+    if (!isCurrentSearch(gen)) return;
     const favorited = new Set((env.data || []).map(item => String(item.doc_id || item)));
     const list = document.getElementById("results");
     if (!list) return;
@@ -1009,6 +1023,31 @@ function clearResultsView() {
 }
 
 /**
+ * Empties the results column and the facet rail for a search that is starting, before its first
+ * await: the previous search's results, counts, pages and filters are never shown under the new
+ * query while the answer is awaited.
+ */
+function resetResultsView() {
+  clearResultsView();
+  // The rail's "run a search" placeholder and an empty chip strip are not for a search under way.
+  document.querySelector("#facet-rail .rail-empty")?.remove();
+  const chips = document.getElementById("active-chips");
+  if (chips) chips.hidden = true;
+  const errBox = document.getElementById("search-error");
+  if (errBox) errBox.hidden = true;
+  // The count line says that the search is running; renderSummary() replaces it.
+  const summary = document.getElementById("result-summary");
+  if (summary) summary.textContent = t("labels.search_loading");
+}
+
+/** The results view is being left: what the search under way answers belongs to no page. */
+export function cancelSearch() {
+  searchGeneration++;
+  if (currentSearchAbort) currentSearchAbort.abort();
+  showSearchLoading(false);
+}
+
+/**
  * A non-negative integer, else 0: the paging offset a response or a URL carries.
  * @param {*} v
  * @returns {number}
@@ -1064,13 +1103,15 @@ async function runSearch() {
   if (currentSearchAbort) currentSearchAbort.abort();
   currentSearchAbort = new AbortController();
   const signal = currentSearchAbort.signal;
+  const gen = ++searchGeneration;
   state.requestedTime = Date.now();
 
   // t() fills {0} from a replacer function, so a `$&` or `$$` in the query stays literal.
   document.title = state.q ? t("page.search_title", [state.q]) : t("page.title");
 
   const errBox = document.getElementById("search-error");
-  if (errBox) errBox.hidden = true;
+  // Synchronous, before the first await: the previous search's results are never painted for the new one.
+  resetResultsView();
   showSearchLoading(true);
 
   try {
@@ -1082,14 +1123,13 @@ async function runSearch() {
     // Facets for Task 5 — api.js serialises arrays as repeated keys.
     params["facet.field"] = ["repository", "filetype", "organization", "filename"];
 
-    const searchPath = location.pathname;
     const env = await api.get("/search", params, { signal });
+    // A response that outlived its search (superseded, or the results view was left) changes nothing.
+    if (!isCurrentSearch(gen)) return;
     // The offset belongs to the query: the latest response is authoritative, and the address
     // bar and the page links below follow it.
     state.offset = nonNegativeInt(env.offset);
-    // A response can land after the user has moved to another view (chat, advanced search, ...):
-    // the address bar then belongs to that view, so only the search view's own URL is corrected.
-    if (location.pathname === searchPath) syncOffsetParam();
+    syncOffsetParam();
     // The server caps num at page_size_max and says what it served in page_size. The page links
     // step by that size, not by the one asked for: with num=500 capped to 100, page 2 starts at 100.
     const served = Number(env.page_size);
@@ -1124,21 +1164,23 @@ async function runSearch() {
     // Expose the envelope so Task 5 (facets) can render from the same response.
     document.dispatchEvent(new CustomEvent("fess:search:after", { detail: env }));
   } catch (e) {
-    if (e && e.name === "AbortError") return; // superseded by a newer request
+    if (!isCurrentSearch(gen)) return; // superseded or left: the newer search (or the other view) owns the UI
+    if (e && e.name === "AbortError") return;
     const msg = (e && e.name === "NetworkError") ? t("error.network")
       : (e && (e.code === "invalid_request" || e.code === "INVALID_REQUEST" || e.httpStatus === 400)) ? (e.message || t("error.invalid_request"))
         : (e && (e.code === "auth_required" || e.code === "AUTH_REQUIRED")) ? t("error.auth_required")
           : t("error.server");
     if (errBox) { errBox.textContent = msg; errBox.hidden = false; }
+    // The failed search has no output of its own: the count line goes, the rail says so.
+    clearResultsView();
+    restoreLostFocus(focusBefore);
     // The session is gone: app.js asks for login again when the site requires it.
     if (e && (e.code === "auth_required" || e.code === "AUTH_REQUIRED")) {
       document.dispatchEvent(new CustomEvent("fess:auth:required"));
     }
-    // The failed search has no output of its own; the previous search's would sit under the
-    // banner as if they answered it.
-    clearResultsView();
   } finally {
-    if (currentSearchAbort && currentSearchAbort.signal === signal) showSearchLoading(false);
+    // Only the latest search clears the busy state; a newer search keeps its own.
+    if (isCurrentSearch(gen)) showSearchLoading(false);
   }
 }
 

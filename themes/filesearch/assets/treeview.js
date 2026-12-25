@@ -262,6 +262,21 @@ export function createTreeView({ root, status, warning, source = defaultSource, 
 
   return {
     /**
+     * A search is starting: counts made under another keyword or other filters are not its counts.
+     * Take them off until sync() brings the new ones.
+     *
+     * @param {string} key the keyword and filters of the search that is starting (as sync())
+     */
+    forgetCounts(key) {
+      if (baseKey === null || baseKey.startsWith(key + "\n")) return;
+      // A load still under way counts under the previous conditions too.
+      if (abort) abort.abort();
+      baseKey = null;
+      tree.index.forEach(n => { n.count = null; });
+      setStatus("");
+      render();
+    },
+    /**
      * Bring the tree in line with the search that just ran.
      *
      * @param {{key:string, scope:object|null, docs:object[], count?:number, relation?:string}} s

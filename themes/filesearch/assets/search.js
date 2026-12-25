@@ -37,6 +37,19 @@ let currentSearchAbort = null;
 /** AbortController for in-flight related-queries/content requests; null when idle. */
 let currentRelatedAbort = null;
 
+/**
+ * Bumped when a search starts and when the results view is left (cancelSearch). A step that began
+ * under an older value belongs to a search nobody waits for any more and must not touch the page.
+ */
+let searchGeneration = 0;
+
+function isCurrentSearch(gen) {
+  return gen === searchGeneration;
+}
+
+/** The document selected when a search started: selected again if the new results list it. */
+let carriedDocId = "";
+
 const state = {
   q: "",
   start: 0,
@@ -323,6 +336,7 @@ function renderResults(env) {
     if (ui.list) ui.list.render([], rowContext(env.query_id));
     else if (list) clear(list);
     if (ui.preview) ui.preview.clear();
+    carriedDocId = "";
     const dnm = document.getElementById("empty-did-not-match");
     if (dnm) dnm.textContent = hasKeyword() ? t("search.did_not_match", [state.q]) : t("fs.empty_scope");
     // A partial result with no hit (e.g. the search engine could not be reached) says nothing about
@@ -353,10 +367,10 @@ function renderResults(env) {
   if (rtEl) rtEl.value = String(state.requestedTime || "");
   if (ui.list) {
     ui.list.renderHead({ sort: state.sort, hasKeyword: hasKeyword(), onSort: applySortColumn });
-    const current = ui.preview ? ui.preview.currentDoc() : null;
-    const kept = ui.list.render(data, { ...rowContext(env.query_id), selectedDocId: current ? current.doc_id : "" });
-    // The selected document is not on this page any more: nothing is selected.
-    if (kept < 0 && ui.preview) ui.preview.clear();
+    const kept = ui.list.render(data, { ...rowContext(env.query_id), selectedDocId: carriedDocId });
+    carriedDocId = "";
+    // The document that was selected is on this page too: it stays selected, with its preview.
+    if (kept >= 0 && ui.preview) ui.preview.show(data[kept], { ...rowContext(env.query_id), index: kept });
   }
   if (list) {
     list.querySelectorAll("li[data-doc-id]").forEach(li => {
@@ -395,6 +409,54 @@ function clearResultsView() {
   }
   renderRelatedQueries([]);
   renderRelatedContent("");
+}
+
+/**
+ * Empties the results screen for a search that is starting, before its first await: the previous
+ * search's rows, preview, counts, pages and filters are never shown under the new query while the
+ * answer is awaited.
+ */
+function resetResultsView() {
+  ensureUi();
+  const current = ui.preview ? ui.preview.currentDoc() : null;
+  if (current) carriedDocId = current.doc_id;
+  clearResultsView();
+  ui.typeFacet = null;
+  for (const id of ["popular-words", "active-chips"]) {
+    const node = document.getElementById(id);
+    if (node) clear(node);
+  }
+  for (const id of ["active-chips", "search-error"]) {
+    const node = document.getElementById(id);
+    if (node) node.classList.add("d-none");
+  }
+  // renderSimilarDocBanner() draws the banner of the new search when its answer is in.
+  const banner = document.getElementById("similar-doc-banner");
+  if (banner) {
+    clear(banner);
+    banner.classList.remove("d-flex");
+    banner.classList.add("d-none");
+  }
+  for (const id of ["queryId", "rt"]) {
+    const node = document.getElementById(id);
+    if (node) node.value = "";
+  }
+  state.highlightParams = "";
+  // The location bar, the toolbar and the column headings name the conditions of the search that is
+  // starting; they do not depend on the answer. The folder counts may be another search's.
+  renderLocation();
+  syncToolbar();
+  if (ui.list) ui.list.renderHead({ sort: state.sort, hasKeyword: hasKeyword(), onSort: applySortColumn });
+  if (ui.tree) ui.tree.forgetCounts(treeCountsKey());
+}
+
+/** The results view is being left: what the search under way answers belongs to no page. */
+export function cancelSearch() {
+  searchGeneration++;
+  if (currentSearchAbort) currentSearchAbort.abort();
+  if (currentRelatedAbort) currentRelatedAbort.abort();
+  carriedDocId = "";
+  showSearchLoading(false);
 }
 
 /**
@@ -549,6 +611,7 @@ async function runSearch(opts = {}) {
   if (currentSearchAbort) currentSearchAbort.abort();
   currentSearchAbort = new AbortController();
   const signal = currentSearchAbort.signal;
+  const gen = ++searchGeneration;
   // Cancel any in-flight related queries/content requests.
   if (currentRelatedAbort) currentRelatedAbort.abort();
   currentRelatedAbort = new AbortController();
@@ -557,10 +620,9 @@ async function runSearch(opts = {}) {
   state.requestedTime = Date.now();
   // t() fills {0} from a replacer function, so a `$&` or `$$` in the query stays literal.
   document.title = state.q ? t("page.search_title", [state.q]) : "Fess";
-  // Clear any stale error banner from a previous attempt and show the loading indicator.
-  const prevErr = document.getElementById("search-error");
-  if (prevErr) prevErr.classList.add("d-none");
   if (!opts.retried) hideNotice();
+  // Synchronous, before the first await: the previous search's results are never painted for the new one.
+  resetResultsView();
   showSearchLoading(true);
   try {
     const params = { ...conditionParams(), start: state.start, num: state.num };
@@ -575,21 +637,19 @@ async function runSearch(opts = {}) {
     params["facet.query"] = facetQueryClauses();
     // With a file type chosen, the types are counted again without that choice, so the others
     // stay on offer (a failure of that side request costs only that).
-    const searchPath = location.pathname;
     const mainRequest = api.get("/search", params, { signal });
     const typesToo = (state.facets.filetype || []).length > 0
       ? api.get("/search", typeFacetParams(), { signal }).catch(e => { if (e && e.name === "AbortError") throw e; return null; })
       : Promise.resolve(null);
     const [env, typeFacet] = await Promise.all([mainRequest, typesToo]);
-    // Superseded, or the user logged out meanwhile: the answer is no longer anyone's to see.
+    // Superseded, the results view left, or the user logged out meanwhile: the answer is no longer
+    // anyone's to see.
     if (signal.aborted) return;
     // The offset belongs to the query: the latest response is authoritative, and the address
     // bar and the page links below follow it.
     const prevOffset = state.offset;
     state.offset = nonNegativeInt(env.offset);
-    // A response can land after the user has moved to another view (chat, advanced search, ...):
-    // the address bar then belongs to that view, so only the search view's own URL is corrected.
-    if (state.offset !== prevOffset && location.pathname === searchPath) syncUrlParams(false);
+    if (state.offset !== prevOffset) syncUrlParams(false);
     ui.typeFacet = typeFacet;
     // The server caps num at page_size_max and says what it served. The page links step by that
     // size, not by the one asked for: with num=500 capped to 100, page 2 starts at 100, not 500.
@@ -622,6 +682,8 @@ async function runSearch(opts = {}) {
     }
     renderResults(env);
     renderPagination(env);
+    // In the same task as the results, so no frame shows the loading line and the results together.
+    showSearchLoading(false);
     const labels = await loadLabels();
     if (signal.aborted) return;
     renderFilters(env, labels);
@@ -640,7 +702,8 @@ async function runSearch(opts = {}) {
     loadRelated(state.q, currentRelatedAbort.signal);
     document.dispatchEvent(new CustomEvent("fess:search:after", { detail: env }));
   } catch (e) {
-    if (e && e.name === "AbortError") return; // request superseded — newer request owns the UI
+    // Superseded or left: the newer search (or the other view) owns the UI.
+    if (!isCurrentSearch(gen) || (e && e.name === "AbortError")) return;
     // A 400 while a sort was in effect is most likely the server refusing that sort (Type and
     // Location sort on fields query.additional.sort.fields has to list): say so, drop the sort
     // and show the default order instead of an empty page.
@@ -655,11 +718,11 @@ async function runSearch(opts = {}) {
     }
     const errBox = document.getElementById("search-error");
     if (e && (e.code === "invalid_request" || e.code === "INVALID_REQUEST" || e.httpStatus === 400)) {
-      // The rejected search has no results of its own; the previous search's would sit
-      // under the banner as if they answered it.
+      // A refused search has nothing to show, not even the filters rendered for it.
       clearResultsView();
       if (errBox) { errBox.textContent = e.message || t("error.invalid_request"); errBox.classList.remove("d-none"); }
       else { document.getElementById("results-meta").textContent = e.message || t("error.invalid_request"); }
+      restoreLostFocus(focusBefore);
       return;
     }
     // Network/server/auth failures: surface in the VISIBLE banner too. Previously these wrote
@@ -671,14 +734,14 @@ async function runSearch(opts = {}) {
               : t("error.server");
     if (errBox) { errBox.textContent = msg; errBox.classList.remove("d-none"); }
     else { const meta = document.getElementById("results-meta"); if (meta) meta.textContent = msg; }
+    restoreLostFocus(focusBefore);
     // The session is gone: app.js asks for login again when the site requires it.
     if (e && (e.code === "auth_required" || e.code === "AUTH_REQUIRED")) {
       document.dispatchEvent(new CustomEvent("fess:auth:required"));
     }
   } finally {
-    // Only the latest request clears the spinner. If this request was superseded,
-    // currentSearchAbort already points at a newer controller, so leave it running.
-    if (currentSearchAbort && currentSearchAbort.signal === signal) showSearchLoading(false);
+    // Only the latest search clears the spinner; a newer search keeps its own running.
+    if (isCurrentSearch(gen)) showSearchLoading(false);
   }
 }
 
@@ -994,11 +1057,15 @@ function renderFilters(env, labels) {
 
 // ── folder tree ──
 
+/** The folder counts depend on the keyword and filters, not on the folder, the page or the sort. */
+function treeCountsKey() {
+  return JSON.stringify(conditionParams({ withScope: false }));
+}
+
 function syncTree(env) {
   if (!ui.tree) return;
   ui.tree.sync({
-    // The counts depend on the keyword and filters, not on the folder, the page or the sort.
-    key: JSON.stringify(conditionParams({ withScope: false })),
+    key: treeCountsKey(),
     scope: state.scope,
     docs: env.data || [],
     count: env.record_count,
@@ -2008,8 +2075,10 @@ async function loadPopularWords() {
   if (!target) return;
   const cfg = api.getConfig() || {};
   if (!cfg.features || !cfg.features.popular_word) return;
+  const gen = searchGeneration;
   try {
     const env = await api.get("/popular-words");
+    if (!isCurrentSearch(gen)) return;
     const words = env.popular_words || [];
     if (words.length === 0) return;
     target.classList.remove("d-none");
@@ -2083,6 +2152,7 @@ function renderRelatedContent(html) {
  * @param {AbortSignal} signal
  */
 async function loadRelated(q, signal) {
+  const gen = searchGeneration;
   if (!q) {
     renderRelatedQueries([]);
     renderRelatedContent("");
@@ -2093,10 +2163,12 @@ async function loadRelated(q, signal) {
       api.get("/related-queries", { q }, { signal }),
       api.get("/related-content", { q }, { signal })
     ]);
+    if (!isCurrentSearch(gen)) return;
     renderRelatedQueries(qEnv.queries || []);
     renderRelatedContent(cEnv.content || "");
   } catch (e) {
     if (e && e.name === "AbortError") return; // superseded — ignore
+    if (!isCurrentSearch(gen)) return;
     // best-effort: hide both sections on error
     renderRelatedQueries([]);
     renderRelatedContent("");
@@ -2112,8 +2184,10 @@ async function loadRelated(q, signal) {
  */
 async function syncFavorites(queryId) {
   if (!queryId) return;
+  const gen = searchGeneration;
   try {
     const env = await api.get("/favorites", { query_id: queryId });
+    if (!isCurrentSearch(gen)) return;
     const favoriteSet = new Set((env.data || []).map(item => String(item.doc_id || item)));
     const list = document.getElementById("results");
     if (!list) return;
@@ -2248,12 +2322,14 @@ function setFavoriteUi(btn, on, count) {
 
 async function addFavorite(docId, btn, queryId) {
   if (btn.getAttribute("aria-pressed") === "true") return;
+  // The row may be gone by the time the answer arrives.
+  const gen = searchGeneration;
   try {
     // #3 (parity js/search.js:137): include query_id so the click is attributed to its query.
     const env = await api.post("/documents/" + encodeURIComponent(docId) + "/favorite", { query_id: queryId || "" });
     setFavoriteUi(btn, !!env.favorite, env.count || 0);
   } catch (e) {
-    if (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401) {
+    if (isCurrentSearch(gen) && (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401)) {
       if (!window.bootstrap || !bootstrap.Modal) {
         console.warn("[fess] bootstrap not loaded; skipping modal show");
       } else {

@@ -261,9 +261,8 @@ describe.each(THEMES)("every return to the first page forgets the offset [%s]", 
 });
 
 // The response of a search can land after the user has moved to another view (chat, advanced
-// search, ...): the router only pushes history, and nothing cancels the search. The address bar
-// then belongs to that view, so the late offset must not write start=/offset= onto it, nor drop
-// its history state. The state still takes the offset.
+// search, ...). app.js calls cancelSearch() on every view change, so the late answer changes
+// nothing: not the address bar, which belongs to that view by then, nor its history state.
 describe.each(THEMES)("a response that lands after leaving the search view [%s]", (theme) => {
   it("keeps the other view's address bar and history state", async () => {
     setLocation("/search?q=foo&start=10");
@@ -281,10 +280,11 @@ describe.each(THEMES)("a response that lands after leaving the search view [%s]"
     await settle();
 
     history.pushState({ view: "chat" }, "", "/chat");
+    flow.mod.cancelSearch();
     release();
     await settle();
 
-    expect(flow.mod._state.offset).toBe(37);
+    expect(flow.mod._state.offset).toBe(0);
     expect(location.pathname).toBe("/chat");
     expect(location.search).toBe("");
     expect(history.state).toEqual({ view: "chat" });

@@ -38,3 +38,32 @@ describe("tree view in browse mode", () => {
     expect(document.querySelectorAll(".fs-node-count").length).toBe(1);
   });
 });
+
+describe("tree counts when a search starts", () => {
+  const counts = () => [...document.querySelectorAll(".fs-node-count")].map(n => n.textContent);
+
+  async function synced() {
+    document.body.innerHTML = '<div id="t"></div><div id="s"></div>';
+    const source = makeSource();
+    const view = createTreeView({ root: document.getElementById("t"), status: document.getElementById("s"), source, getBase: () => ({ q: "" }), onSelect: () => {} });
+    await view.sync({ key: "alpha", scope: null, docs: [] });
+    return { source, view };
+  }
+
+  it("keeps them for the same keyword and filters (a page, a sort or a folder)", async () => {
+    const { view } = await synced();
+    view.forgetCounts("alpha");
+    expect(counts()).toEqual(["12"]);
+  });
+
+  it("takes them off under other conditions and counts again, also on a return to the first ones", async () => {
+    const { source, view } = await synced();
+    view.forgetCounts("beta");
+    expect(counts()).toEqual([]);
+    expect(document.querySelectorAll("[role=treeitem]").length).toBe(1);
+    // The search for "beta" failed or was left, and "alpha" runs again: its counts are asked for anew.
+    await view.sync({ key: "alpha", scope: null, docs: [] });
+    expect(source.loadRoots).toHaveBeenCalledTimes(2);
+    expect(counts()).toEqual(["12"]);
+  });
+});

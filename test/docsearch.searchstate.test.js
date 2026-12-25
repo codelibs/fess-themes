@@ -134,7 +134,7 @@ describe("docsearch: a search the server rejects with HTTP 400", () => {
     expect($("options-bar").children.length).toBeGreaterThan(0);
   });
 
-  it("keeps the previous results when the failure is not the query's (a network error)", async () => {
+  it("leaves no previous results under a network error: they answer an earlier search", async () => {
     const flow = await loadSearchFlow(THEME, FULL_CFG);
     installDispatch(flow.get);
     mountIndexBody(THEME);
@@ -145,6 +145,6 @@ describe("docsearch: a search the server rejects with HTTP 400", () => {
     await flow.mod.runSearch();
     await settle();
     expect($("search-error").classList.contains("d-none")).toBe(false);
-    expect($("results").children.length).toBe(2);
+    expect($("results").children.length).toBe(0);
   });
 });
