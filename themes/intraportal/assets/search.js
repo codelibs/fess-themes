@@ -2525,7 +2525,8 @@ async function addFavorite(docId, btn, queryId, entry) {
     // The server can only add a favorite, never list them: the home page's list is kept here, in this browser.
     if (env.favorite && entry) rememberFavorite(entry());
   } catch (e) {
-    if (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401) {
+    // 403: the CSRF token went stale with the session; it is checked before the sign-in.
+    if (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401 || e.httpStatus === 403) {
       if (!window.bootstrap || !bootstrap.Modal) {
         console.warn("[fess] bootstrap not loaded; skipping modal show");
       } else {

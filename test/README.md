@@ -186,6 +186,8 @@ The suites:
   goes away once the favorite is added.
 - `view-switch-favorites.test.js` — the favorite stars after filesearch's and mosaic's view switch
   draws the rows again without a new search: they keep their state and still add a favorite.
+- `favorite-stale-token.test.js` — a favorite refused with 403 (a CSRF token that went stale) opens
+  the login dialog, in every theme that has a star.
 - `i18n-keys.test.js` — the JSP wording shared with the fess bootstrap theme
   (the permission notice, the forced password change, the view count) is
   present with the same keys in every theme's locale bundles.
