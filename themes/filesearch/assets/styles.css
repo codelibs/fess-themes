@@ -803,6 +803,8 @@ body.modal-open { overflow: hidden; }
 /* a favorite cannot be removed (the API only adds): nothing to click */
 .favorite-btn[aria-disabled="true"] { cursor: default; }
 .favorite-count { font-size: .7rem; margin-inline-start: .1rem; color: var(--fs-text-3); }
+/* why a favorite was not added: a line across the row, under its cells */
+.fs-row > .favorite-error { grid-column: 1 / -1; }
 
 /* file-type colours */
 .fs-ico { display: block; color: var(--fs-k-other); }

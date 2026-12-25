@@ -31,7 +31,7 @@ import { modulePath } from "./themes.js";
 import { resetDom, mountBody, setLocation } from "./dom.js";
 import { SEARCH_FIXTURE, FULL_CFG, SAMPLE_DOCS, makeSearchEnv, installDispatch, settle } from "./searchFlow.js";
 
-const english = (theme) => JSON.parse(readFileSync(
+export const english = (theme) => JSON.parse(readFileSync(
   join(dirname(dirname(modulePath(theme, "app.js"))), "i18n", "messages.en.json"), "utf8"));
 
 /**

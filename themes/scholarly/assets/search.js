@@ -2747,6 +2747,7 @@ async function addFavorite(docId, btn, queryId) {
     // #3 (parity js/search.js:137): include query_id so the click is attributed to its query.
     const env = await api.post("/documents/" + encodeURIComponent(docId) + "/favorite", { query_id: queryId || "" });
     setFavoriteUi(btn, !!env.favorite, env.count || 0);
+    setFavoriteNote(btn, "");
   } catch (e) {
     if (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401) {
       if (!window.bootstrap || !bootstrap.Modal) {
@@ -2755,7 +2756,15 @@ async function addFavorite(docId, btn, queryId) {
         bootstrap.Modal.getOrCreateInstance(document.getElementById("login-modal")).show();
       }
     }
+    if (e?.details?.reason === "rebuild_in_progress") setFavoriteNote(btn, t("error.rebuild_in_progress"));
   }
+}
+
+/** Why a favorite was not added, in a line under the row of the star; an empty message takes it away. */
+function setFavoriteNote(btn, message) {
+  const row = btn.parentElement;
+  if (row.nextElementSibling?.classList.contains("favorite-error")) row.nextElementSibling.remove();
+  if (message) row.after(el("div", { className: "favorite-error small text-danger mt-1", text: message, attrs: { role: "alert" } }));
 }
 
 // Exported for later tasks (facets, pagination, etc.) to mutate state and re-run.
