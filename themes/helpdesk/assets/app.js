@@ -820,7 +820,12 @@ async function main() {
       refreshForUser();
     });
     // endSession() (a changed password) ends the session without a logout or login event.
-    document.addEventListener("fess:auth:ended", () => chat.reset());
+    document.addEventListener("fess:auth:ended", () => {
+      chat.reset();
+      // /chat can be on screen by now, opened before the password change was answered: build it
+      // again for the guest. A site that requires login shows nothing until someone logs in.
+      if (router.currentPath() === "/chat" && !auth.isLoginGateClosed()) chat.attachStandalone();
+    });
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
       chat.reset();
