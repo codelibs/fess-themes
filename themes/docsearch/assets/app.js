@@ -25,6 +25,8 @@ let initialRouteDone = false;
 
 /** Show one SPA view section and hide the rest. H.2: focus management on route change. */
 function showView(id) {
+  // A search still on its way belongs to the results view: its answer must not land on another one.
+  if (id !== "results-view") search.cancelSearch();
   const viewIds = ["home-view", "results-view", "advance-view", "error-view", "profile-view", "help-view", "chat-view", "cache-view"];
   for (const vid of viewIds) {
     const el = document.getElementById(vid);
@@ -810,6 +812,8 @@ async function main() {
       // The chat holds the conversation and the session of whoever used it last, and the page
       // is never reloaded: drop them when the user changes (login, logout, or a lost session).
       chat.reset();
+      // An open palette lists the searches and documents of whoever opened it.
+      palette.discard();
       refreshForUser();
     });
     document.addEventListener("fess:auth:logout", ev => {
@@ -835,6 +839,7 @@ async function main() {
     // endSession() (a changed password) ends the session without a logout or login event.
     document.addEventListener("fess:auth:ended", () => {
       chat.reset();
+      palette.discard();
       // /chat can be on screen by now, opened before the password change was answered: build it
       // again for the guest. A site that requires login shows nothing until someone logs in.
       if (router.currentPath() === "/chat" && !auth.isLoginGateClosed()) chat.attachStandalone();

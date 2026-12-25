@@ -32,6 +32,8 @@ function isRendered(el) {
 
 /** Show one SPA view section and hide the rest. H.2: focus management on route change. */
 function showView(id) {
+  // A search still on its way belongs to the results view: its answer must not land on another one.
+  if (id !== "results-view") search.cancelSearch();
   // The filter drawer belongs to the results view. Left open when the view goes away (the last filter
   // reset from inside it opens the home page; Back), its backdrop would sit over the new view.
   if (id !== "results-view") {

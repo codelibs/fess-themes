@@ -46,7 +46,7 @@ function pushRecent(q){ q=(q||"").trim(); if(!q) return;
   const cap = favs().length ? RECENT_WITH_FAV_MAX : RECENT_MAX;
   lsSet(RECENT_KEY,[q,...recents().filter(x=>x!==q)].slice(0,cap)); }
 /** Forget the recent and favorite searches (on logout: the next user of this browser must not see them). */
-export function forget(){ try { clearSlots(localStorage, RECENT_KEY); clearSlots(localStorage, FAV_KEY); } catch {} }
+export function forget(){ try { clearSlots(localStorage, RECENT_KEY); clearSlots(localStorage, FAV_KEY); } catch {} discard(); }
 export function toggleFavorite(q){ q=(q||"").trim(); if(!q) return;
   const f=favs(), i=f.indexOf(q); if(i>=0) f.splice(i,1); else f.unshift(q); lsSet(FAV_KEY,f.slice(0,FAV_MAX)); }
 
@@ -72,6 +72,11 @@ export function close(){ if(el.root.hidden) return;
   el.status.textContent=""; activeIndex=-1; rows=[]; if(lastFocused&&lastFocused.focus) lastFocused.focus(); }
 
 function clearList(){ el.listbox.replaceChildren(); rows=[]; activeIndex=-1; el.input.removeAttribute("aria-activedescendant"); }
+/**
+ * Close the palette and drop what it shows: the searches and documents on it are those of whoever
+ * was signed in, and the list would show again, or flash past, for whoever is next.
+ */
+export function discard(){ if(!el.root) return; close(); el.input.value=""; clearList(); el.empty.replaceChildren(); }
 function groupHeader(label){ const li=document.createElement("li"); li.className="ds-palette-group";
   li.setAttribute("role","presentation"); li.textContent=label; el.listbox.appendChild(li); }
 function makeRow(id,{iconHtml,title,sub,onSelect}){

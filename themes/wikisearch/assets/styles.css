@@ -806,6 +806,8 @@ body.modal-open { overflow: hidden; }
 .wk-toolbar #subheader { margin: 0; flex: 1 1 auto; min-width: 0; }
 .wk-toolbar #subheader > .col { padding: 0; }
 .wk-toolbar #results-status { margin: 0; color: var(--wk-zinc-700); font-size: .92rem; }
+/* As tall as the count line it stands in for, so that the buttons under it on a phone do not move. */
+.wk-toolbar #search-loading { font-size: .92rem; }
 .wk-toolbar #options-bar { gap: .35rem 1rem; font-size: .85rem; color: var(--wk-zinc-700); }
 .wk-sort { display: inline-flex; align-items: center; gap: .5rem; }
 .wk-seg { display: inline-flex; background: var(--wk-surface); border: 1px solid var(--wk-zinc-300); border-radius: var(--wk-radius); overflow: hidden; }
@@ -982,7 +984,8 @@ legend { display: none; }
 #home-view .wk-home { padding-top: 2.75rem; padding-bottom: 2rem; }
 #home-view .searchFormBox { max-width: 52rem; margin: 0; text-align: left; }
 #home-view .mainLogo { display: flex; align-items: center; gap: .9rem; margin: 0 0 .35rem; font-size: 2rem; }
-#home-view .home-logo { height: 30px; width: auto; max-width: 120px; flex: 0 0 auto; }
+/* Limits, not a fixed height: a logo of your own keeps its shape, however wide it is. */
+#home-view .home-logo { max-width: 240px; max-height: 30px; flex: 0 0 auto; }
 .wk-home-lead { margin: 0 0 1.4rem; color: var(--wk-zinc-600); font-size: 1.02rem; }
 #home-view .notification { font-size: 1rem; margin: 0 0 1rem; color: var(--wk-zinc-600); }
 .wk-home-box { display: flex; flex-wrap: wrap; gap: .6rem; align-items: stretch; }
@@ -1109,7 +1112,7 @@ footer[role="contentinfo"] {
 @media (max-width: 575.98px) {
   #home-view .wk-home { padding-top: 1.75rem; }
   #home-view .mainLogo { flex-direction: column; align-items: flex-start; gap: .5rem; font-size: 1.75rem; }
-  #home-view .home-logo { height: 22px; }
+  #home-view .home-logo { max-height: 22px; }
 }
 .wk-toolbar .badge, .active-chip { font-family: var(--wk-font-body); }
 .wk-toolbar .badge { min-height: 24px; font-size: .78rem; font-weight: 600; padding: 0 .6em; }

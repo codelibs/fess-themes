@@ -14,6 +14,8 @@ import * as cache from "./cache.js";
 
 /** Show one SPA view section and hide the rest. H.2: focus management on route change. */
 function showView(id) {
+  // A search still on its way belongs to the results view: its answer must not land on another one.
+  if (id !== "results-view") search.cancelSearch();
   const viewIds = ["home-view", "results-view", "advance-view", "error-view", "profile-view", "help-view", "chat-view", "cache-view"];
   for (const vid of viewIds) {
     const el = document.getElementById(vid);
@@ -338,6 +340,15 @@ function renderAskPanel() {
 }
 
 /**
+ * The panel counts as open as soon as the results are shown, so its field is built then: building it on
+ * the first press of the header button, which closes the panel, left it without one until the second.
+ * A no-op while the panel is built.
+ */
+function mountAskPanel() {
+  if (api.getConfig()?.features?.rag_chat_enabled) chat.attachAskPanel(() => search.getSearchContext());
+}
+
+/**
  * #F (parity header.jsp:83-89): on the chat route, turn the chat nav link into a
  * "Search" link (href "./", fa-search). On any other route restore the chat label.
  * header-search-link
@@ -527,8 +538,7 @@ function attachShell() {
 
   if (askToggle) {
     askToggle.addEventListener("click", () => {
-      // Mount the ask panel on first open (lazy, idempotent after that).
-      chat.attachAskPanel(() => search.getSearchContext());
+      mountAskPanel();
       if (isMobile()) {
         closeFacetRail();
         const open = askPanel?.classList.toggle("is-open");
@@ -539,7 +549,12 @@ function attachShell() {
       }
     });
   }
-  askClose?.addEventListener("click", closeDrawers);
+  askClose?.addEventListener("click", () => {
+    const hadFocus = askPanel?.contains(document.activeElement);
+    closeDrawers();
+    // As for the rail: the drawer slides out of sight, so the focus goes back to its button.
+    if (hadFocus) askToggle?.focus();
+  });
   scrim?.addEventListener("click", closeDrawers);
   // Close any open drawer on route change so navigation feels clean.
   document.addEventListener("fess:route:change", closeDrawers);
@@ -714,6 +729,7 @@ function registerRoutes() {
       search.attach();
       // A.8: re-run search from URL on every dispatch (handles popstate / back-forward).
       search.runFromUrl();
+      mountAskPanel();
     }
   );
 
@@ -829,10 +845,8 @@ async function main() {
     renderAskPanel();
     await auth.attach();
     search.attach();
-    // JSP parity: searchResults.jsp has NO inline chat sidebar — chat lives only on the
-    // standalone /chat page (chat.attachStandalone, wired in the /chat route). Mounting
-    // the inline panel here wrongly showed a chat column on the results page, so it is
-    // intentionally not called. (#chat-column stays d-none as defined in index.html.)
+    // The results page asks through its own Ask panel (#ask-panel, mountAskPanel() in the
+    // search routes); #chat-column stays d-none as defined in index.html.
     // The config depends on the user (label options, default labels and sort), so fetch it
     // again after a login or logout and run the current route for the new user.
     document.addEventListener("fess:auth:login", () => {
@@ -864,6 +878,7 @@ async function main() {
     // endSession() (a changed password) ends the session without a logout or login event.
     document.addEventListener("fess:auth:ended", () => {
       chat.reset();
+      mountAskPanel();
       // /chat can be on screen by now, opened before the password change was answered: build it
       // again for the guest. A site that requires login shows nothing until someone logs in.
       if (router.currentPath() === "/chat" && !auth.isLoginGateClosed()) chat.attachStandalone();
@@ -871,6 +886,7 @@ async function main() {
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
       chat.reset();
+      mountAskPanel();
       if (!auth.isLoginRequired()) return;
       await auth.endSession();
       showLoginGate();

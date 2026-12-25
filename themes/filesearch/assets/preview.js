@@ -3,8 +3,8 @@
 // preview a moment later (previewload.js decides what kind). One preview is loaded at a
 // time and a new selection cancels the one before it, because go/ writes a click log and
 // re-reads the file from its source. For the same reason the content that has loaded is kept
-// until another row is selected: closing and reopening the pane shows it again, it does not
-// fetch it again.
+// until another file is selected: closing and reopening the pane, or a new search that lists
+// the file again, shows it again, it does not fetch it again.
 //
 // Content never runs here: the cached copy goes into a frame sandboxed without scripts or
 // the page's origin (as cache.js does), a PDF goes into the browser's own viewer from a
@@ -116,6 +116,7 @@ export function createPreview({ workspace, root }) {
   let blobUrl = null;
   let current = null;       // { doc, ctx }
   let loaded = null;        // { doc, result }: the content last drawn, so reopening the pane need not fetch it again
+  let pending = null;       // doc_id of the file whose content is being fetched
   let widePref = readPref();
   let sheetOpen = false;
 
@@ -268,6 +269,10 @@ export function createPreview({ workspace, root }) {
     }
   }
 
+  function showLoading() {
+    stage.appendChild(el("p", { className: "fs-pv-msg is-loading", text: t("fs.preview_loading"), attrs: { role: "status" } }));
+  }
+
   function startContent(doc, ctx) {
     const decision = previewKind(doc);
     if (decision.kind === "none") {
@@ -275,17 +280,20 @@ export function createPreview({ workspace, root }) {
       stage.appendChild(note);
       return;
     }
-    const loading = el("p", { className: "fs-pv-msg is-loading", text: t("fs.preview_loading"), attrs: { role: "status" } });
-    stage.appendChild(loading);
+    showLoading();
+    pending = doc.doc_id;
     serial.run(signal => loadContent(doc, ctx, decision, signal)).then(
       out => {
         if (out.stale) return;
+        pending = null;
         if (cancelThumb) { cancelThumb(); cancelThumb = null; }
         renderContent(out.value, doc);
         loaded = { doc, result: out.value };
       },
       err => {
-        loading.remove();
+        pending = null;
+        const loading = stage.querySelector(".fs-pv-msg.is-loading");
+        if (loading) loading.remove();
         if (err && err.name === "AbortError") return;
         const tooBig = err instanceof PreviewError && err.code === "too_large";
         const none = err instanceof PreviewError && err.code === "not_pdf";
@@ -306,17 +314,18 @@ export function createPreview({ workspace, root }) {
     pathEl.textContent = displayPath(doc.url || doc.url_link);
     fillActions(doc, ctx);
     fillMeta(doc, ctx);
-    if (cancelThumb) { cancelThumb(); cancelThumb = null; }
-    serial.cancel();
-    clearTimeout(timer);
+    // A fetch under way for this file runs on: a second one would be click-logged too.
+    const fetching = pending !== null && pending === doc.doc_id;
+    if (fetching) { clearTimeout(timer); cancelThumbnail(); } else cancelWork();
     revoke();
-    if (loaded && loaded.doc !== doc) loaded = null;
+    if (loaded && loaded.doc.doc_id !== doc.doc_id) loaded = null;
     if (loaded) {
       // Reopened on the row it was showing: go/ would be fetched, and click-logged, a second time.
       renderContent(loaded.result, doc);
       return;
     }
     showThumbnail(doc, ctx, kind);
+    if (fetching) { showLoading(); return; }
     // Metadata is on screen now; the content waits until the selection has settled.
     timer = setTimeout(() => startContent(doc, ctx), CONTENT_DELAY_MS);
   }
@@ -329,10 +338,15 @@ export function createPreview({ workspace, root }) {
     applyOpenState();
   }
 
+  function cancelThumbnail() {
+    if (cancelThumb) { cancelThumb(); cancelThumb = null; }
+  }
+
   function cancelWork() {
     clearTimeout(timer);
     serial.cancel();
-    if (cancelThumb) { cancelThumb(); cancelThumb = null; }
+    pending = null;
+    cancelThumbnail();
   }
 
   applyOpenState();
@@ -347,7 +361,7 @@ export function createPreview({ workspace, root }) {
       if (reveal && isNarrow()) sheetOpen = true;
       applyOpenState();
       if (visible()) render(doc, ctx);
-      else cancelWork();
+      else if (pending !== doc.doc_id) cancelWork();
     },
     /** Space: show or hide the pane. */
     toggle() {
@@ -362,12 +376,20 @@ export function createPreview({ workspace, root }) {
       closePane();
       return true;
     },
-    /** Forget the selection (a new result page without it). */
-    clear() {
+    /**
+     * Forget the selection (a new result page without it). With `keepContent` a search is only
+     * starting and may list the file again: what has loaded, or is being fetched, stays.
+     */
+    clear({ keepContent = false } = {}) {
       current = null;
-      loaded = null;
       sheetOpen = false;
-      cancelWork();
+      if (keepContent) {
+        clearTimeout(timer);
+        cancelThumbnail();
+      } else {
+        loaded = null;
+        cancelWork();
+      }
       revoke();
       applyOpenState();
     },

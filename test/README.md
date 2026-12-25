@@ -53,6 +53,11 @@ The suites:
   `search.js`: taken from the response (missing or invalid is 0), sent to `/search` only with
   `start > 0`, kept in the address bar and read back, carried on the prev/next/numbered page
   links, and forgotten wherever the search returns to the first page.
+- `search-lifecycle.test.js` — every theme while a search is awaited, on its shipped `index.html`:
+  the previous results, counts, pages and filters are gone before the server answers; an answer (or
+  failure) that arrives after a newer search or after the results view was left changes nothing,
+  and `app.js` cancels the search on leaving; the filter panel of a narrow screen, filesearch's
+  preview, mosaic's lightbox, codesearch's count line and helpdesk's drawer focus.
 - `helpdesk.plaintitle.test.js` — characterization test for helpdesk's own
   DOM-free `plainTitle()` entity decode (it does not route through
   `format.js` like the other themes' `search.js`).
@@ -234,8 +239,8 @@ The suites:
   with the focus going back to the control that opened it (the theme's real
   `index.html`, `styles.css`, `compat.js`, `app.js` and `palette.js`).
 - `docsearch.palette.test.js` — docsearch's command palette: the keys of an IME
-  conversion (synthetic composition events) are not commands, and Escape closes it
-  wherever the focus is inside it.
+  conversion (synthetic composition events) are not commands, Escape closes it
+  wherever the focus is inside it, and a logout takes what it shows off the screen.
 - `docsearch.suggest.test.js` — docsearch's two suggest lists: the home search box's
   ArrowDown/ArrowUp/Enter/Escape model (`aria-selected`, `aria-activedescendant`), and
   no list acting on the keys of an IME conversion.
@@ -283,7 +288,7 @@ The suites:
   default list, and `javascript:`, `data:` and `vbscript:` are never linked.
 - `docsearch.searchstate.test.js` — docsearch's search the server rejects with HTTP 400 replacing the
   previous results (cards, status line, facets, chips, pager, related content) with the error banner,
-  while a network error keeps them.
+  and a network error leaving none of them on the page.
 - `docsearch.viewcount.test.js` — docsearch's view count on a result card: "1 view" against "2 views"
   and the singular of the other locales, picked with `Intl.PluralRules`.
 - `viewcount.test.js` — the view count on a result card of docuforge, helpdesk, mosaic, nomadkit,
@@ -342,8 +347,8 @@ The suites:
   session alone, and what a changed user does to it. `auth.js` is byte-identical, so only docuforge's
   copy is exercised.
 - `user-recheck-app.test.js` — what each theme's real `app.js` does with such a change: the previous
-  user's chat, stored preferences and search are dropped, and a check in the background never leaves
-  for the identity provider.
+  user's chat, stored preferences and search are dropped (docsearch's open palette too), and a check in
+  the background never leaves for the identity provider.
 - `router.test.js` — behavioural coverage of the predicate-driven SPA router
   (register / navigate / dispatch / attach). `router.js` is byte-identical in
   every theme (`parity.test.js`), so only docuforge's copy is exercised.
