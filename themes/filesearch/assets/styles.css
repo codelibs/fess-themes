@@ -804,7 +804,11 @@ body.modal-open { overflow: hidden; }
 .favorite-btn[aria-disabled="true"] { cursor: default; }
 .favorite-count { font-size: .7rem; margin-inline-start: .1rem; color: var(--fs-text-3); }
 /* why a favorite was not added: a line across the row, under its cells */
-.fs-row > .favorite-error { grid-column: 1 / -1; }
+.fs-row > .favorite-error { grid-column: 1 / -1; margin-top: .35rem; }
+/* the line makes the row taller: the actions stay at its top, so that they do not sit on the text */
+.fs-row:has(> .favorite-error) .fs-c-actions { top: 0; transform: none; }
+/* 4.5:1 on a selected row too: the red of the alerts */
+.favorite-error.text-danger { color: var(--fs-error-text) !important; }
 
 /* file-type colours */
 .fs-ico { display: block; color: var(--fs-k-other); }

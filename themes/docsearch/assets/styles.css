@@ -340,6 +340,8 @@ button { font-family: inherit; }
 .text-decoration-none { text-decoration: none !important; }
 .text-muted { color: var(--bs-tertiary-color) !important; }
 .text-danger { color: var(--bs-danger) !important; }
+/* why a favorite was not added: 4.5:1 on the dark page too, so the red of the alerts */
+.favorite-error.text-danger { color: var(--ds-error-text) !important; }
 .text-primary { color: var(--df-primary) !important; }
 .text-secondary { color: var(--bs-secondary-color) !important; }
 .text-success { color: var(--bs-success) !important; }
