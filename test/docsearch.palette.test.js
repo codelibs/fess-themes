@@ -269,6 +269,30 @@ describe("docsearch: searches kept for signed-in users", () => {
     expect(listed()).toEqual([]);
   });
 
+  it("leave the screen with a logout, when the palette is open", () => {
+    alices();
+    trigger.focus();
+    palette.open();
+    palette.forget();
+    expect(document.getElementById("palette").hidden).toBe(true);
+    expect(document.getElementById("palette-empty").textContent).toBe("");
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("leave no documents behind in a closed palette, to show while the next one is searched", async () => {
+    palette.open();
+    await type("install");
+    expect(document.getElementById("palette-listbox").textContent).toContain("Install guide");
+    palette.close();
+
+    palette.forget();
+    // As on /search, where the palette opens with the keyword in it and searches it.
+    palette.open("merger");
+
+    expect(document.getElementById("palette-listbox").textContent).toBe("");
+  });
+
   it("are all forgotten at a logout, also once nobody is signed in", () => {
     alices();
     user = null;

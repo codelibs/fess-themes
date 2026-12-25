@@ -171,6 +171,55 @@ describe.each(themes)("%s: a change of the signed-in user found by a check", (th
     expect(searches("report")).toBe(1);
   });
 
+  if (theme === "docsearch") {
+    // On a page with no keyword the palette opens on the list of searches.
+    /** Keep `q` as a search of whoever is signed in, and open the palette, which lists it. */
+    async function openPaletteWith(q) {
+      // The instance app.js runs: the modules have not been reset since it was imported.
+      const palette = await import("../themes/docsearch/assets/palette.js");
+      palette.toggleFavorite(q);
+      document.getElementById("palette-trigger").click();
+      expect(document.getElementById("palette-empty").textContent).toContain(q);
+    }
+
+    const expectPaletteDropped = () => {
+      expect(hidden("palette")).toBe(true);
+      expect(document.getElementById("palette-empty").textContent).toBe("");
+      expect(document.body.style.overflow).toBe("");
+    };
+
+    it.each([["another user is", BOB], ["nobody is", null]])(
+      "closes an open palette and drops its list when %s signed in", async (_, next) => {
+        await open("/");
+        await openPaletteWith("alice's merger");
+
+        await returnToTab(next);
+
+        expectPaletteDropped();
+      });
+
+    it("does not leave a guest's list on screen for the user who signs in", async () => {
+      await open("/");
+      await returnToTab(null);
+      await openPaletteWith("guest query");
+
+      await returnToTab(BOB);
+
+      expect(headerName()).toBe("bob");
+      expectPaletteDropped();
+    });
+
+    it("closes an open palette when the session is ended for a changed password", async () => {
+      await open("/");
+      await openPaletteWith("alice's merger");
+
+      document.dispatchEvent(new CustomEvent("fess:auth:ended"));
+      await settle();
+
+      expectPaletteDropped();
+    });
+  }
+
   if (theme === "filesearch") {
     it("does not record the previous user's search as the new user's", async () => {
       await open("/search?q=secret");

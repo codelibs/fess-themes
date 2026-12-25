@@ -232,8 +232,8 @@ The suites:
   with the focus going back to the control that opened it (the theme's real
   `index.html`, `styles.css`, `compat.js`, `app.js` and `palette.js`).
 - `docsearch.palette.test.js` — docsearch's command palette: the keys of an IME
-  conversion (synthetic composition events) are not commands, and Escape closes it
-  wherever the focus is inside it.
+  conversion (synthetic composition events) are not commands, Escape closes it
+  wherever the focus is inside it, and a logout takes what it shows off the screen.
 - `docsearch.suggest.test.js` — docsearch's two suggest lists: the home search box's
   ArrowDown/ArrowUp/Enter/Escape model (`aria-selected`, `aria-activedescendant`), and
   no list acting on the keys of an IME conversion.
@@ -340,8 +340,8 @@ The suites:
   session alone, and what a changed user does to it. `auth.js` is byte-identical, so only docuforge's
   copy is exercised.
 - `user-recheck-app.test.js` — what each theme's real `app.js` does with such a change: the previous
-  user's chat, stored preferences and search are dropped, and a check in the background never leaves
-  for the identity provider.
+  user's chat, stored preferences and search are dropped (docsearch's open palette too), and a check in
+  the background never leaves for the identity provider.
 - `router.test.js` — behavioural coverage of the predicate-driven SPA router
   (register / navigate / dispatch / attach). `router.js` is byte-identical in
   every theme (`parity.test.js`), so only docuforge's copy is exercised.

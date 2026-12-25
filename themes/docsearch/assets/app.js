@@ -812,6 +812,8 @@ async function main() {
       // The chat holds the conversation and the session of whoever used it last, and the page
       // is never reloaded: drop them when the user changes (login, logout, or a lost session).
       chat.reset();
+      // An open palette lists the searches and documents of whoever opened it.
+      palette.discard();
       refreshForUser();
     });
     document.addEventListener("fess:auth:logout", ev => {
@@ -837,6 +839,7 @@ async function main() {
     // endSession() (a changed password) ends the session without a logout or login event.
     document.addEventListener("fess:auth:ended", () => {
       chat.reset();
+      palette.discard();
       // /chat can be on screen by now, opened before the password change was answered: build it
       // again for the guest. A site that requires login shows nothing until someone logs in.
       if (router.currentPath() === "/chat" && !auth.isLoginGateClosed()) chat.attachStandalone();
