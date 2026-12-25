@@ -142,6 +142,16 @@ describe.each(themes)("%s: the previous search while the next one is awaited", (
   });
 });
 
+// codesearch, filesearch and helpdesk lay their screens out differently.
+const BAR_THEMES = themes.filter((theme) => !["codesearch", "filesearch", "helpdesk"].includes(theme));
+
+describe.each(BAR_THEMES)("%s: the loading line", (theme) => {
+  it("takes the place of the count line, so that it does not move the options bar", () => {
+    mountIndexBody(theme);
+    expect($("results-status").previousElementSibling).toBe($("search-loading"));
+  });
+});
+
 describe.each(themes)("%s: leaving the results while a search is on its way", (theme) => {
   let app;
   afterEach(() => {
