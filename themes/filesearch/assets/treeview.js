@@ -149,8 +149,10 @@ export function createTreeView({ root, status, warning, source = defaultSource, 
     if (!node.loaded && !node.loading) {
       node.loading = true;
       render();
+      // Also after forgetCounts(), so that the next sync() can cancel this listing.
+      if (!abort) abort = new AbortController();
       try {
-        const out = await source.loadChildren(getBase(), node.scope, { signal: abort ? abort.signal : undefined, browse });
+        const out = await source.loadChildren(getBase(), node.scope, { signal: abort.signal, browse });
         setWarning(out.permissionState);
         applyFold(tree, node, out.fold);
         if (selected) ensurePath(tree, selected, { expand: false });

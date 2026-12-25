@@ -76,6 +76,21 @@ describe("tree counts when a search starts", () => {
     await vi.waitFor(() => expect(document.querySelectorAll("[role=treeitem]").length).toBe(3));
   });
 
+  it("cuts off a folder opened after they were taken off when the next search syncs", async () => {
+    const { source, view } = await synced();
+    view.forgetCounts("beta");
+    let signal;
+    source.loadChildren.mockImplementationOnce((base, scope, opts) => {
+      signal = opts.signal;
+      return new Promise(() => {});
+    });
+    document.querySelector(".fs-twisty").click();
+    expect(signal.aborted).toBe(false);
+
+    await view.sync({ key: "gamma", scope: null, docs: [] });
+    expect(signal.aborted).toBe(true);
+  });
+
   it("takes them off under other conditions and counts again, also on a return to the first ones", async () => {
     const { source, view } = await synced();
     view.forgetCounts("beta");
