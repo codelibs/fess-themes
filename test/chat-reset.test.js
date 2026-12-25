@@ -243,13 +243,34 @@ describe.each(themes)("%s: the chat when the user changes", (theme) => {
 
   const fire = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
 
-  // A changed password ends the session with endSession(): no logout or login event follows.
-  it("drops the conversation when endSession() ends the session", async () => {
-    await bootAsAlice();
+  // A changed password ends the session with endSession(): no logout or login event follows. /chat
+  // can be the page on screen then, opened before the change was answered, so it is built again.
+  const endSession = async () => {
     const auth = await import(`../themes/${theme}/assets/auth.js`);
     await auth.endSession();
+  };
+
+  it("drops the conversation when endSession() ends the session, and /chat shows a fresh chat", async () => {
+    await bootAsAlice();
+    await endSession();
+    expect(streams[1].abort).toHaveBeenCalledTimes(1);
+    await expectFreshChat();
+  });
+
+  it("leaves /chat empty when endSession() ends the session of a site that requires login", async () => {
+    await bootAsAlice({ login_required: true });
+    await endSession();
     expect(emptied(view())).toBe(true);
     expect(streams[1].abort).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not build the chat on endSession() while another page is on screen", async () => {
+    await bootAsAlice();
+    const router = await import(`../themes/${theme}/assets/router.js`);
+    router.navigate("help");
+    await endSession();
+    expect(view().hidden).toBe(true);
+    expect(emptied(view())).toBe(true);
   });
 
   it.each([
