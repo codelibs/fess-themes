@@ -1678,8 +1678,8 @@ export function attachStandalone() {
  * page, so without it the next user of the tab would see the previous user's
  * conversation and send the next message into the previous user's session.
  *
- * The ask panel goes back to the placeholder index.html ships, which the next click on
- * the toggle replaces. The fess:route:change listener stays registered: it is added
+ * The ask panel goes back to the placeholder index.html ships, which app.js replaces by
+ * building the panel again. The fess:route:change listener stays registered: it is added
  * once and only aborts.
  */
 export function reset() {

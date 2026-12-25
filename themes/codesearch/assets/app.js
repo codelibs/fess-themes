@@ -340,6 +340,15 @@ function renderAskPanel() {
 }
 
 /**
+ * The panel counts as open as soon as the results are shown, so its field is built then: building it on
+ * the first press of the header button, which closes the panel, left it without one until the second.
+ * A no-op while the panel is built.
+ */
+function mountAskPanel() {
+  if (api.getConfig()?.features?.rag_chat_enabled) chat.attachAskPanel(() => search.getSearchContext());
+}
+
+/**
  * #F (parity header.jsp:83-89): on the chat route, turn the chat nav link into a
  * "Search" link (href "./", fa-search). On any other route restore the chat label.
  * header-search-link
@@ -529,8 +538,7 @@ function attachShell() {
 
   if (askToggle) {
     askToggle.addEventListener("click", () => {
-      // Mount the ask panel on first open (lazy, idempotent after that).
-      chat.attachAskPanel(() => search.getSearchContext());
+      mountAskPanel();
       if (isMobile()) {
         closeFacetRail();
         const open = askPanel?.classList.toggle("is-open");
@@ -716,6 +724,7 @@ function registerRoutes() {
       search.attach();
       // A.8: re-run search from URL on every dispatch (handles popstate / back-forward).
       search.runFromUrl();
+      mountAskPanel();
     }
   );
 
@@ -866,6 +875,7 @@ async function main() {
     // endSession() (a changed password) ends the session without a logout or login event.
     document.addEventListener("fess:auth:ended", () => {
       chat.reset();
+      mountAskPanel();
       // /chat can be on screen by now, opened before the password change was answered: build it
       // again for the guest. A site that requires login shows nothing until someone logs in.
       if (router.currentPath() === "/chat" && !auth.isLoginGateClosed()) chat.attachStandalone();
@@ -873,6 +883,7 @@ async function main() {
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {
       chat.reset();
+      mountAskPanel();
       if (!auth.isLoginRequired()) return;
       await auth.endSession();
       showLoginGate();
