@@ -146,10 +146,13 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
   top: 0;
   z-index: 100;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--gap);
-  height: var(--header-h);
-  padding: 0 16px;
+  row-gap: 8px;
+  /* app.js measures --header-h from the rendered header, so the height must not come from it. */
+  min-height: 56px;
+  padding: 8px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -177,7 +180,8 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
 /* The search bar styled as a command/prompt line — the page's signature. */
 .search-bar {
   position: relative;
-  flex: 1 1 auto;
+  /* Below this width the actions move to a row of their own: beside them the field would have no room. */
+  flex: 1 1 240px;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -224,8 +228,10 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
 }
 
 .header-actions {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -251,6 +257,7 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
 
 #header-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   list-style: none;
