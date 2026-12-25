@@ -184,6 +184,8 @@ The suites:
 - `rebuild-refusal.test.js` — a favorite refused while the configuration indices are rebuilt, in
   every theme that has a star, with its real English bundle: a line at the result says why, and it
   goes away once the favorite is added.
+- `view-switch-favorites.test.js` — the favorite stars after filesearch's and mosaic's view switch
+  draws the rows again without a new search: they keep their state and still add a favorite.
 - `i18n-keys.test.js` — the JSP wording shared with the fess bootstrap theme
   (the permission notice, the forced password change, the view count) is
   present with the same keys in every theme's locale bundles.
