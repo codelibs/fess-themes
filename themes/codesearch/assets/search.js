@@ -542,7 +542,7 @@ async function addFavorite(docId, btn, queryId) {
         modal.removeAttribute("aria-hidden");
       }
     }
-    if (e?.details?.reason === "rebuild_in_progress") setFavoriteNote(btn, t("error.rebuild_in_progress"));
+    setFavoriteNote(btn, e?.details?.reason === "rebuild_in_progress" ? t("error.rebuild_in_progress") : "");
     // other errors: favorites are best-effort, ignore.
   }
 }

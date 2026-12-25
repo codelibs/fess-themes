@@ -32,20 +32,26 @@ afterEach(() => {
   setLocation("/");
 });
 
+/** Signed in, the results drawn; the second result's star and the lines that follow it. */
+async function boot(theme) {
+  const flow = await loadEnglishFlow(theme, CFG);
+  flow.isAuthenticated.mockReturnValue(true);
+  installDispatch(flow.get, { search: makeSearchEnv(DOCS) });
+  mountIndexBody(theme);
+  flow.mod._state.q = "foo";
+  await flow.mod.runSearch();
+  await settle();
+  const showLogin = vi.fn();
+  vi.stubGlobal("bootstrap", { Modal: { getOrCreateInstance: vi.fn(() => ({ show: showLogin })) } });
+  const star = document.querySelectorAll("#results .favorite-btn")[1];
+  const notes = () => [...document.querySelectorAll("#results .favorite-error")];
+  return { flow, showLogin, star, notes };
+}
+
 describe.each(themes.filter((t) => t !== "storefront"))("a favorite refused during a rebuild [%s]", (theme) => {
   it("says so under the star, once, and takes the line away when the favorite is added", async () => {
-    const flow = await loadEnglishFlow(theme, CFG);
-    flow.isAuthenticated.mockReturnValue(true);
-    installDispatch(flow.get, { search: makeSearchEnv(DOCS) });
-    mountIndexBody(theme);
-    flow.mod._state.q = "foo";
-    await flow.mod.runSearch();
-    await settle();
-    const showLogin = vi.fn();
-    vi.stubGlobal("bootstrap", { Modal: { getOrCreateInstance: vi.fn(() => ({ show: showLogin })) } });
+    const { flow, showLogin, star, notes } = await boot(theme);
     flow.post.mockRejectedValueOnce(REFUSAL).mockRejectedValueOnce(REFUSAL).mockResolvedValueOnce({ favorite: true, count: 1 });
-    const star = document.querySelectorAll("#results .favorite-btn")[1];
-    const notes = () => [...document.querySelectorAll("#results .favorite-error")];
 
     star.click();
     await settle();
@@ -69,5 +75,20 @@ describe.each(themes.filter((t) => t !== "storefront"))("a favorite refused duri
     expect(notes()).toHaveLength(0);
     expect(star.getAttribute("aria-pressed")).toBe("true");
     expect(showLogin).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the session has expired", { name: "ApiError", code: "auth_required", httpStatus: 401 }],
+    ["the server fails", { name: "ApiError", code: "internal_error", httpStatus: 500 }],
+  ])("takes the line away when a later add fails because %s", async (_why, error) => {
+    const { flow, star, notes } = await boot(theme);
+    flow.post.mockRejectedValueOnce(REFUSAL).mockRejectedValueOnce(error);
+    star.click();
+    await settle();
+    expect(notes()).toHaveLength(1);
+    star.click();
+    await settle();
+    expect(notes()).toHaveLength(0);
+    expect(star.getAttribute("aria-pressed")).toBe("false");
   });
 });

@@ -2710,7 +2710,7 @@ async function addFavorite(docId, btn, queryId) {
         bootstrap.Modal.getOrCreateInstance(document.getElementById("login-modal")).show();
       }
     }
-    if (e?.details?.reason === "rebuild_in_progress") setFavoriteNote(btn, t("error.rebuild_in_progress"));
+    setFavoriteNote(btn, e?.details?.reason === "rebuild_in_progress" ? t("error.rebuild_in_progress") : "");
   }
 }
 
