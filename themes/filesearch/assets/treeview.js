@@ -149,8 +149,10 @@ export function createTreeView({ root, status, warning, source = defaultSource, 
     if (!node.loaded && !node.loading) {
       node.loading = true;
       render();
+      // Also after forgetCounts(), so that the next sync() can cancel this listing.
+      if (!abort) abort = new AbortController();
       try {
-        const out = await source.loadChildren(getBase(), node.scope, { signal: abort ? abort.signal : undefined, browse });
+        const out = await source.loadChildren(getBase(), node.scope, { signal: abort.signal, browse });
         setWarning(out.permissionState);
         applyFold(tree, node, out.fold);
         if (selected) ensurePath(tree, selected, { expand: false });
@@ -261,6 +263,28 @@ export function createTreeView({ root, status, warning, source = defaultSource, 
   }
 
   return {
+    /**
+     * A search is starting: counts made under another keyword or other filters are not its counts.
+     * Take them off until sync() brings the new ones.
+     *
+     * @param {string} key the keyword and filters of the search that is starting (as sync())
+     */
+    forgetCounts(key) {
+      if (baseKey === null || baseKey.startsWith(key + "\n")) return;
+      // A load still under way counts under the previous conditions too. An aborted controller
+      // must not stay behind: a folder opened before the next sync() would be cut off at once.
+      if (abort) abort.abort();
+      abort = null;
+      baseKey = null;
+      tree.index.forEach(n => {
+        n.count = null;
+        // A folder cut off while it was listed is closed again, so that opening it lists it.
+        if (n.loading && n.children.length === 0) n.expanded = false;
+        n.loading = false;
+      });
+      setStatus("");
+      render();
+    },
     /**
      * Bring the tree in line with the search that just ran.
      *

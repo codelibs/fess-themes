@@ -146,10 +146,13 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
   top: 0;
   z-index: 100;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--gap);
-  height: var(--header-h);
-  padding: 0 16px;
+  row-gap: 8px;
+  /* app.js measures --header-h from the rendered header, so the height must not come from it. */
+  min-height: 56px;
+  padding: 8px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -177,7 +180,8 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
 /* The search bar styled as a command/prompt line — the page's signature. */
 .search-bar {
   position: relative;
-  flex: 1 1 auto;
+  /* Below this width the actions move to a row of their own: beside them the field would have no room. */
+  flex: 1 1 240px;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -224,8 +228,10 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
 }
 
 .header-actions {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -251,6 +257,7 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
 
 #header-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   list-style: none;
@@ -629,7 +636,7 @@ mark, .match {
 .suggest-item:hover,
 .suggest-item.active { background: var(--raised); }
 
-/* The header box sits in a fixed-height flex row (unlike the home box, which has
+/* The header box sits in the header's flex row (unlike the home box, which has
  * room to grow inline), so its dropdown must float below it instead of pushing
  * the header taller. Positioned relative to .search-bar (position: relative above).
  * z-index is local to .app-header's own stacking context (position: sticky +
@@ -947,6 +954,216 @@ body.modal-open { overflow: hidden; }
 }
 .bs-tooltip.show { opacity: 1; }
 
+/* ============================================================ AI SEARCH (chat.js)
+ *
+ * The /chat page and the body of the Ask panel, ported from the chat rules of docuforge into these
+ * colours. chat.js builds them with Bootstrap class names, which this theme does not load: those are
+ * styled here inside #chat-view and .ask-panel only. :where() keeps their specificity that of the class,
+ * so this section stays below the .btn rules it refines.
+ */
+
+/* chat.js replaces the classes of #chat-view (it was .view-pane), so the column is set here. */
+#chat-view { width: 100%; max-width: 920px; margin: 0 auto; padding: 24px 16px; }
+/* app.js focuses the view that was navigated to: no ring around the whole page. */
+#chat-view[tabindex="-1"]:focus { outline: none; }
+
+:where(#chat-view, .ask-panel) i { font-style: normal; }
+/* There is no icon font in this theme: the controls that have no text of their own get a glyph. */
+:where(#chat-view, .ask-panel) .fa-paper-plane::before { content: "\27A4"; }
+:where(#chat-view, .ask-panel) .fa-copy::before { content: "\29C9"; }
+:where(#chat-view, .ask-panel) .fa-filter::before { content: "\2261"; }
+:where(#chat-view, .ask-panel) .fa-plus::before { content: "+"; }
+:where(#chat-view, .ask-panel) .fa-comments::before,
+:where(#chat-view, .ask-panel) .fa-robot::before { content: "\2726"; }
+:where(#chat-view, .ask-panel) .btn-close::before { content: "\00D7"; }
+
+/* ---- Utilities ---- */
+:where(#chat-view, .ask-panel) .flex-wrap { flex-wrap: wrap; }
+:where(#chat-view, .ask-panel) .flex-grow-1 { flex-grow: 1; }
+:where(#chat-view, .ask-panel) .flex-shrink-0 { flex-shrink: 0; }
+:where(#chat-view, .ask-panel) .justify-content-end { justify-content: flex-end; }
+:where(#chat-view, .ask-panel) .align-items-start { align-items: flex-start; }
+:where(#chat-view, .ask-panel) .gap-1 { gap: 4px; }
+:where(#chat-view, .ask-panel) .gap-2 { gap: 8px; }
+:where(#chat-view, .ask-panel) .mb-0 { margin-bottom: 0; }
+:where(#chat-view, .ask-panel) .mb-1 { margin-bottom: 4px; }
+:where(#chat-view, .ask-panel) .mb-2 { margin-bottom: 8px; }
+:where(#chat-view, .ask-panel) .mb-3 { margin-bottom: 16px; }
+:where(#chat-view, .ask-panel) .mt-1 { margin-top: 4px; }
+:where(#chat-view, .ask-panel) .mt-2 { margin-top: 8px; }
+:where(#chat-view, .ask-panel) .me-1 { margin-right: 4px; }
+:where(#chat-view, .ask-panel) .me-2 { margin-right: 8px; }
+:where(#chat-view, .ask-panel) .ms-1 { margin-left: 4px; }
+:where(#chat-view, .ask-panel) .ms-2 { margin-left: 8px; }
+:where(#chat-view, .ask-panel) .p-0 { padding: 0; }
+:where(#chat-view, .ask-panel) .p-2 { padding: 8px; }
+:where(#chat-view, .ask-panel) .px-3 { padding-left: 16px; padding-right: 16px; }
+:where(#chat-view, .ask-panel) .py-2 { padding-top: 8px; padding-bottom: 8px; }
+:where(#chat-view, .ask-panel) .py-5 { padding-top: 48px; padding-bottom: 48px; }
+:where(#chat-view, .ask-panel) .text-center { text-align: center; }
+:where(#chat-view, .ask-panel) .small { font-size: 12.5px; }
+:where(#chat-view, .ask-panel) .fw-semibold { font-weight: 600; }
+:where(#chat-view, .ask-panel) .list-unstyled { list-style: none; margin: 0; padding-left: 0; }
+:where(#chat-view, .ask-panel) .text-decoration-none { text-decoration: none; }
+
+/* ---- Cards, badges, buttons, fields ---- */
+:where(#chat-view) .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
+:where(#chat-view) .card-header { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+:where(#chat-view) .card-body.card { margin: 0 14px; max-height: 260px; overflow-y: auto; }
+:where(#chat-view) .card-footer { padding: 10px; border-top: 1px solid var(--border); }
+
+:where(#chat-view, .ask-panel) .badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: var(--raised);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+:where(#chat-view, .ask-panel) .badge.bg-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+:where(#chat-view, .ask-panel) .badge.bg-success { background: var(--ok); color: var(--on-accent); border-color: transparent; }
+:where(#chat-view, .ask-panel) .badge.bg-danger { background: var(--danger); color: var(--on-accent); border-color: transparent; }
+
+:where(#chat-view, .ask-panel) .btn { justify-content: center; }
+:where(#chat-view, .ask-panel) .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+:where(#chat-view, .ask-panel) .btn-outline-secondary { background: transparent; color: var(--muted); }
+:where(#chat-view, .ask-panel) .btn-outline-secondary:hover { background: var(--raised); color: var(--text); }
+:where(#chat-view, .ask-panel) .btn-outline-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+:where(#chat-view, .ask-panel) .btn-link { background: transparent; border-color: transparent; color: var(--link); }
+:where(#chat-view, .ask-panel) .btn-close {
+  flex: 0 0 auto;
+  min-width: 28px;
+  height: 28px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+:where(#chat-view, .ask-panel) .btn:disabled { opacity: .4; cursor: default; }
+
+:where(#chat-view) .form-control,
+.ask-panel .ask-input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+:where(#chat-view) .form-control:focus,
+.ask-panel .ask-input:focus { border-color: var(--accent); }
+:where(#chat-view) .form-control::placeholder,
+.ask-panel .ask-input::placeholder { color: var(--muted); }
+:where(#chat-view) .form-control:disabled,
+.ask-panel .ask-input:disabled { opacity: .6; }
+
+/* ---- Composer ---- */
+#chat-view .input-group { display: flex; align-items: stretch; gap: 8px; }
+#chat-view .input-group > .form-control { flex: 1 1 auto; resize: none; }
+#chat-view .input-group > .btn { flex: 0 0 auto; height: auto; min-width: 48px; font-size: 16px; }
+.input-footer { gap: 12px; font-size: 12px; }
+.char-counter { white-space: nowrap; }
+.char-counter.warning { color: var(--match); }
+.char-counter.danger { color: var(--danger); }
+.ask-form { display: flex; align-items: flex-end; gap: 6px; }
+.ask-panel .ask-input { flex: 1 1 auto; resize: vertical; }
+.ask-panel .ask-send {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ask-panel .ask-send:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.08); }
+.ask-panel .ask-send:disabled { opacity: .4; cursor: default; }
+
+/* ---- Ask panel body: the log takes the height that is left, the field stays under it ---- */
+.ask-panel .ask-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.ask-panel .chat-status-lozenge { align-self: flex-start; }
+.ask-panel .ask-log { flex: 1 1 auto; min-height: 120px; overflow-y: auto; }
+.ask-panel .chat-msg,
+.ask-panel .chat-sources { max-width: 100%; }
+.ask-progress-message { color: var(--muted); }
+
+/* ---- Conversation ---- */
+.chat-messages { min-height: 300px; max-height: 65vh; overflow-y: auto; padding: 16px; }
+.chat-msg-wrap { display: flex; flex-direction: column; margin-bottom: 12px; }
+.chat-msg-wrap.user { align-items: flex-end; }
+.chat-msg-wrap.assistant { align-items: flex-start; }
+.chat-msg {
+  max-width: 85%;
+  padding: 8px 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+.chat-msg.user { background: var(--raised); border-color: var(--accent); white-space: pre-wrap; }
+.chat-msg.assistant { background: var(--bg); }
+.chat-msg > :first-child { margin-top: 0; }
+.chat-msg > :last-child { margin-bottom: 0; }
+.chat-msg p, .chat-msg ul, .chat-msg ol, .chat-msg pre { margin: 0 0 8px; }
+.chat-msg ul, .chat-msg ol { padding-left: 20px; }
+.chat-msg pre {
+  overflow-x: auto;
+  padding: 8px;
+  font-size: 12.5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+/* A wide table scrolls; its words are not broken letter by letter to fit the panel. */
+.chat-msg table { display: block; overflow-x: auto; border-collapse: collapse; }
+.chat-msg th,
+.chat-msg td { overflow-wrap: normal; padding: 4px 8px; text-align: left; border: 1px solid var(--border); }
+.chat-bubble-header { min-height: 24px; }
+.chat-copy-btn { min-width: 24px; height: 24px; font-size: 15px; color: var(--muted); }
+.chat-status-line { color: var(--muted); }
+.chat-sources { max-width: 85%; font-size: 13px; }
+.chat-sources summary { cursor: pointer; color: var(--muted); }
+.source-card { padding: 4px 6px; color: inherit; border-radius: var(--r-sm); }
+.source-card:hover { background: var(--raised); text-decoration: none; }
+.source-index { justify-content: center; min-width: 22px; }
+.source-info { min-width: 0; }
+.source-title { color: var(--link); overflow-wrap: anywhere; }
+.source-card:hover .source-title { text-decoration: underline; }
+.source-type { font-size: 12px; }
+
+/* ---- Welcome, progress, filters, errors ---- */
+.chat-welcome { color: var(--muted); }
+.chat-welcome-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  font-size: 28px;
+  color: var(--accent);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.chat-welcome-title { margin: 0 0 6px; font-size: 16px; color: var(--text); }
+.chat-phase-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.chat-hit-count { font-size: .9em; }
+.chat-progress-wrap { background: var(--raised); border-top: 1px solid var(--border); }
+.chat-progress-message { color: var(--muted); }
+.chat-filter-group { margin-bottom: 12px; }
+.chat-error-banner { gap: 8px; }
+.chat-clipboard-fallback { position: fixed; opacity: 0; }
+
 /* ============================================================ RESPONSIVE */
 
 /* Below ~960px the 3 columns collapse: facets + ask become off-canvas drawers
@@ -982,12 +1199,13 @@ body.modal-open { overflow: hidden; }
     box-shadow: var(--shadow);
     display: flex;
     transform: translateX(102%);
-    transition: transform .2s ease;
+    transition: transform .2s ease, visibility .2s;
   }
   /* On mobile the ask panel is a drawer: visible only when explicitly opened,
-   * regardless of the desktop .ask-collapsed state. */
+   * regardless of the desktop .ask-collapsed state. A closed drawer is also hidden, so
+   * that Tab does not reach the field it holds off screen. */
   .ask-panel:not(.is-open),
-  .ask-collapsed .ask-panel:not(.is-open) { transform: translateX(102%); }
+  .ask-collapsed .ask-panel:not(.is-open) { transform: translateX(102%); visibility: hidden; }
   .ask-panel.is-open { transform: translateX(0); }
 
   /* Scrim behind an open drawer. */
@@ -1001,6 +1219,12 @@ body.modal-open { overflow: hidden; }
   .results-col { padding: 14px 16px 56px; }
 }
 
+@media (max-width: 600px) {
+  #chat-view { padding: 12px 8px; }
+  .chat-messages { min-height: 220px; padding: 12px; }
+  .chat-msg { max-width: 95%; }
+}
+
 @media (min-width: 961px) {
   /* The mobile-only facet/ask drawer toggles are hidden on desktop. */
   .drawer-toggle { display: none; }
@@ -1008,6 +1232,8 @@ body.modal-open { overflow: hidden; }
 }
 
 @media (max-width: 600px) {
+  /* No scope pill or brand name here: 150px leaves about 110px to type in, beside the actions where they fit. */
+  .search-bar { flex-basis: 150px; }
   .search-bar .scope-pill { display: none; }
   .brand .brand-name { display: none; }
 }

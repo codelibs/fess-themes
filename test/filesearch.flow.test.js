@@ -49,7 +49,8 @@ function install(get, { main = DOCS, roots, children, mainExtra = {} } = {}) {
         record_count: 3, record_count_relation: "EQUAL_TO",
       };
     }
-    return makeSearchEnv(main, {
+    // Each answer has objects of its own, as one read from JSON does.
+    return makeSearchEnv(main.map(d => ({ ...d })), {
       facet_field: [{ name: "filetype", result: [{ value: "txt", count: 2 }, { value: "pdf", count: 1 }] }],
       facet_query: [],
       ...mainExtra,
@@ -283,6 +284,32 @@ describe("folder tree requests", () => {
     await settle();
     expect(document.querySelector("#fs-tree-status button").textContent).toBe("fs.tree_retry");
     expect(document.querySelectorAll("#results .fs-row").length).toBe(3);
+  });
+});
+
+describe("folder tree after a failed search", () => {
+  it.each([
+    ["a dropped connection", Object.assign(new Error("down"), { name: "NetworkError" })],
+    ["a refused query", Object.assign(new Error("bad query"), { code: "invalid_request", httpStatus: 400 })],
+  ])("opens a folder it has not listed yet, after %s", async (_, failure) => {
+    const { mod, get } = await boot({ url: "/search?q=foo" });
+    const answer = get.getMockImplementation();
+    get.mockImplementation(async (path, params, opts) => {
+      // As api.get does: nothing is asked with a signal that is aborted already.
+      if (opts?.signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      if (path === "/search" && params.q === "bar" && params.num !== 1) throw failure;
+      return answer(path, params, opts);
+    });
+    setLocation("/search?q=bar");
+    mod.runFromUrl();
+    await settle();
+    expect(document.getElementById("search-error").classList.contains("d-none")).toBe(false);
+
+    document.querySelector('#fs-tree [data-id="host:srv"] .fs-twisty').click();
+    await settle();
+
+    expect(document.querySelector('#fs-tree [data-id="host:srv"]').hasAttribute("aria-busy")).toBe(false);
+    expect(document.querySelectorAll("#fs-tree [role=treeitem]").length).toBeGreaterThan(1);
   });
 });
 
@@ -1265,6 +1292,86 @@ describe("reopening the preview pane", () => {
     await select(1);
     await select(0);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  // A search (another sort, filter or page) empties the screen while it is awaited.
+  const resort = async () => {
+    document.querySelector('.fs-sort-btn[data-col="size"]').click();
+    await wait(320);
+    await settle();
+  };
+  const TWO = [doc("a1", "smb://srv/share/a1.txt"), doc("b2", "smb://srv/share/b2.txt")];
+  const text = () => document.querySelector("#fs-pv-stage pre.fs-pv-text")?.textContent;
+
+  it("does not fetch again when a new search still lists the selected file", async () => {
+    const fetchMock = vi.fn(async () => bytesResponse("first body"));
+    vi.stubGlobal("fetch", fetchMock);
+    const { get } = await boot({ url: "/search?q=foo" });
+    await select(0);
+    await resort();
+    await resort();
+    expect(mainCalls(get).length).toBe(3);
+    expect(text()).toBe("first body");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([["the pane beside the list", false], ["the sheet of a narrow screen, closed by the search", true]])(
+    "lets a fetch under way finish instead of asking a second time: %s", async (_, narrow) => {
+      if (narrow) window.matchMedia = vi.fn(() => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+      let answer;
+      const fetchMock = vi.fn(() => new Promise(resolve => { answer = resolve; }));
+      vi.stubGlobal("fetch", fetchMock);
+      await boot({ url: "/search?q=foo" });
+      await select(0);
+      await resort();
+      if (narrow) document.getElementById("fs-preview-toggle").click();
+      expect(document.getElementById("fs-pv-stage").textContent).toContain("fs.preview_loading");
+      answer(bytesResponse("slow body"));
+      await vi.waitFor(() => expect(text()).toBe("slow body"));
+      expect(document.getElementById("fs-pv-stage").textContent).not.toContain("fs.preview_loading");
+      await wait(320);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+  it("drops what it had loaded once a search does not list the file", async () => {
+    const fetchMock = vi.fn(async () => bytesResponse("body"));
+    vi.stubGlobal("fetch", fetchMock);
+    const { get } = await boot({ url: "/search?q=foo", main: TWO });
+    await select(0);
+    install(get, { main: [TWO[1]] });
+    await resort();
+    expect(document.getElementById("fs-preview-body").hidden).toBe(true);
+    install(get, { main: TWO });
+    await resort();
+    await select(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancels a fetch under way when the new results do not list the file", async () => {
+    const fetchMock = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    const { get } = await boot({ url: "/search?q=foo", main: TWO });
+    await select(0);
+    install(get, { main: [TWO[1]] });
+    await resort();
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+  });
+
+  it("drops what it had loaded, and what it was fetching, when the results view is left", async () => {
+    const fetchMock = vi.fn(async () => bytesResponse("body"));
+    vi.stubGlobal("fetch", fetchMock);
+    const { mod } = await boot({ url: "/search?q=foo" });
+    await select(0);
+    mod.cancelSearch();
+    expect(document.getElementById("fs-preview-body").hidden).toBe(true);
+    await select(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    mod.cancelSearch();
+    await select(0);
+    mod.cancelSearch();
+    expect(fetchMock.mock.calls.at(-1)[1].signal.aborted).toBe(true);
   });
 
   it("fetches again after a failed load, as a retry", async () => {

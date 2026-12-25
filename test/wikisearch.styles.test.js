@@ -88,6 +88,17 @@ describe("the page is not marked as loading over the login dialog", () => {
   });
 });
 
+describe("a logo of your own keeps its shape", () => {
+  it("limits the size of the home logo without fixing a dimension, on wide and narrow screens", () => {
+    const rules = [...css.matchAll(/#home-view \.home-logo\s*\{([^}]*)\}/g)].map((m) => m[1]);
+    expect(rules).toHaveLength(2);
+    // A fixed height beside a max-width draws a wide image squashed.
+    for (const rule of rules) expect(rule).not.toMatch(/(?:^|;)\s*(?:height|width)\s*:/);
+    expect(rules[0]).toMatch(/max-width:\s*240px/);
+    expect(rules.map((rule) => /max-height:\s*(\d+px)/.exec(rule)?.[1])).toEqual(["30px", "22px"]);
+  });
+});
+
 describe("reduced motion", () => {
   it("stops every transition (a shortened one keeps visibility reported as hidden for a moment in Firefox and Safari)", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ transition: none !important; \}\s*\}/);
