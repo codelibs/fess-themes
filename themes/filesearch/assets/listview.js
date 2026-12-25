@@ -302,7 +302,17 @@ export function createListView({ list, head, onSelect, onTogglePreview, onFocusT
       if (head) head.dataset.view = mode;
       if (lastCtx && docs.length) {
         const selected = active >= 0 && docs[active] ? docs[active].doc_id : "";
+        const old = rows();
         this.render(docs, { ...lastCtx, ...ctx, view: mode, selectedDocId: selected });
+        // What search.js adds to a row after drawing it moves to the new row of the same hit: the
+        // star (its click handler, state and any add still under way) and the line saying why a
+        // favorite was not added.
+        rows().forEach((row, i) => {
+          const star = old[i].querySelector(".favorite-btn");
+          if (star) row.querySelector(".favorite-btn").replaceWith(star);
+          const note = old[i].querySelector(".favorite-error");
+          if (note) row.appendChild(note);
+        });
       }
     },
     select,

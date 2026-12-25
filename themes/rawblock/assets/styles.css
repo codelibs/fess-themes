@@ -312,6 +312,8 @@ button { font-family: inherit; }
 .text-decoration-none { text-decoration: none !important; }
 .text-muted { color: var(--bs-tertiary-color) !important; }
 .text-danger { color: var(--bs-danger) !important; }
+/* why a favorite was not added: --bs-danger is below 4.5:1, so the text colour of the alerts */
+.favorite-error.text-danger { color: #000000 !important; }
 .text-primary { color: #000000 !important; }
 .text-secondary { color: var(--bs-secondary-color) !important; }
 .text-success { color: var(--bs-success) !important; }

@@ -542,6 +542,7 @@ async function addFavorite(docId, btn, queryId) {
   try {
     const env = await api.post("/documents/" + encodeURIComponent(docId) + "/favorite", { query_id: queryId || "" });
     setFavoriteUi(btn, !!env.favorite, env.count || 0);
+    setFavoriteNote(btn, "");
   } catch (e) {
     // 401/403: adding a favorite requires login — open the login modal if present.
     if (isCurrentSearch(gen) && e && (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401 || e.httpStatus === 403)) {
@@ -553,8 +554,16 @@ async function addFavorite(docId, btn, queryId) {
         modal.removeAttribute("aria-hidden");
       }
     }
+    setFavoriteNote(btn, e?.details?.reason === "rebuild_in_progress" ? t("error.rebuild_in_progress") : "");
     // other errors: favorites are best-effort, ignore.
   }
+}
+
+/** Why a favorite was not added, in a line under the header of the card; an empty message takes it away. */
+function setFavoriteNote(btn, message) {
+  const head = btn.closest(".result-head");
+  if (head.nextElementSibling?.classList.contains("favorite-error")) head.nextElementSibling.remove();
+  if (message) head.after(el("div", { className: "favorite-error alert alert-danger", text: message, attrs: { role: "alert" } }));
 }
 
 /** Bulk-sync per-user favorite state for all rendered cards in one request. */
