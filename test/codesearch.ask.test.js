@@ -108,6 +108,29 @@ describe("codesearch: the Ask panel has its field", () => {
   });
 });
 
+describe("codesearch: the Ask panel once the answer is over", () => {
+  for (const [end, event] of [["is in", { type: "done", data: { session_id: "s1" } }], ["has failed", { type: "error", data: { error_code: "server_error" } }]]) {
+    it(`takes the phase narration away when the answer ${end}`, async () => {
+      let emit;
+      setLocation("/search?q=parse");
+      app = await bootApp("codesearch", { features: { rag_chat_enabled: true }, notifications: {} }, {
+        api: { sseStream: (path, body, onEvent) => { emit = onEvent; return { abort() {} }; } },
+      });
+      const narration = () => document.querySelector("#ask-panel .ask-progress-message");
+      field().value = "what does parse do";
+      document.querySelector("#ask-panel-form button[type=submit]").click();
+      emit({ type: "phase", data: { phase: "answer", status: "start" } });
+      expect(narration().classList.contains("d-none")).toBe(false);
+      expect(narration().textContent).toBe("labels.chat_phase_answer");
+
+      emit(event);
+
+      expect(narration().classList.contains("d-none")).toBe(true);
+      expect(narration().textContent).toBe("");
+    });
+  }
+});
+
 describe("codesearch: the closed Ask drawer of a narrow window", () => {
   const css = readFileSync(modulePath("codesearch", "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 

@@ -1329,6 +1329,18 @@ export function attachAskPanel(getContext) {
     }
   };
 
+  // As on /chat (chat-progress-hide-done): the phase narration goes once the answer is in (ready) or has
+  // failed (error), or its last line ("Generating answer...") would stay under the answer.
+  refs.statusLozenge = {
+    setStatus: (key) => {
+      setStatus(key);
+      if (key === "ready" || key === "error") {
+        progressMessageEl.classList.add("d-none");
+        progressMessageEl.textContent = "";
+      }
+    }
+  };
+
   function doAskSubmit(q) {
     if (!q) return;
     lastAskQuestion = q;
