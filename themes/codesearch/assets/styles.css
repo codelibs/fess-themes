@@ -1232,6 +1232,8 @@ body.modal-open { overflow: hidden; }
 }
 
 @media (max-width: 600px) {
+  /* No scope pill or brand name here: 150px leaves about 110px to type in, beside the actions where they fit. */
+  .search-bar { flex-basis: 150px; }
   .search-bar .scope-pill { display: none; }
   .brand .brand-name { display: none; }
 }
