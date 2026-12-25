@@ -56,6 +56,26 @@ describe("tree counts when a search starts", () => {
     expect(counts()).toEqual(["12"]);
   });
 
+  it("closes a folder it cuts off while listing it, so that opening it lists it", async () => {
+    const { source, view } = await synced();
+    // This listing ends only when its signal aborts, as a fetch does.
+    source.loadChildren.mockImplementationOnce((base, scope, { signal }) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+    }));
+    const folder = () => document.querySelector("[role=treeitem]");
+    document.querySelector(".fs-twisty").click();
+    expect(folder().getAttribute("aria-busy")).toBe("true");
+
+    view.forgetCounts("beta");
+    await new Promise(r => setTimeout(r));
+    expect(folder().hasAttribute("aria-busy")).toBe(false);
+    expect(folder().getAttribute("aria-expanded")).toBe("false");
+
+    // No sync() has run since: the search failed, or is still under way.
+    document.querySelector(".fs-twisty").click();
+    await vi.waitFor(() => expect(document.querySelectorAll("[role=treeitem]").length).toBe(3));
+  });
+
   it("takes them off under other conditions and counts again, also on a return to the first ones", async () => {
     const { source, view } = await synced();
     view.forgetCounts("beta");

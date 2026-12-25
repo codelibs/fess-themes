@@ -370,7 +370,11 @@ function renderResults(env) {
     const kept = ui.list.render(data, { ...rowContext(env.query_id), selectedDocId: carriedDocId });
     carriedDocId = "";
     // The document that was selected is on this page too: it stays selected, with its preview.
-    if (kept >= 0 && ui.preview) ui.preview.show(data[kept], { ...rowContext(env.query_id), index: kept });
+    // Otherwise what was kept of its preview goes.
+    if (ui.preview) {
+      if (kept >= 0) ui.preview.show(data[kept], { ...rowContext(env.query_id), index: kept });
+      else ui.preview.clear();
+    }
   }
   if (list) {
     list.querySelectorAll("li[data-doc-id]").forEach(li => {
@@ -391,14 +395,15 @@ function renderResults(env) {
 /**
  * Take the previous search's output off the page, leaving what a fresh load of the same URL
  * shows when the server rejects the request: no result rows or preview, status line, pager,
- * filter panel or related searches. The error banner is the caller's.
+ * filter panel or related searches. The error banner is the caller's. `keepPreview` keeps what
+ * the preview loaded, for a search that may list the same file again.
  */
-function clearResultsView() {
+function clearResultsView({ keepPreview = false } = {}) {
   ensureUi();
   ui.queryId = "";
   if (ui.list) ui.list.render([], rowContext(""));
   else { const list = document.getElementById("results"); if (list) clear(list); }
-  if (ui.preview) ui.preview.clear();
+  if (ui.preview) ui.preview.clear({ keepContent: keepPreview });
   for (const id of ["results-status", "results-meta", "pagination", "fs-filters"]) {
     const node = document.getElementById(id);
     if (node) clear(node);
@@ -420,7 +425,7 @@ function resetResultsView() {
   ensureUi();
   const current = ui.preview ? ui.preview.currentDoc() : null;
   if (current) carriedDocId = current.doc_id;
-  clearResultsView();
+  clearResultsView({ keepPreview: true });
   ui.typeFacet = null;
   for (const id of ["popular-words", "active-chips"]) {
     const node = document.getElementById(id);
@@ -456,6 +461,7 @@ export function cancelSearch() {
   if (currentSearchAbort) currentSearchAbort.abort();
   if (currentRelatedAbort) currentRelatedAbort.abort();
   carriedDocId = "";
+  if (ui.preview) ui.preview.clear();
   showSearchLoading(false);
 }
 

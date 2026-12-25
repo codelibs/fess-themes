@@ -269,10 +269,17 @@ export function createTreeView({ root, status, warning, source = defaultSource, 
      */
     forgetCounts(key) {
       if (baseKey === null || baseKey.startsWith(key + "\n")) return;
-      // A load still under way counts under the previous conditions too.
+      // A load still under way counts under the previous conditions too. An aborted controller
+      // must not stay behind: a folder opened before the next sync() would be cut off at once.
       if (abort) abort.abort();
+      abort = null;
       baseKey = null;
-      tree.index.forEach(n => { n.count = null; });
+      tree.index.forEach(n => {
+        n.count = null;
+        // A folder cut off while it was listed is closed again, so that opening it lists it.
+        if (n.loading && n.children.length === 0) n.expanded = false;
+        n.loading = false;
+      });
       setStatus("");
       render();
     },
