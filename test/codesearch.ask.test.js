@@ -68,6 +68,15 @@ describe("codesearch: the Ask panel has its field", () => {
     expect(document.querySelectorAll("#ask-panel-form")).toHaveLength(1);
   });
 
+  it("gives the focus back to the Ask button when its close button closes it", async () => {
+    await boot({ rag_chat_enabled: true });
+    field().focus();
+
+    $("ask-close").click();
+
+    expect(document.activeElement).toBe($("ask-toggle"));
+  });
+
   it("is not built for a user without the chat, and is once a user with it signs in", async () => {
     const features = { rag_chat_enabled: false };
     await boot(features);

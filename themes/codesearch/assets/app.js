@@ -549,7 +549,12 @@ function attachShell() {
       }
     });
   }
-  askClose?.addEventListener("click", closeDrawers);
+  askClose?.addEventListener("click", () => {
+    const hadFocus = askPanel?.contains(document.activeElement);
+    closeDrawers();
+    // As for the rail: the drawer slides out of sight, so the focus goes back to its button.
+    if (hadFocus) askToggle?.focus();
+  });
   scrim?.addEventListener("click", closeDrawers);
   // Close any open drawer on route change so navigation feels clean.
   document.addEventListener("fess:route:change", closeDrawers);
@@ -840,10 +845,8 @@ async function main() {
     renderAskPanel();
     await auth.attach();
     search.attach();
-    // JSP parity: searchResults.jsp has NO inline chat sidebar — chat lives only on the
-    // standalone /chat page (chat.attachStandalone, wired in the /chat route). Mounting
-    // the inline panel here wrongly showed a chat column on the results page, so it is
-    // intentionally not called. (#chat-column stays d-none as defined in index.html.)
+    // The results page asks through its own Ask panel (#ask-panel, mountAskPanel() in the
+    // search routes); #chat-column stays d-none as defined in index.html.
     // The config depends on the user (label options, default labels and sort), so fetch it
     // again after a login or logout and run the current route for the new user.
     document.addEventListener("fess:auth:login", () => {

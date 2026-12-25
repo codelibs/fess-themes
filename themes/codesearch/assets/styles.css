@@ -636,7 +636,7 @@ mark, .match {
 .suggest-item:hover,
 .suggest-item.active { background: var(--raised); }
 
-/* The header box sits in a fixed-height flex row (unlike the home box, which has
+/* The header box sits in the header's flex row (unlike the home box, which has
  * room to grow inline), so its dropdown must float below it instead of pushing
  * the header taller. Positioned relative to .search-bar (position: relative above).
  * z-index is local to .app-header's own stacking context (position: sticky +
