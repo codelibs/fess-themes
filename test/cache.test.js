@@ -201,6 +201,25 @@ describe("attach: relative URLs of the cached copy", () => {
     expect(doc.getElementById("data").getAttribute("src")).toBe("data:image/gif;base64,R0lGODlhAQABAAAAACw=");
   });
 
+  it("opens links that leave the page in a new tab without an opener and keeps in-page ones in the frame", async () => {
+    const { doc } = await cachedDoc(hbs(
+      '<a id="abs" href="https://example.com/a">a</a><a id="rel" href="b.html">b</a>' +
+      '<a id="self" target="_self" rel="opener license" href="/c">c</a><a id="frag" href="#main">m</a>' +
+      '<a id="js" href="javascript:void(0)">j</a><a id="name">n</a>' +
+      '<svg xmlns:xlink="http://www.w3.org/1999/xlink"><a id="svg" xlink:href="e.html">s</a></svg>' +
+      '<map><area id="area" href="d.html"></map>'));
+    const el = (id) => doc.getElementById(id);
+    for (const id of ["abs", "rel", "area", "svg"]) {
+      expect(el(id).getAttribute("target")).toBe("_blank");
+      expect(el(id).getAttribute("rel")).toBe("noopener noreferrer");
+    }
+    expect(el("self").getAttribute("target")).toBe("_blank");
+    expect(el("self").getAttribute("rel")).toBe("license noopener noreferrer");
+    for (const id of ["frag", "js", "name"]) {
+      expect(el(id).hasAttribute("target")).toBe(false);
+    }
+  });
+
   it("drops every <base href> (the policy ignores it and reports it) and keeps the doctype", async () => {
     const { text, doc } = await cachedDoc(hbs(
       '<html><head><base href="/other/"><base target="_top" href=\'x>y\'></head><body><a href="z.html">z</a></body></html>'));
