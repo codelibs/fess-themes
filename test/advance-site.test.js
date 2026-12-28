@@ -70,7 +70,7 @@ describe.each(themes)("advanced search site value [%s]", (theme) => {
     expect(value("adv-none")).toBe("old");
   });
 
-  it.each(['NOT site:"a b" fess', "fess NOT site:example.com", 'NOT filetype:"word" fess', 'NOT "old draft" fess'])(
+  it.each(['NOT site:"a b" fess', "fess NOT site:example.com", 'NOT filetype:"word" fess', 'NOT "old draft" fess', 'NOT title:"old draft" fess', 'NOT label:"x y" fess'])(
     "keeps a negated condition with its NOT: %s",
     async (q) => {
       const { navigate } = await open(q);
