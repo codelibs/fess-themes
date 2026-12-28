@@ -107,8 +107,49 @@ function quoteIfNeeded(s) {
 }
 
 /**
+ * Quote a value for a field:"value" term, escaping backslashes and double quotes.
+ *
+ * @param {string} s
+ * @returns {string}
+ */
+function quoteFieldValue(s) {
+  return '"' + s.replaceAll(BACKSLASH, BACKSLASH + BACKSLASH).replaceAll('"', BACKSLASH + '"') + '"';
+}
+
+/**
+ * The value of a site: clause. A value the query syntax would split or change
+ * is quoted; any other stays as typed, because * and ? are wildcards only
+ * outside quotes.
+ *
+ * @param {string} s
+ * @returns {string}
+ */
+function quoteSiteValue(s) {
+  return s.includes(BACKSLASH) || /[\s"()[\]{}^~]/.test(s) ? quoteFieldValue(s) : s;
+}
+
+/**
+ * Reverse of quoteFieldValue(): strip the surrounding quotes and unescape.
+ * A value that is not quoted is returned unchanged.
+ *
+ * @param {string} s
+ * @returns {string}
+ */
+function unquoteFieldValue(s) {
+  if (s.length < 2 || !s.startsWith('"') || !s.endsWith('"')) return s;
+  const inner = s.slice(1, -1);
+  let out = "";
+  for (let i = 0; i < inner.length; i++) {
+    if (inner[i] === BACKSLASH && i + 1 < inner.length) i++;
+    out += inner[i];
+  }
+  return out;
+}
+
+/**
  * Tokenize a string, treating "quoted phrases" as single tokens.
- * Unquoted whitespace-separated words are individual tokens.
+ * Unquoted whitespace-separated words are individual tokens; a quoted value
+ * attached to a word (site:"two words") stays part of that word's token.
  *
  * @param {string} s
  * @returns {string[]}
@@ -131,9 +172,19 @@ function tokenize(s) {
       tokens.push(str.slice(i, j));
       i = j;
     } else {
-      // Unquoted word: consume until whitespace
+      // Unquoted word: consume until whitespace. A quoted part inside it
+      // (field:"two words") stays in the token, honouring backslash escapes.
       let j = i;
-      while (j < str.length && !/\s/.test(str[j])) j++;
+      while (j < str.length && !/\s/.test(str[j])) {
+        if (str[j] === '"') {
+          j++;
+          while (j < str.length && str[j] !== '"') {
+            if (str[j] === BACKSLASH) j++;
+            j++;
+          }
+        }
+        j++;
+      }
       tokens.push(str.slice(i, j));
       i = j;
     }
@@ -178,7 +229,7 @@ function compose(parts) {
 
   if (parts.site) {
     const site = parts.site.trim();
-    if (site) out.push("site:" + site);
+    if (site) out.push("site:" + quoteSiteValue(site));
   }
 
   if (parts.filetype) {
@@ -540,7 +591,7 @@ export function attach() {
       // "NOT foo" into ["NOT","foo"]). parity-r3 review: do NOT consume "NOT" here,
       // or the pairing never fires and the none-words round-trip yields "NOT NOT".
       if (tok.startsWith("site:")) {
-        siteVal = tok.slice("site:".length);
+        siteVal = unquoteFieldValue(tok.slice("site:".length));
       } else if (tok.startsWith("filetype:")) {
         // Server emits filetype:"value" — strip surrounding quotes if present
         let ftv = tok.slice("filetype:".length);
