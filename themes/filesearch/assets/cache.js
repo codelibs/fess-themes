@@ -77,6 +77,17 @@ function resolveSrcset(srcset, base) {
 const BASE_TAG = /<base\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
 
 /**
+ * Whether following a link would load another document. The frame cannot: the page's
+ * policy allows only blob: frames, so the link has to open in a new tab.
+ */
+function leavesPage(el) {
+  const href = el.getAttribute("href") ?? el.getAttribute("xlink:href");
+  if (href === null) return false;
+  const v = href.trim();
+  return v !== "" && !v.startsWith("#") && !/^javascript:/i.test(v);
+}
+
+/**
  * Rewrite the relative URLs of a cached HTML document so that they point at the
  * original site.
  *
@@ -93,6 +104,9 @@ const BASE_TAG = /<base\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
  * The document is parsed with DOMParser, which neither runs scripts nor loads
  * resources, and serialised again; nothing is inserted into the viewer's DOM.
  * A <base> must not reach that parser either: it is subject to the same policy.
+ *
+ * Links that leave the page open in a new tab, since the frame cannot load them, with
+ * rel="noopener noreferrer": the tab escapes the sandbox and must get no opener.
  *
  * @param {string} html - cached document
  * @param {string|null} pageUrl - address of the original page
@@ -112,6 +126,13 @@ function resolveRelativeUrls(html, pageUrl) {
     const style = el.getAttribute("style");
     if (style !== null && /url\(/i.test(style)) el.setAttribute("style", resolveCssUrls(style, pageUrl));
     if (el.localName === "style" && /url\(/i.test(el.textContent)) el.textContent = resolveCssUrls(el.textContent, pageUrl);
+  });
+  doc.querySelectorAll("a, area").forEach(el => {
+    if (!leavesPage(el)) return;
+    const tokens = (el.getAttribute("rel") || "").split(/\s+/)
+      .filter(token => token && !["opener", "noopener", "noreferrer"].includes(token.toLowerCase()));
+    el.setAttribute("rel", tokens.concat("noopener", "noreferrer").join(" "));
+    el.setAttribute("target", "_blank");
   });
   return (doc.doctype ? "<!DOCTYPE " + doc.doctype.name + ">" : "") + doc.documentElement.outerHTML;
 }
