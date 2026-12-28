@@ -186,9 +186,10 @@ prefixes only as text and as a search filter: never as HTML and never as a link.
   directly (at most 20 MB). A page crawled over http(s) is not served by `go/` (it redirects to the
   site, which the page's content-security policy refuses), so its preview is the cached copy, or
   none when it has no cache. The cached copy is shown in a frame with no scripts and no access
-  to the page; the `<base href>` Fess puts in it is left out, because the page's content-security
-  policy (`base-uri 'self'`) refuses one on another origin and it never took effect. A link in it
-  opens a new tab, at its address on the original page; a `#fragment` link stays in the pane.
+  to the page, as the cached-copy view shows it: the `<base href>` Fess puts in it is left out
+  (the page's content-security policy, `base-uri 'self'`, refuses one on another origin) and its
+  relative URLs are resolved against the document's address instead. A link in it opens a new
+  tab, at its address on the original page; a `#fragment` link scrolls the pane.
   A document whose scheme `search.result.link.schemes` does not list has no PDF, text or image
   preview, as its original may not be opened. Everything else, and an http(s) page that has no
   cached copy, shows the details only; the page's content-security policy rules out an in-page
