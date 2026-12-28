@@ -74,6 +74,52 @@ function frameHtml(html, url) {
 }
 
 /**
+ * Every element of a parsed document, those in <template> contents included: DOMParser
+ * leaves a declarative shadow root as a template, and the frame attaches it to the page.
+ */
+function allElements(root, found = []) {
+  root.querySelectorAll("*").forEach(node => {
+    found.push(node);
+    if (node.localName === "template" && node.content) allElements(node.content, found);
+  });
+  return found;
+}
+
+const LINK_ELEMENTS = ["a", "area", "form"];
+const DROPPED_ELEMENTS = ["object", "embed", "frame"];
+
+/** The tokens of rel as browsers split them: on ASCII white space, not on all that \s matches. */
+const relTokens = node => (node.getAttribute("rel") || "").split(/[\t\n\f\r ]+/).filter(Boolean);
+
+/** One pass of lockHtml over a parsed copy of the document. */
+function rewriteLocked(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  allElements(doc).forEach(node => {
+    if (node.localName === "iframe") node.setAttribute("sandbox", "");
+    else if (DROPPED_ELEMENTS.includes(node.localName)) node.remove();
+    else if (LINK_ELEMENTS.includes(node.localName)) {
+      const tokens = relTokens(node).filter(token => token.toLowerCase() !== "opener");
+      ["noopener", "noreferrer"].forEach(token => {
+        if (!tokens.some(existing => existing.toLowerCase() === token)) tokens.push(token);
+      });
+      node.setAttribute("rel", tokens.join(" "));
+    }
+  });
+  return (doc.doctype ? "<!DOCTYPE " + doc.doctype.name + ">" : "") + doc.documentElement.outerHTML;
+}
+
+/** Whether the document is still locked when it is parsed again, as the frame parses it. */
+function isLocked(html) {
+  return allElements(new DOMParser().parseFromString(html, "text/html")).every(node => {
+    if (node.localName === "iframe") return node.getAttribute("sandbox") === "";
+    if (DROPPED_ELEMENTS.includes(node.localName)) return false;
+    if (!LINK_ELEMENTS.includes(node.localName)) return true;
+    const rel = relTokens(node).map(token => token.toLowerCase());
+    return rel.includes("noopener") && rel.includes("noreferrer") && !rel.includes("opener");
+  });
+}
+
+/**
  * The cached HTML with its links closed and its nested frames locked. The preview frame lets
  * popups escape its sandbox (allow-popups-to-escape-sandbox), so a cached
  * <a target="_blank" rel="opener"> would open an unsandboxed window that keeps a reference to
@@ -81,21 +127,18 @@ function frameHtml(html, url) {
  * others such as nofollow are kept; SVG anchors are included). A frame inside the cached page
  * inherits this frame's sandbox, popup escape included, and loads a document that cannot be
  * rewritten here, so nested iframes get an empty sandbox and object, embed and frame elements
- * are removed (as cache.js does). The HTML is parsed into a detached document: nothing is
- * inserted into the page and nothing is loaded or run.
+ * are removed (as cache.js does). <template> contents are treated the same (allElements). The
+ * HTML is parsed into a detached document: nothing is inserted into the page and nothing is
+ * loaded or run. Serialised markup can parse differently from the tree it came from, so the
+ * result is checked and rewritten again; after three passes it is not shown at all.
  */
 function lockHtml(html) {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  doc.querySelectorAll("iframe").forEach(f => f.setAttribute("sandbox", ""));
-  doc.querySelectorAll("object, embed, frame").forEach(f => f.remove());
-  doc.querySelectorAll("a, area, form").forEach(node => {
-    const tokens = (node.getAttribute("rel") || "").split(/\s+/).filter(token => token && token.toLowerCase() !== "opener");
-    ["noopener", "noreferrer"].forEach(token => {
-      if (!tokens.some(existing => existing.toLowerCase() === token)) tokens.push(token);
-    });
-    node.setAttribute("rel", tokens.join(" "));
-  });
-  return (doc.doctype ? "<!DOCTYPE " + doc.doctype.name + ">" : "") + doc.documentElement.outerHTML;
+  let out = html;
+  for (let pass = 0; pass < 3; pass++) {
+    out = rewriteLocked(out);
+    if (isLocked(out)) return out;
+  }
+  throw new Error("the cached document cannot be shown safely");
 }
 
 export function createPreview({ workspace, root }) {
