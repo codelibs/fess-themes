@@ -272,10 +272,9 @@ export function createPreview({ workspace, root }) {
     if (decision.kind === "cache") {
       const hq = highlightTerms(ctx);
       const env = await api.get("/cache/" + encodeURIComponent(doc.doc_id), hq.length ? { hq } : undefined, { signal });
-      const mime = env.mimetype || "text/html";
-      const charset = env.charset || "utf-8";
       const html = lockHtml(frameHtml(env.content || "", env.url || ""));
-      return { type: "cache", blob: new Blob([html], { type: /charset=/i.test(mime) ? mime : mime + ";charset=" + charset }) };
+      // UTF-8 whatever the document was: a Blob made from a string is encoded that way.
+      return { type: "cache", blob: new Blob([html], { type: "text/html;charset=utf-8" }) };
     }
     if (decision.kind === "pdf") return { type: "pdf", blob: await fetchPdfBlob(goHref, signal) };
     if (decision.kind === "text") return { type: "text", ...(await fetchText(goHref, signal)) };

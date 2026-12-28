@@ -1485,6 +1485,13 @@ describe("the cached copy in the preview frame", () => {
     expect(tokens).toContain("noreferrer");
   });
 
+  // A Blob made from a string is UTF-8. Labelled otherwise, the frame would read another text than
+  // the one lockHtml checked.
+  it("labels the frame's document as UTF-8, whatever charset the document had", async () => {
+    await previewCached({ content: "<p>x</p>", charset: "ISO-2022-JP", url: "https://wiki.example.com/page.html" });
+    expect(URL.createObjectURL.mock.calls[0][0].type).toBe("text/html;charset=utf-8");
+  });
+
   it("shows no frame when the links cannot be closed", async () => {
     const parse = DOMParser.prototype.parseFromString;
     // every parse of the cached copy finds a link with an opener again
