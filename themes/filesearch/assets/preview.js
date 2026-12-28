@@ -43,6 +43,9 @@ function highlightTerms(ctx) {
   return ctx.q ? [ctx.q] : [];
 }
 
+/** The go/ address of a hit's original, or "#" when its scheme may not be linked. */
+const goUrlOf = (doc, ctx) => ctx.buildGoUrl(doc.url_link || doc.url || "", doc.doc_id, ctx.queryId, ctx.index, ctx.requestedTime);
+
 /** Whether the page's CSP (base-uri 'self') lets a <base> point at `url`: only its own origin. */
 function isOwnOrigin(url) {
   try {
@@ -91,9 +94,41 @@ const DROPPED_ELEMENTS = ["object", "embed", "frame"];
 /** The tokens of rel as browsers split them: on ASCII white space, not on all that \s matches. */
 const relTokens = node => (node.getAttribute("rel") || "").split(/[\t\n\f\r ]+/).filter(Boolean);
 
+/**
+ * Point a link of the cached copy somewhere the frame survives: its blob: document can load no other page, so one
+ * followed in place blanks the pane. A link that leaves opens a new tab; its relative address cannot resolve against
+ * the blob: URL, so it is resolved against the page's, unless a <base> was kept, which the browser resolves it
+ * against (a "#fragment" leaves then too). A link within the page stays, whatever a <base target> says.
+ */
+function aimLink(node, pageUrl, hasBase) {
+  const name = node.hasAttribute("href") ? "href" : "xlink:href";
+  const value = node.getAttribute(name);
+  if (value === null) return;
+  if (!hasBase && /^\s*(#|$)/.test(value)) {
+    // An empty address would load the blob: again, which the sandbox refuses; "#" stays in the document.
+    if (!value.trim()) node.setAttribute(name, "#");
+    node.setAttribute("target", "_self");
+    return;
+  }
+  let url;
+  try { url = new URL(value, hasBase ? window.location.href : pageUrl || undefined); } catch { return; }
+  if (url.protocol === "javascript:") return;
+  if (!hasBase && !/^\s*[a-z][a-z0-9+.-]*:/i.test(value)) node.setAttribute(name, url.href);
+  node.setAttribute("target", "_blank");
+}
+
+/** The notice cache.hbs puts first names the document's address, which has no place to break: let it wrap. */
+function wrapNotice(doc) {
+  const notice = doc.body?.querySelector(":scope > div:first-child > div:first-child");
+  const style = notice?.getAttribute("style") || "";
+  if (notice && !/overflow-wrap/i.test(style)) notice.setAttribute("style", style + ";overflow-wrap:anywhere");
+}
+
 /** One pass of lockHtml over a parsed copy of the document. */
-function rewriteLocked(html) {
+function rewriteLocked(html, pageUrl) {
   const doc = new DOMParser().parseFromString(html, "text/html");
+  const hasBase = !!doc.querySelector("base[href]");
+  wrapNotice(doc);
   allElements(doc).forEach(node => {
     if (node.localName === "iframe") node.setAttribute("sandbox", "");
     else if (DROPPED_ELEMENTS.includes(node.localName)) node.remove();
@@ -103,6 +138,7 @@ function rewriteLocked(html) {
         if (!tokens.some(existing => existing.toLowerCase() === token)) tokens.push(token);
       });
       node.setAttribute("rel", tokens.join(" "));
+      if (node.localName !== "form") aimLink(node, pageUrl, hasBase);
     }
   });
   return (doc.doctype ? "<!DOCTYPE " + doc.doctype.name + ">" : "") + doc.documentElement.outerHTML;
@@ -120,7 +156,7 @@ function isLocked(html) {
 }
 
 /**
- * The cached HTML with its links closed and its nested frames locked. The preview frame lets
+ * The cached HTML with its links closed and aimed (aimLink) and its nested frames locked. The preview frame lets
  * popups escape its sandbox (allow-popups-to-escape-sandbox), so a cached
  * <a target="_blank" rel="opener"> would open an unsandboxed window that keeps a reference to
  * the page: every a/area/form gets rel="noopener noreferrer" (an "opener" token is replaced,
@@ -132,10 +168,10 @@ function isLocked(html) {
  * loaded or run. Serialised markup can parse differently from the tree it came from, so the
  * result is checked and rewritten again; after three passes it is not shown at all.
  */
-function lockHtml(html) {
+function lockHtml(html, pageUrl) {
   let out = html;
   for (let pass = 0; pass < 3; pass++) {
-    out = rewriteLocked(out);
+    out = rewriteLocked(out, pageUrl);
     if (isLocked(out)) return out;
   }
   throw new Error("the cached document cannot be shown safely");
@@ -214,7 +250,7 @@ export function createPreview({ workspace, root }) {
   function fillActions(doc, ctx) {
     clear(actions);
     const url = doc.url_link || doc.url || "";
-    const goHref = ctx.buildGoUrl(url, doc.doc_id, ctx.queryId, ctx.index, ctx.requestedTime);
+    const goHref = goUrlOf(doc, ctx);
     const open = el("a", { className: "btn btn-primary btn-sm", attrs: { href: goHref } });
     if (goHref !== "#") { open.setAttribute("target", "_blank"); open.setAttribute("rel", "noopener"); }
     open.appendChild(uiIcon("external"));
@@ -268,12 +304,11 @@ export function createPreview({ workspace, root }) {
   }
 
   async function loadContent(doc, ctx, decision, signal) {
-    const url = doc.url_link || doc.url || "";
-    const goHref = ctx.buildGoUrl(url, doc.doc_id, ctx.queryId, ctx.index, ctx.requestedTime);
+    const goHref = goUrlOf(doc, ctx);
     if (decision.kind === "cache") {
       const hq = highlightTerms(ctx);
       const env = await api.get("/cache/" + encodeURIComponent(doc.doc_id), hq.length ? { hq } : undefined, { signal });
-      const html = lockHtml(frameHtml(env.content || "", env.url || ""));
+      const html = lockHtml(frameHtml(env.content || "", env.url || ""), env.url || "");
       // UTF-8 whatever the document was: a Blob made from a string is encoded that way.
       return { type: "cache", blob: new Blob([html], { type: "text/html;charset=utf-8" }) };
     }
@@ -316,7 +351,9 @@ export function createPreview({ workspace, root }) {
   }
 
   function startContent(doc, ctx) {
-    const decision = previewKind(doc);
+    let decision = previewKind(doc);
+    // Only the cached copy is not read from go/: a fetch of "#" would read this page's own HTML.
+    if (decision.kind !== "none" && decision.kind !== "cache" && goUrlOf(doc, ctx) === "#") decision = { kind: "none" };
     if (decision.kind === "none") {
       const note = el("p", { className: "fs-pv-msg", text: decision.reason === "too_large" ? t("fs.preview_too_large") : t("fs.preview_none"), attrs: { role: "status" } });
       stage.appendChild(note);

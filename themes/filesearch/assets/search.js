@@ -8,6 +8,7 @@
 // recent.js). This file keeps the strings the scheme test looks for ("file:", "smb:",
 // "go/?rt=") because it builds every link to the original.
 import * as api from "./api.js";
+import { getCurrentUser, isCsrfRefusal, renewCsrfForSameUser } from "./auth.js";
 import { t, languageLabel } from "./i18n.js";
 import { sanitizeAdminHtml } from "./format.js";
 import { historyState, navigate } from "./router.js";
@@ -735,8 +736,10 @@ async function runSearch(opts = {}) {
     // only to the screen-reader-only #results-meta sink, so a sighted user saw nothing when a
     // search failed with a 500 or a dropped connection. Fall back to #results-meta when a
     // theme has no visible banner.
+    // 503 passes: the search engine is restarting, say. Not retried here: api.js does not pass on its Retry-After.
     const msg = (e && e.name === "NetworkError") ? t("error.network")
               : (e && (e.code === "auth_required" || e.code === "AUTH_REQUIRED")) ? t("error.auth_required")
+              : (e && e.httpStatus === 503) ? t("error.body_503")
               : t("error.server");
     if (errBox) { errBox.textContent = msg; errBox.classList.remove("d-none"); }
     else { const meta = document.getElementById("results-meta"); if (meta) meta.textContent = msg; }
@@ -2330,12 +2333,21 @@ async function addFavorite(docId, btn, queryId) {
   if (btn.getAttribute("aria-pressed") === "true") return;
   // The row may be gone by the time the answer arrives.
   const gen = searchGeneration;
+  const userId = getCurrentUser()?.user_id;
+  // #3 (parity js/search.js:137): include query_id so the click is attributed to its query.
+  const add = () => api.post("/documents/" + encodeURIComponent(docId) + "/favorite", { query_id: queryId || "" });
   try {
-    // #3 (parity js/search.js:137): include query_id so the click is attributed to its query.
-    const env = await api.post("/documents/" + encodeURIComponent(docId) + "/favorite", { query_id: queryId || "" });
+    const env = await add().catch(async e => {
+      // The same user logged in again in another tab: the page's CSRF token went stale. Once more with a new one.
+      if (isCsrfRefusal(e) && await renewCsrfForSameUser()) return add();
+      throw e;
+    });
     setFavoriteUi(btn, !!env.favorite, env.count || 0);
     setFavoriteNote(btn, "");
   } catch (e) {
+    // Somebody else signed in meanwhile: the page was brought to them, there is nothing to ask for.
+    const nowId = getCurrentUser()?.user_id;
+    if (nowId && nowId !== userId) return;
     // 403: the CSRF token went stale with the session; it is checked before the sign-in.
     if (isCurrentSearch(gen) && (e.code === "auth_required" || e.code === "AUTH_REQUIRED" || e.httpStatus === 401 || e.httpStatus === 403)) {
       if (!window.bootstrap || !bootstrap.Modal) {

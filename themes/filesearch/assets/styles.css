@@ -716,8 +716,8 @@ body.modal-open { overflow: hidden; }
 #active-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 #active-chips.d-none { display: none; }
 .active-chips-label { white-space: nowrap; color: var(--fs-text-3); font-size: .78rem; margin-right: .25rem; }
-.active-chip { display: inline-flex; align-items: center; gap: .25rem; background: var(--fs-accent-subtle); color: var(--fs-accent); font-size: .78rem; font-weight: 500; padding: .12rem .25rem .12rem .6rem; border-radius: var(--fs-radius-pill); }
-.active-chip-remove { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; padding: 0; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.active-chip { display: inline-flex; align-items: center; gap: .25rem; background: var(--fs-accent-subtle); color: var(--fs-accent); font-size: .78rem; font-weight: 500; padding: 0 .1rem 0 .6rem; border-radius: var(--fs-radius-pill); }
+.active-chip-remove { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .active-chip-remove:hover { background: var(--fs-select); }
 .active-chip-remove svg { width: .8rem; height: .8rem; }
 
@@ -777,7 +777,8 @@ body.modal-open { overflow: hidden; }
 .fs-snippet:empty { display: none; }
 .fs-path { display: none; font-size: .75rem; color: var(--fs-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-path cite { font-style: normal; }
-.fs-similar { display: inline-block; margin-top: .1rem; font-size: .75rem; color: var(--fs-accent); white-space: nowrap; }
+/* 24px to hit; the negative margins give the extra height back, so the row keeps its own. */
+.fs-similar { display: inline-block; margin: calc(.1rem - 3px) 0 -3px; font-size: .75rem; line-height: 24px; color: var(--fs-accent); white-space: nowrap; }
 .fs-similar:hover { text-decoration: underline; }
 .fs-loc-btn {
   display: block; max-width: 100%; padding: .1rem .25rem; margin-inline-start: -.25rem; font: inherit; font-size: .78rem; color: var(--fs-text-2);
@@ -827,7 +828,7 @@ body.modal-open { overflow: hidden; }
 .fs-rows[data-view="compact"] .fs-name-block { display: flex; align-items: baseline; gap: .6rem; }
 .fs-rows[data-view="compact"] .fs-name { flex: 0 1 auto; max-width: 65%; }
 .fs-rows[data-view="compact"] .fs-snippet { display: none; }
-.fs-rows[data-view="compact"] .fs-similar { flex: 0 0 auto; margin-top: 0; }
+.fs-rows[data-view="compact"] .fs-similar { flex: 0 0 auto; }
 .fs-rows[data-view="compact"] .fs-path { display: block; flex: 1 1 0; min-width: 0; }
 .fs-rows[data-view="compact"] .fs-c-loc, .fs-rows[data-view="compact"] .fs-c-type { display: none; }
 

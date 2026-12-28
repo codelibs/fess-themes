@@ -187,9 +187,12 @@ prefixes only as text and as a search filter: never as HTML and never as a link.
   site, which the page's content-security policy refuses), so its preview is the cached copy, or
   none when it has no cache. The cached copy is shown in a frame with no scripts and no access
   to the page; the `<base href>` Fess puts in it is left out, because the page's content-security
-  policy (`base-uri 'self'`) refuses one on another origin and it never took effect. Everything
-  else, and an http(s) page that has no cached copy, shows the details only; the page's
-  content-security policy rules out an in-page viewer for Office files.
+  policy (`base-uri 'self'`) refuses one on another origin and it never took effect. A link in it
+  opens a new tab, at its address on the original page; a `#fragment` link stays in the pane.
+  A document whose scheme `search.result.link.schemes` does not list has no PDF, text or image
+  preview, as its original may not be opened. Everything else, and an http(s) page that has no
+  cached copy, shows the details only; the page's content-security policy rules out an in-page
+  viewer for Office files.
 - **Paths come from `url`.** `site` is cut at 100 characters, and `url_link` is not a usable path
   for a `file:` document (Fess writes `file://data/…` for `file:/data/…`), so locations,
   breadcrumbs and copied paths are derived from `url`. A `file:` url is stored percent-encoded

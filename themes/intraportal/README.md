@@ -211,7 +211,7 @@ modules set.
 ## Building and installing
 
 ```bash
-./scripts/package.sh intraportal        # → dist/intraportal-15.11.15.zip
+./scripts/package.sh intraportal        # → dist/intraportal-15.11.16.zip
 # Fess admin → System → Theme → upload the ZIP, then choose it as the default theme.
 # (or theme.default=intraportal in system.properties)
 ```

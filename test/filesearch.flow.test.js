@@ -576,6 +576,22 @@ describe("sorting", () => {
     });
   });
 
+  it("says the service is unavailable for a moment on a 503, as while the search engine restarts, not that the server failed", async () => {
+    const flow = await loadSearchFlow(THEME, CFG);
+    flow.get.mockImplementation(async (path, params) => {
+      if (path === "/search" && params.num !== 1) throw Object.assign(new Error("unavailable"), { name: "ApiError", httpStatus: 503, code: "service_unavailable" });
+      return {};
+    });
+    setLocation("/search?q=foo");
+    mountIndexBody(THEME);
+    flow.mod.attach();
+    flow.mod.runFromUrl();
+    await settle();
+    const box = document.getElementById("search-error");
+    expect(box.textContent).toBe("error.body_503");
+    expect(box.classList.contains("d-none")).toBe(false);
+  });
+
   it("still shows a real 400 (a bad query) as an error when no sort was in effect", async () => {
     const flow = await loadSearchFlow(THEME, CFG);
     flow.get.mockImplementation(async (path, params) => {
@@ -748,6 +764,67 @@ describe("rows and their actions", () => {
       expect(star(0).getAttribute("aria-pressed")).toBe("true");
       // the other rows are unaffected
       expect(star(1).getAttribute("aria-pressed")).toBe("false");
+    });
+
+    const stale = () => Object.assign(new Error("invalid csrf token"), { name: "ApiError", code: "forbidden", httpStatus: 403 });
+
+    const me = user => ({ authenticated: !!user, ...(user ? { user: { user_id: user, username: user } } : {}) });
+
+    /** The page belongs to `page` (null: a guest), the session by now to `session`. A login dialog that opens is recorded. */
+    async function bootStale(page, session = page) {
+      const flow = await bootFavorites();
+      const base = flow.get.getMockImplementation();
+      let signedIn = page;
+      flow.get.mockImplementation(async (path, params) => (path === "/auth/me" ? me(signedIn) : base(path, params)));
+      // tells auth.js, the instance search.js imports, who the page belongs to
+      const auth = await import("../themes/filesearch/assets/auth.js");
+      await auth.probeMe();
+      signedIn = session;
+      flow.get.mockClear();
+      const show = vi.fn();
+      vi.stubGlobal("bootstrap", { Modal: { getOrCreateInstance: () => ({ show }) } });
+      return { ...flow, show };
+    }
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("adds it with a new token when the same user logged in again elsewhere, without asking to sign in", async () => {
+      const { post, get, show } = await bootStale("u1");
+      post.mockRejectedValueOnce(stale()).mockResolvedValueOnce({ favorite: true, count: 1 });
+      star(0).click();
+      await settle();
+      expect(get.mock.calls.map(c => c[0])).toEqual(["/auth/me", "/ui/config"]);
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
+      expect(star(0).getAttribute("aria-pressed")).toBe("true");
+      expect(show).not.toHaveBeenCalled();
+    });
+
+    it("asks to sign in when a guest's token was stale: the second try says there is no login", async () => {
+      const { post, show } = await bootStale(null);
+      post.mockRejectedValueOnce(stale()).mockRejectedValueOnce(Object.assign(new Error("login"), { code: "auth_required", httpStatus: 401 }));
+      star(0).click();
+      await settle();
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(show).toHaveBeenCalledTimes(1);
+      expect(star(0).getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("neither sends it again nor asks to sign in when somebody else is signed in by now", async () => {
+      const { post, show } = await bootStale(null, "u2");
+      post.mockRejectedValue(stale());
+      star(0).click();
+      await settle();
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(show).not.toHaveBeenCalled();
+    });
+
+    it("does not send it again for a refusal that names its reason", async () => {
+      const { post, show } = await bootStale(null);
+      post.mockRejectedValue(Object.assign(stale(), { details: { reason: "other" } }));
+      star(0).click();
+      await settle();
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(show).toHaveBeenCalledTimes(1);
     });
 
     it("stays unpressed when the add did not happen", async () => {
@@ -1017,6 +1094,28 @@ describe("preview content", () => {
       await select(2);
       expect(document.querySelector("#fs-pv-stage iframe")).toBeNull();
       expect(document.getElementById("fs-pv-stage").textContent).toContain("fs.preview_none");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("fetches no original for a scheme that may not be linked, whose go/ address is \"#\" (this page)", async () => {
+    const docs = [
+      doc("t1", "smb://srv/share/t1.txt"),
+      doc("p1", "smb://srv/share/p1.pdf", { mimetype: "application/pdf", filetype: "pdf" }),
+      doc("i1", "smb://srv/share/i1.png", { mimetype: "image/png", filetype: "png" }),
+    ];
+    const fetchMock = vi.fn(async () => bytesResponse("<!DOCTYPE html>the theme's own page"));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await boot({ url: "/search?q=foo", cfg: { ...CFG, result_link_schemes: ["https"] }, main: docs });
+      for (let i = 0; i < docs.length; i++) {
+        await select(i);
+        const stage = document.getElementById("fs-pv-stage");
+        expect(stage.textContent, docs[i].doc_id).toContain("fs.preview_none");
+        expect(stage.querySelector("pre, iframe, img.fs-pv-image"), docs[i].doc_id).toBeNull();
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -1473,7 +1572,7 @@ describe("the cached copy in the preview frame", () => {
       expect(html, href).not.toMatch(/<base[^>]*href/i);
       // everything else is the document: same relative links and images as before
       const page = new DOMParser().parseFromString(html, "text/html");
-      expect(page.querySelector("a").getAttribute("href"), href).toBe("next.html");
+      expect(page.querySelector("a").getAttribute("href"), href).toBe(new URL("next.html", href).href);
       expect(page.querySelector("img").getAttribute("src"), href).toBe("pic.png");
       expect(page.body.textContent, href).toContain("banner");
       expect(page.body.textContent, href).toContain("body");
@@ -1483,10 +1582,10 @@ describe("the cached copy in the preview frame", () => {
   it("drops a base the document carries itself, whatever its spelling, and keeps the rest of the tag", async () => {
     const content = `<html><head><BASE HREF='http://wiki.example.com/' target="_blank"><base href=http://other.example.org/x/><base target="_top"></head><body><a href="a.html">a</a></body></html>`;
     const html = await previewCached({ content, url: "http://wiki.example.com/" });
-    expect(html).not.toMatch(/href\s*=\s*['"]?http/i);
-    expect(html).toContain('target="_blank"');
+    expect(html).not.toMatch(/<base[^>]*\shref/i);
+    expect(html).toContain('<base target="_blank">');
     expect(html).toContain('<base target="_top">');
-    expect(new DOMParser().parseFromString(html, "text/html").querySelector("a").getAttribute("href")).toBe("a.html");
+    expect(new DOMParser().parseFromString(html, "text/html").querySelector("a").getAttribute("href")).toBe("http://wiki.example.com/a.html");
   });
 
   it("keeps a <base> on the page's own origin, which the CSP allows, so its relative links and images still resolve", async () => {
@@ -1597,6 +1696,59 @@ describe("the cached copy in the preview frame", () => {
   it("labels the frame's document as UTF-8, whatever charset the document had", async () => {
     await previewCached({ content: "<p>x</p>", charset: "ISO-2022-JP", url: "https://wiki.example.com/page.html" });
     expect(URL.createObjectURL.mock.calls[0][0].type).toBe("text/html;charset=utf-8");
+  });
+
+  // The frame can load nothing but its own blob:, so a link followed in place blanks the pane.
+  const page = async (links, env = {}) => parsed(await previewCached({ content: hbs("").replace("<p>body</p>", links), url: "https://wiki.example.com/dir/page.html", ...env }));
+  const link = (doc_, id) => [doc_.getElementById(id).getAttribute("href") ?? doc_.getElementById(id).getAttribute("xlink:href"), doc_.getElementById(id).getAttribute("target")];
+
+  it("opens a link that leaves the cached copy in a new tab, at the address it has on the original page", async () => {
+    const out = await page('<a id="rel" href="other.html?q=1">r</a><a id="root" href="/top" target="_self">t</a><a id="abs" href="http://elsewhere.example.org/x#y">a</a>' +
+      '<a id="mail" href="mailto:a@example.com">m</a><map><area id="area" href="map.html"></map>' +
+      '<svg xmlns:xlink="http://www.w3.org/1999/xlink"><a id="svg" xlink:href="d.svg"><text>s</text></a></svg>');
+    expect(link(out, "rel")).toEqual(["https://wiki.example.com/dir/other.html?q=1", "_blank"]);
+    expect(link(out, "root")).toEqual(["https://wiki.example.com/top", "_blank"]);
+    expect(link(out, "abs")).toEqual(["http://elsewhere.example.org/x#y", "_blank"]);
+    expect(link(out, "mail")).toEqual(["mailto:a@example.com", "_blank"]);
+    expect(link(out, "area")).toEqual(["https://wiki.example.com/dir/map.html", "_blank"]);
+    expect(link(out, "svg")).toEqual(["https://wiki.example.com/dir/d.svg", "_blank"]);
+    for (const id of ["rel", "root", "abs", "mail", "area", "svg"]) expect(relOf(out, id), id).toEqual(["noopener", "noreferrer"]);
+  });
+
+  it("keeps a link within the page in the frame, whatever <base target> says", async () => {
+    const out = await page('<base target="_blank"><a id="frag" href="#section" target="_blank">f</a><a id="empty" href="">e</a><p id="section">s</p>');
+    expect(link(out, "frag")).toEqual(["#section", "_self"]);
+    // an empty href would load the frame's blob: again, which the sandbox refuses
+    expect(link(out, "empty")).toEqual(["#", "_self"]);
+  });
+
+  it("adds no target to a script link, to a form, or to an anchor that is not a link", async () => {
+    const out = await page('<a id="js" href="javascript:alert(1)">j</a><a id="tab" href="java&#9;script:alert(1)">t</a><a id="name" name="n">n</a>' +
+      '<form id="f" action="post.cgi"><button formaction="other.cgi">go</button></form>');
+    for (const id of ["js", "tab", "name", "f"]) expect(out.getElementById(id).getAttribute("target"), id).toBeNull();
+    expect(out.getElementById("f").getAttribute("action")).toBe("post.cgi");
+  });
+
+  it("leaves a relative link as it is when there is no address to resolve it against", async () => {
+    const out = await page('<a id="rel" href="other.html">r</a>', { url: "" });
+    expect(link(out, "rel")).toEqual(["other.html", null]);
+  });
+
+  it("opens every link in a new tab under a <base> the CSP allows, which its relative links and #fragments resolve against", async () => {
+    const own = `${window.location.origin}/wiki/page.html`;
+    const out = parsed(await previewCached({ content: hbs(`<base href="${own}">`).replace("<p>body</p>", '<a id="frag" href="#s">f</a><a id="rel" href="o.html">r</a>'), url: own }));
+    expect(link(out, "frag")).toEqual(["#s", "_blank"]);
+    expect(link(out, "rel")).toEqual(["o.html", "_blank"]);
+  });
+
+  it("wraps the cache notice, whose address has no break of its own, without touching the rest of the page", async () => {
+    const banner = '<div style="border:1px solid #999;margin:5px -1px;padding:0;">\n<div id="notice" style="color:#000;background:#ddd;padding:5px;">This is a cache of http://wiki.example.com/a/very/long/address</div>\n</div>';
+    const out = await page('<p id="body">body</p>', { content: hbs("").replace("<div>banner</div>", banner).replace("<p>body</p>", '<p id="body">body</p>') });
+    const style = out.getElementById("notice").getAttribute("style");
+    expect(style).toContain("background:#ddd");
+    expect(style.match(/overflow-wrap:\s*anywhere/g)).toHaveLength(1);
+    expect(out.getElementById("body").getAttribute("style")).toBeNull();
+    expect(out.body.getAttribute("style")).toBeNull();
   });
 
   it("shows no frame when the links cannot be closed", async () => {
