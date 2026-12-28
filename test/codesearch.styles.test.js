@@ -85,3 +85,12 @@ describe("codesearch: the popular words of the home page wrap", () => {
     expect(rule[1]).toMatch(/display:\s*inline-block/);
   });
 });
+
+describe("codesearch: the cached copy", () => {
+  it("fills the width of the page and most of its height, not the 300x150 an iframe has by itself", () => {
+    const rule = css.match(/(?:^|\})\s*\.cache-frame\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/width:\s*100%/);
+    expect(rule[1]).toMatch(/height:\s*70vh/);
+  });
+});

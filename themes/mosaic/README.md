@@ -95,7 +95,7 @@ frame-src blob:; child-src blob:; base-uri 'self'
 - `style-src 'self' 'unsafe-inline'` — the one relaxation beyond `script-src`, required because `search.js` sets a handful of inline style properties at runtime (e.g. the composition band's proportional bar segment widths); no external stylesheet host is ever referenced.
 - `font-src 'self'` — **system fonts only**; there is no `<link>`/`@import` to Google Fonts or any other web-font host anywhere in the theme, so this directive requires no relaxation.
 - `connect-src 'self'` — all API calls are same-origin.
-- `frame-src blob:` / `child-src blob:` — needed for the cache viewer's sandboxed iframe.
+- `frame-src blob:` / `child-src blob:` — not used by the cache viewer, which shows the page from `srcdoc`.
 
 ## Accessibility
 

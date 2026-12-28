@@ -1552,6 +1552,68 @@ describe("the cached copy in the preview frame", () => {
     }));
     expect(framed.querySelectorAll("frame").length).toBe(0);
   });
+
+  // DOMParser leaves a declarative shadow root as a <template>; the frame turns it into part of the page.
+  it("closes the links and frames of declarative shadow roots too, nested ones included", async () => {
+    const page = parsed(await previewCached({ content: hbs("").replace("<p>body</p>",
+      '<div><template shadowrootmode="open"><a id="s1" target="_blank" rel="opener" href="https://x/">x</a>' +
+      '<iframe id="i1" src="f.html" sandbox="allow-popups"></iframe><object id="o1"></object><embed id="e1">' +
+      '<div><template shadowrootmode="closed"><a id="s2" href="https://x/" rel="opener">y</a></template></div>' +
+      '</template></div>'), url: "https://wiki.example.com/page.html" }));
+    const outer = page.querySelector("template").content;
+    const inner = outer.querySelector("template").content;
+    const tokens = a => a.getAttribute("rel").split(/\s+/).sort();
+    expect(tokens(outer.querySelector("#s1"))).toEqual(["noopener", "noreferrer"]);
+    expect(outer.querySelector("#i1").getAttribute("sandbox")).toBe("");
+    expect(outer.querySelectorAll("object, embed").length).toBe(0);
+    expect(tokens(inner.querySelector("#s2"))).toEqual(["noopener", "noreferrer"]);
+  });
+
+  // Serialised markup can parse differently from the tree it was written from: what follows
+  // this prefix is the text of a <style> the first time and elements the second.
+  const REPARSED = "<form><math><mtext></form><form><mglyph><style></math>";
+
+  it("keeps links closed in the document as the frame parses it", async () => {
+    const page = parsed(await previewCached({ content: hbs("").replace("<p>body</p>",
+      REPARSED + '<a id="m" target="_blank" rel="opener" href="https://x/">x</a><object id="o"></object><iframe id="f" src="y"></iframe>'),
+      url: "https://wiki.example.com/page.html" }));
+    expect(page.getElementById("m").getAttribute("rel").split(/\s+/).sort()).toEqual(["noopener", "noreferrer"]);
+    expect(page.getElementById("o")).toBeNull();
+    expect(page.getElementById("f").getAttribute("sandbox")).toBe("");
+  });
+
+  // Browsers split rel on ASCII white space only, so this is one unknown token to them.
+  it("does not take a no-break space to separate the tokens of rel", async () => {
+    const page = parsed(await previewCached({ content: hbs("").replace("<p>body</p>",
+      REPARSED + '<a id="m" target="w" rel="noopener&nbsp;noreferrer" href="https://x/">x</a>'),
+      url: "https://wiki.example.com/page.html" }));
+    const tokens = page.getElementById("m").getAttribute("rel").split(/[\t\n\f\r ]+/);
+    expect(tokens).toContain("noopener");
+    expect(tokens).toContain("noreferrer");
+  });
+
+  // A Blob made from a string is UTF-8. Labelled otherwise, the frame would read another text than
+  // the one lockHtml checked.
+  it("labels the frame's document as UTF-8, whatever charset the document had", async () => {
+    await previewCached({ content: "<p>x</p>", charset: "ISO-2022-JP", url: "https://wiki.example.com/page.html" });
+    expect(URL.createObjectURL.mock.calls[0][0].type).toBe("text/html;charset=utf-8");
+  });
+
+  it("shows no frame when the links cannot be closed", async () => {
+    const parse = DOMParser.prototype.parseFromString;
+    // every parse of the cached copy finds a link with an opener again
+    const spy = vi.spyOn(DOMParser.prototype, "parseFromString")
+      .mockImplementation(function (text, type) {
+        return parse.call(this, text.includes("cached-marker") ? '<a rel="opener" href="x">cached-marker</a>' : text, type);
+      });
+    try {
+      await expect(previewCached({ content: "<p>cached-marker</p>", url: "https://wiki.example.com/page.html" })).rejects.toThrow();
+      expect(document.querySelector("#fs-pv-stage iframe")).toBeNull();
+      expect(document.querySelector("#fs-pv-stage .fs-pv-msg.is-error")).not.toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("the filter buttons the help text describes", () => {
