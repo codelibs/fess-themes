@@ -242,6 +242,19 @@ describe("attach: relative URLs of the cached copy", () => {
     expect(tokens("a5")).toEqual(["noopener", "noreferrer"]);
   });
 
+  it("opens links that leave the page in a new tab and keeps in-page ones in the frame", async () => {
+    const { doc } = await cachedDoc(hbs(
+      '<a id="abs" href="https://example.com/a">a</a><a id="rel" href="b.html">b</a>' +
+      '<a id="self" target="_self" href="/c">c</a><a id="frag" href="#main">m</a><a id="name">n</a>' +
+      '<map><area id="area" href="d.html"></map>'));
+    for (const id of ["abs", "rel", "self", "area"]) {
+      expect(doc.getElementById(id).getAttribute("target")).toBe("_blank");
+    }
+    for (const id of ["frag", "name"]) {
+      expect(doc.getElementById(id).hasAttribute("target")).toBe(false);
+    }
+  });
+
   it("also covers SVG anchors, which keep their address in xlink:href", async () => {
     const { doc } = await cachedDoc(hbs(
       '<svg xmlns:xlink="http://www.w3.org/1999/xlink"><a id="s1" xlink:href="https://x/" target="_blank" rel="opener">' +
