@@ -62,6 +62,31 @@ describe.each(themes)("advanced search site value [%s]", (theme) => {
     expect(submit(again.navigate)).toBe(q);
   });
 
+  it.each([
+    "NOT (site:a OR site:b) fess",
+    "x NOT (a OR b)",
+    "! site:a fess",
+    "! (site:a OR site:b) fess",
+    "site:(/a OR /b) fess",
+    'x (owner:"a (b" OR title:c) y',
+    "site:a OR site:b",
+    'fess OR filetype:"word"',
+    "owner:alice OR report",
+    'filetype:"zip" report',
+  ])("leaves a query the form cannot take apart as it is: %s", async (q) => {
+    const { navigate } = await open(q);
+    expect(value("adv-all")).toBe(q);
+    expect(value("adv-site")).toBe("");
+    expect(value("adv-none")).toBe("");
+    expect(submit(navigate)).toBe(q);
+  });
+
+  it("keeps a second site in all-words instead of dropping the first", async () => {
+    await open("site:a site:b");
+    expect(value("adv-site")).toBe("a");
+    expect(value("adv-all")).toBe("site:b");
+  });
+
   it("keeps a quoted site in one piece among the other conditions", async () => {
     await open('fess "exact words" NOT old site:"smb://srv/My Documents/"');
     expect(value("adv-site")).toBe("smb://srv/My Documents/");
