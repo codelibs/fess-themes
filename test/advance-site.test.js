@@ -69,4 +69,14 @@ describe.each(themes)("advanced search site value [%s]", (theme) => {
     expect(value("adv-exact")).toBe("exact words");
     expect(value("adv-none")).toBe("old");
   });
+
+  it.each(['NOT site:"a b" fess', "fess NOT site:example.com", 'NOT filetype:"word" fess', 'NOT "old draft" fess', 'NOT title:"old draft" fess', 'NOT label:"x y" fess'])(
+    "keeps a negated condition with its NOT: %s",
+    async (q) => {
+      const { navigate } = await open(q);
+      expect(value("adv-all")).toBe(q);
+      expect(value("adv-site")).toBe("");
+      expect(submit(navigate)).toBe(q);
+    },
+  );
 });

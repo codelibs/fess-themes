@@ -1138,9 +1138,10 @@ describe("preview content", () => {
     const frame = document.querySelector("#fs-pv-stage iframe");
     expect(frame.getAttribute("sandbox")).toBe("allow-popups allow-popups-to-escape-sandbox");
     expect(frame.getAttribute("sandbox")).not.toMatch(/allow-scripts|allow-same-origin/);
-    const html = await URL.createObjectURL.mock.calls[0][0].text();
-    // the page's CSP (base-uri 'self') would refuse a <base> on the document's own address, so the frame gets none
-    expect(html).toBe("<html><head></head><body>hi</body></html>");
+    // srcdoc, not a blob: URL, which such a frame may not navigate to, so no link within the page would work
+    expect(frame.hasAttribute("src")).toBe(false);
+    const copy = new DOMParser().parseFromString(frame.getAttribute("srcdoc"), "text/html");
+    expect(copy.body.textContent).toBe("hi");
     expect(flow.get.mock.calls.some(c => c[0] === "/cache/c1")).toBe(true);
   });
 
@@ -1559,47 +1560,38 @@ describe("the cached copy in the preview frame", () => {
     flow.mod.runFromUrl();
     await settle();
     await select(0);
-    expect(document.querySelector("#fs-pv-stage iframe")).not.toBeNull();
-    return URL.createObjectURL.mock.calls[0][0].text();
+    return document.querySelector("#fs-pv-stage iframe").getAttribute("srcdoc");
   }
   // What /api/v2/cache returns: cache.hbs puts the document's url_link in a <base> before the banner.
   const hbs = base => `<!DOCTYPE html>\n<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">\n${base}\n<div>banner</div>\n<img src="pic.png"><a href="next.html">next</a>\n<p>body</p>`;
 
-  it("is given no <base> that points at another origin: the page's CSP (base-uri 'self') would refuse it with a console error", async () => {
-    for (const href of ["file://data/share/doc.html", "file://///srv/share/doc.html", "http://wiki.example.com/dir/page.html", "https://other.example.org:8443/x/", "smb://srv/share/doc.html"]) {
-      const tag = `<base href="${href}">`;
-      const html = await previewCached({ content: hbs(tag), url: href });
-      expect(html, href).not.toMatch(/<base[^>]*href/i);
-      // everything else is the document: same relative links and images as before
+  it("is given no <base>: the CSP would refuse it, so relative URLs are resolved against the document's address", async () => {
+    const own = `${window.location.origin}/wiki/page.html`;
+    for (const href of [own, "file://data/share/doc.html", "file://///srv/share/doc.html", "http://wiki.example.com/dir/page.html", "https://other.example.org:8443/x/", "smb://srv/share/doc.html"]) {
+      const html = await previewCached({ content: hbs(`<base href="${href}">`), url: href });
+      expect(html, href).not.toMatch(/<base\b/i);
       const page = new DOMParser().parseFromString(html, "text/html");
       expect(page.querySelector("a").getAttribute("href"), href).toBe(new URL("next.html", href).href);
-      expect(page.querySelector("img").getAttribute("src"), href).toBe("pic.png");
+      // left relative, it would be asked from Fess itself
+      expect(page.querySelector("img").getAttribute("src"), href).toBe(new URL("pic.png", href).href);
       expect(page.body.textContent, href).toContain("banner");
       expect(page.body.textContent, href).toContain("body");
     }
   });
 
-  it("drops a base the document carries itself, whatever its spelling, and keeps the rest of the tag", async () => {
+  it("drops a base the document carries itself, whatever its spelling", async () => {
     const content = `<html><head><BASE HREF='http://wiki.example.com/' target="_blank"><base href=http://other.example.org/x/><base target="_top"></head><body><a href="a.html">a</a></body></html>`;
     const html = await previewCached({ content, url: "http://wiki.example.com/" });
-    expect(html).not.toMatch(/<base[^>]*\shref/i);
-    expect(html).toContain('<base target="_blank">');
-    expect(html).toContain('<base target="_top">');
+    expect(html).not.toMatch(/<base\b/i);
     expect(new DOMParser().parseFromString(html, "text/html").querySelector("a").getAttribute("href")).toBe("http://wiki.example.com/a.html");
   });
 
-  it("keeps a <base> on the page's own origin, which the CSP allows, so its relative links and images still resolve", async () => {
-    const own = `${window.location.origin}/wiki/page.html`;
-    const content = hbs(`<base href="${own}">`);
-    const html = await previewCached({ content, url: own });
-    expect(new DOMParser().parseFromString(html, "text/html").querySelector("base").getAttribute("href")).toBe(own);
-    expect(html).toContain(`<base href="${own}">`);
-  });
-
-  it("adds a base from the document's URL only when it is on the page's own origin and the HTML has none", async () => {
-    const own = `${window.location.origin}/wiki/page.html`;
-    expect(await previewCached({ content: "<html><head></head><body>x</body></html>", url: own })).toBe(`<html><head><base href="${own}"></head><body>x</body></html>`);
-    expect(await previewCached({ content: "<html><head></head><body>x</body></html>", url: "https://wiki.example.com/page.html" })).toBe("<html><head></head><body>x</body></html>");
+  // A srcdoc document would otherwise tell what it asks for the search page's address, query included.
+  it("sends no referrer, whatever the document declares", async () => {
+    const content = '<html><head><meta name="referrer" content="unsafe-url"></head><body><img src="p.png" referrerpolicy="unsafe-url"></body></html>';
+    const page = new DOMParser().parseFromString(await previewCached({ content, url: "https://wiki.example.com/page.html" }), "text/html");
+    expect([...page.querySelectorAll('meta[name="referrer"]')].map(m => m.getAttribute("content"))).toEqual(["no-referrer"]);
+    expect(page.querySelector("img").hasAttribute("referrerpolicy")).toBe(false);
   });
 
   const parsed = html => new DOMParser().parseFromString(html, "text/html");
@@ -1640,8 +1632,8 @@ describe("the cached copy in the preview frame", () => {
     const page = parsed(html);
     expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
     for (const id of ["f1", "f2", "f3"]) expect(page.getElementById(id).getAttribute("sandbox"), id).toBe("");
-    expect(page.getElementById("f1").getAttribute("src")).toBe("frame.html");
-    expect(page.getElementById("f2").getAttribute("srcdoc")).toContain("rel=opener");
+    expect(page.getElementById("f1").getAttribute("src")).toBe("https://wiki.example.com/frame.html");
+    expect(page.getElementById("f2").hasAttribute("srcdoc")).toBe(false);
     expect(page.querySelectorAll("object, embed, param").length).toBe(0);
     expect(page.getElementById("p").textContent).toBe("before");
     expect(page.getElementById("after").textContent).toBe("after");
@@ -1691,14 +1683,7 @@ describe("the cached copy in the preview frame", () => {
     expect(tokens).toContain("noreferrer");
   });
 
-  // A Blob made from a string is UTF-8. Labelled otherwise, the frame would read another text than
-  // the one lockHtml checked.
-  it("labels the frame's document as UTF-8, whatever charset the document had", async () => {
-    await previewCached({ content: "<p>x</p>", charset: "ISO-2022-JP", url: "https://wiki.example.com/page.html" });
-    expect(URL.createObjectURL.mock.calls[0][0].type).toBe("text/html;charset=utf-8");
-  });
-
-  // The frame can load nothing but its own blob:, so a link followed in place blanks the pane.
+  // The frame can load no other page, so a link followed in place blanks the pane.
   const page = async (links, env = {}) => parsed(await previewCached({ content: hbs("").replace("<p>body</p>", links), url: "https://wiki.example.com/dir/page.html", ...env }));
   const link = (doc_, id) => [doc_.getElementById(id).getAttribute("href") ?? doc_.getElementById(id).getAttribute("xlink:href"), doc_.getElementById(id).getAttribute("target")];
 
@@ -1715,40 +1700,31 @@ describe("the cached copy in the preview frame", () => {
     for (const id of ["rel", "root", "abs", "mail", "area", "svg"]) expect(relOf(out, id), id).toEqual(["noopener", "noreferrer"]);
   });
 
-  it("keeps a link within the page in the frame, whatever <base target> says", async () => {
+  it("points a link within the page at the frame's own document, whatever <base target> says", async () => {
     const out = await page('<base target="_blank"><a id="frag" href="#section" target="_blank">f</a><a id="empty" href="">e</a><p id="section">s</p>');
-    expect(link(out, "frag")).toEqual(["#section", "_self"]);
-    // an empty href would load the frame's blob: again, which the sandbox refuses
-    expect(link(out, "empty")).toEqual(["#", "_self"]);
+    // "#section" alone resolves against the address of the page around the frame
+    expect(link(out, "frag")).toEqual(["about:srcdoc#section", null]);
+    expect(link(out, "empty")).toEqual(["about:srcdoc#", null]);
   });
 
   it("adds no target to a script link, to a form, or to an anchor that is not a link", async () => {
     const out = await page('<a id="js" href="javascript:alert(1)">j</a><a id="tab" href="java&#9;script:alert(1)">t</a><a id="name" name="n">n</a>' +
       '<form id="f" action="post.cgi"><button formaction="other.cgi">go</button></form>');
     for (const id of ["js", "tab", "name", "f"]) expect(out.getElementById(id).getAttribute("target"), id).toBeNull();
-    expect(out.getElementById("f").getAttribute("action")).toBe("post.cgi");
+    expect(out.getElementById("f").getAttribute("action")).toBe("https://wiki.example.com/dir/post.cgi");
   });
 
   it("leaves a relative link as it is when there is no address to resolve it against", async () => {
     const out = await page('<a id="rel" href="other.html">r</a>', { url: "" });
-    expect(link(out, "rel")).toEqual(["other.html", null]);
-  });
-
-  it("opens every link in a new tab under a <base> the CSP allows, which its relative links and #fragments resolve against", async () => {
-    const own = `${window.location.origin}/wiki/page.html`;
-    const out = parsed(await previewCached({ content: hbs(`<base href="${own}">`).replace("<p>body</p>", '<a id="frag" href="#s">f</a><a id="rel" href="o.html">r</a>'), url: own }));
-    expect(link(out, "frag")).toEqual(["#s", "_blank"]);
-    expect(link(out, "rel")).toEqual(["o.html", "_blank"]);
+    expect(link(out, "rel")).toEqual(["other.html", "_blank"]);
   });
 
   it("wraps the cache notice, whose address has no break of its own, without touching the rest of the page", async () => {
     const banner = '<div style="border:1px solid #999;margin:5px -1px;padding:0;">\n<div id="notice" style="color:#000;background:#ddd;padding:5px;">This is a cache of http://wiki.example.com/a/very/long/address</div>\n</div>';
     const out = await page('<p id="body">body</p>', { content: hbs("").replace("<div>banner</div>", banner).replace("<p>body</p>", '<p id="body">body</p>') });
-    const style = out.getElementById("notice").getAttribute("style");
-    expect(style).toContain("background:#ddd");
-    expect(style.match(/overflow-wrap:\s*anywhere/g)).toHaveLength(1);
-    expect(out.getElementById("body").getAttribute("style")).toBeNull();
-    expect(out.body.getAttribute("style")).toBeNull();
+    const rule = [...out.querySelectorAll("style")].map(n => n.textContent).join("").match(/([^{}]+)\{\s*overflow-wrap:\s*anywhere\s*\}/);
+    expect([...out.querySelectorAll(rule[1].trim())].map(n => n.id)).toEqual(["notice"]);
+    expect(out.getElementById("notice").getAttribute("style")).toContain("background:#ddd");
   });
 
   it("shows no frame when the links cannot be closed", async () => {

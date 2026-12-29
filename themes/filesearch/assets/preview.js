@@ -12,6 +12,7 @@
 // textContent, and an image is an <img> on the same-origin go/ URL.
 
 import * as api from "./api.js";
+import { resolveRelativeUrls } from "./cache.js";
 import { t, getLocale } from "./i18n.js";
 import { formatFileSize, formatDate } from "./format.js";
 import { el, clear } from "./dom.js";
@@ -46,136 +47,8 @@ function highlightTerms(ctx) {
 /** The go/ address of a hit's original, or "#" when its scheme may not be linked. */
 const goUrlOf = (doc, ctx) => ctx.buildGoUrl(doc.url_link || doc.url || "", doc.doc_id, ctx.queryId, ctx.index, ctx.requestedTime);
 
-/** Whether the page's CSP (base-uri 'self') lets a <base> point at `url`: only its own origin. */
-function isOwnOrigin(url) {
-  try {
-    const origin = new URL(url).origin;
-    return origin !== "null" && origin === window.location.origin;
-  } catch { return false; }
-}
-
-/**
- * The cached HTML as the frame should get it. The frame inherits the page's CSP, whose
- * base-uri 'self' makes the browser refuse a <base href> on any other origin ("Refused to set
- * the document base URI") and ignore it. Fess puts the document's own address in one
- * (cache.hbs), so every preview logged that error. That href is taken out here, which changes
- * nothing the page shows (it was never applied) and keeps the rest of the tag, such as
- * target. A <base> on the page's own origin is kept, and `url` is added as one when the HTML
- * has none and is on that origin too.
- */
-function frameHtml(html, url) {
-  let out = html.replace(/<base\b[^>]*>/gi, tag => {
-    const kept = tag.replace(/\s+href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i, (attr, dq, sq, bare) => (isOwnOrigin(dq ?? sq ?? bare) ? attr : ""));
-    return /^<base\s*\/?>$/i.test(kept) ? "" : kept;
-  });
-  if (url && !/<base\b/i.test(out) && isOwnOrigin(url)) {
-    const safe = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const tag = '<base href="' + safe + '">';
-    out = /<head\b[^>]*>/i.test(out) ? out.replace(/<head\b[^>]*>/i, m => m + tag) : tag + out;
-  }
-  return out;
-}
-
-/**
- * Every element of a parsed document, those in <template> contents included: DOMParser
- * leaves a declarative shadow root as a template, and the frame attaches it to the page.
- */
-function allElements(root, found = []) {
-  root.querySelectorAll("*").forEach(node => {
-    found.push(node);
-    if (node.localName === "template" && node.content) allElements(node.content, found);
-  });
-  return found;
-}
-
-const LINK_ELEMENTS = ["a", "area", "form"];
-const DROPPED_ELEMENTS = ["object", "embed", "frame"];
-
-/** The tokens of rel as browsers split them: on ASCII white space, not on all that \s matches. */
-const relTokens = node => (node.getAttribute("rel") || "").split(/[\t\n\f\r ]+/).filter(Boolean);
-
-/**
- * Point a link of the cached copy somewhere the frame survives: its blob: document can load no other page, so one
- * followed in place blanks the pane. A link that leaves opens a new tab; its relative address cannot resolve against
- * the blob: URL, so it is resolved against the page's, unless a <base> was kept, which the browser resolves it
- * against (a "#fragment" leaves then too). A link within the page stays, whatever a <base target> says.
- */
-function aimLink(node, pageUrl, hasBase) {
-  const name = node.hasAttribute("href") ? "href" : "xlink:href";
-  const value = node.getAttribute(name);
-  if (value === null) return;
-  if (!hasBase && /^\s*(#|$)/.test(value)) {
-    // An empty address would load the blob: again, which the sandbox refuses; "#" stays in the document.
-    if (!value.trim()) node.setAttribute(name, "#");
-    node.setAttribute("target", "_self");
-    return;
-  }
-  let url;
-  try { url = new URL(value, hasBase ? window.location.href : pageUrl || undefined); } catch { return; }
-  if (url.protocol === "javascript:") return;
-  if (!hasBase && !/^\s*[a-z][a-z0-9+.-]*:/i.test(value)) node.setAttribute(name, url.href);
-  node.setAttribute("target", "_blank");
-}
-
-/** The notice cache.hbs puts first names the document's address, which has no place to break: let it wrap. */
-function wrapNotice(doc) {
-  const notice = doc.body?.querySelector(":scope > div:first-child > div:first-child");
-  const style = notice?.getAttribute("style") || "";
-  if (notice && !/overflow-wrap/i.test(style)) notice.setAttribute("style", style + ";overflow-wrap:anywhere");
-}
-
-/** One pass of lockHtml over a parsed copy of the document. */
-function rewriteLocked(html, pageUrl) {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const hasBase = !!doc.querySelector("base[href]");
-  wrapNotice(doc);
-  allElements(doc).forEach(node => {
-    if (node.localName === "iframe") node.setAttribute("sandbox", "");
-    else if (DROPPED_ELEMENTS.includes(node.localName)) node.remove();
-    else if (LINK_ELEMENTS.includes(node.localName)) {
-      const tokens = relTokens(node).filter(token => token.toLowerCase() !== "opener");
-      ["noopener", "noreferrer"].forEach(token => {
-        if (!tokens.some(existing => existing.toLowerCase() === token)) tokens.push(token);
-      });
-      node.setAttribute("rel", tokens.join(" "));
-      if (node.localName !== "form") aimLink(node, pageUrl, hasBase);
-    }
-  });
-  return (doc.doctype ? "<!DOCTYPE " + doc.doctype.name + ">" : "") + doc.documentElement.outerHTML;
-}
-
-/** Whether the document is still locked when it is parsed again, as the frame parses it. */
-function isLocked(html) {
-  return allElements(new DOMParser().parseFromString(html, "text/html")).every(node => {
-    if (node.localName === "iframe") return node.getAttribute("sandbox") === "";
-    if (DROPPED_ELEMENTS.includes(node.localName)) return false;
-    if (!LINK_ELEMENTS.includes(node.localName)) return true;
-    const rel = relTokens(node).map(token => token.toLowerCase());
-    return rel.includes("noopener") && rel.includes("noreferrer") && !rel.includes("opener");
-  });
-}
-
-/**
- * The cached HTML with its links closed and aimed (aimLink) and its nested frames locked. The preview frame lets
- * popups escape its sandbox (allow-popups-to-escape-sandbox), so a cached
- * <a target="_blank" rel="opener"> would open an unsandboxed window that keeps a reference to
- * the page: every a/area/form gets rel="noopener noreferrer" (an "opener" token is replaced,
- * others such as nofollow are kept; SVG anchors are included). A frame inside the cached page
- * inherits this frame's sandbox, popup escape included, and loads a document that cannot be
- * rewritten here, so nested iframes get an empty sandbox and object, embed and frame elements
- * are removed (as cache.js does). <template> contents are treated the same (allElements). The
- * HTML is parsed into a detached document: nothing is inserted into the page and nothing is
- * loaded or run. Serialised markup can parse differently from the tree it came from, so the
- * result is checked and rewritten again; after three passes it is not shown at all.
- */
-function lockHtml(html, pageUrl) {
-  let out = html;
-  for (let pass = 0; pass < 3; pass++) {
-    out = rewriteLocked(out, pageUrl);
-    if (isLocked(out)) return out;
-  }
-  throw new Error("the cached document cannot be shown safely");
-}
+/** cache.hbs puts a notice first that names the document's address, which has no place to break: let it wrap. */
+const NOTICE_STYLE = "<style>body > div:first-child > div:first-child { overflow-wrap: anywhere }</style>";
 
 export function createPreview({ workspace, root }) {
   const q = sel => root.querySelector(sel);
@@ -296,10 +169,11 @@ export function createPreview({ workspace, root }) {
     }
   }
 
-  function frame({ src, sandbox, title }) {
+  function frame({ src, srcdoc, sandbox, title }) {
     const f = el("iframe", { className: "fs-pv-frame", attrs: { title, referrerpolicy: "no-referrer" } });
     if (sandbox != null) f.setAttribute("sandbox", sandbox);
-    f.setAttribute("src", src);
+    if (srcdoc != null) f.setAttribute("srcdoc", srcdoc);
+    else f.setAttribute("src", src);
     return f;
   }
 
@@ -308,9 +182,9 @@ export function createPreview({ workspace, root }) {
     if (decision.kind === "cache") {
       const hq = highlightTerms(ctx);
       const env = await api.get("/cache/" + encodeURIComponent(doc.doc_id), hq.length ? { hq } : undefined, { signal });
-      const html = lockHtml(frameHtml(env.content || "", env.url || ""), env.url || "");
-      // UTF-8 whatever the document was: a Blob made from a string is encoded that way.
-      return { type: "cache", blob: new Blob([html], { type: "text/html;charset=utf-8" }) };
+      // As the cache view shows it: links closed and aimed, nested frames locked, no referrer, and relative
+      // URLs resolved against the document's address. It throws when the copy cannot be shown safely.
+      return { type: "cache", html: resolveRelativeUrls(NOTICE_STYLE + (env.content || ""), env.url || null) };
     }
     if (decision.kind === "pdf") return { type: "pdf", blob: await fetchPdfBlob(goHref, signal) };
     if (decision.kind === "text") return { type: "text", ...(await fetchText(goHref, signal)) };
@@ -321,9 +195,9 @@ export function createPreview({ workspace, root }) {
     clear(stage);
     if (result.type === "cache") {
       revoke();
-      blobUrl = URL.createObjectURL(result.blob);
-      // No allow-scripts and no allow-same-origin: crawled HTML is untrusted.
-      stage.appendChild(frame({ src: blobUrl, sandbox: "allow-popups allow-popups-to-escape-sandbox", title: t("fs.preview_title") }));
+      // No allow-scripts and no allow-same-origin: crawled HTML is untrusted. srcdoc, not a blob: URL,
+      // for the reasons given in cache.js.
+      stage.appendChild(frame({ srcdoc: result.html, sandbox: "allow-popups allow-popups-to-escape-sandbox", title: t("fs.preview_title") }));
     } else if (result.type === "pdf") {
       revoke();
       blobUrl = URL.createObjectURL(result.blob);
