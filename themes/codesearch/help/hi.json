@@ -6,6 +6,11 @@
       "html": "<p>खोजने के लिए, खोज बॉक्स में अपनी क्वेरी टाइप करें और Enter दबाएँ (या \"खोजें\" बटन पर क्लिक करें)।</p><p>डिफ़ॉल्ट रूप से कई शब्द AND से जोड़े जाते हैं। उदाहरण के लिए, <code>open source</code> उन दस्तावेज़ों को ढूँढता है जिनमें \"open\" और \"source\" दोनों हों।</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "कोड क्वालिफ़ायर",
+      "html": "<p>परिणाम सीमित करने के लिए अपने शब्दों के साथ क्वालिफ़ायर जोड़ें। शुरू में <code>-</code> लगाने से मेल खाने वाली चीज़ें हट जाती हैं, जैसे <code>-lang:java</code>।</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">क्वालिफ़ायर</th><th scope=\"col\">किससे मेल खाता है</th><th scope=\"col\">उदाहरण</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>रिपॉज़िटरी का पूरा नाम</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>संगठन का पूरा नाम</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>वे फ़ाइलें जिनका पथ इस मान से शुरू होता है; दोहरे उद्धरण चिह्नों में ठीक वही पथ</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>फ़ाइल का पूरा नाम; <code>*</code> और <code>?</code> वाइल्डकार्ड हैं</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>भाषा छोटे अक्षरों में, जैसी भाषा फ़िल्टर में दिखती है</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "खोज ऑपरेटर",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">ऑपरेटर</th><th scope=\"col\">विवरण</th><th scope=\"col\">उदाहरण</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>दोनों शब्द होने चाहिए</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>कोई भी एक शब्द हो सकता है</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>शब्द को बाहर रखें</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>सटीक वाक्यांश</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>किसी साइट तक सीमित करें</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>किसी फ़ाइल प्रकार तक सीमित करें</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "फ़ेसेट फ़िल्टर",
-      "html": "<p>लेबल, समय अवधि, फ़ाइल आकार या फ़ाइल प्रकार के अनुसार अपनी खोज को सीमित करने के लिए साइडबार के फ़ेसेट का उपयोग करें। किसी फ़ेसेट आइटम को लागू करने के लिए उस पर क्लिक करें, और उसे हटाने के लिए परिणामों के ऊपर दिए गए चिप पर क्लिक करें।</p>"
+      "html": "<p>रिपॉज़िटरी, भाषा, संगठन या पथ / फ़ाइल नाम के अनुसार परिणाम सीमित करने के लिए साइडबार का उपयोग करें। छोटी स्क्रीन पर इसे फ़िल्टर बटन से खोलें। कोई मान चुनने पर वह आपकी क्वेरी में जुड़ जाता है और परिणामों के ऊपर चिप के रूप में दिखता है; उसे हटाने के लिए चिप पर × दबाएँ।</p>"
     },
     {
       "id": "shortcuts",

@@ -27,8 +27,11 @@ function showView(id) {
       const heading = el.querySelector("h1, h2, h3");
       const target = heading || el;
       if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-      // Defer focus so the element is visible before receiving focus.
-      Promise.resolve().then(() => target.focus({ preventScroll: true }));
+      // Defer focus so the element is visible before receiving focus. A dialog the view has opened
+      // meanwhile (the login the profile asks for) keeps it.
+      Promise.resolve().then(() => {
+        if (!document.querySelector(".modal.show")) target.focus({ preventScroll: true });
+      });
     } else {
       el.setAttribute("hidden", "");
       // The profile view is rebuilt on every visit. Drop its password form when leaving it,
@@ -519,6 +522,14 @@ function attachShell() {
     if (scrim) scrim.hidden = true;
   }
 
+  // The open drawer is in front of a scrim, and it comes before its button in the page: without
+  // this, Tab goes on to the controls behind the scrim.
+  function focusFacetRail() {
+    const target = facetRail.querySelector("summary, input, button, a") || facetRail;
+    if (target === facetRail) facetRail.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+  }
+
   // Filters button (shown at <=960px only): opens the facet rail as a drawer. Opening it
   // closes the Ask drawer, and the Ask toggle below closes the rail, so only one is open.
   facetToggle?.addEventListener("click", () => {
@@ -527,6 +538,13 @@ function attachShell() {
     facetRail?.classList.toggle("is-open", open);
     facetToggle.setAttribute("aria-expanded", String(open));
     if (scrim) scrim.hidden = !open;
+    if (open) focusFacetRail();
+  });
+  // Focus moved on out of the open drawer: close it, rather than leave the focus under the scrim.
+  // An ancestor taking it is no move elsewhere: a click on the drawer's own text does that.
+  facetRail?.addEventListener("focusout", ev => {
+    const next = ev.relatedTarget;
+    if (facetRail.classList.contains("is-open") && next && !facetRail.contains(next) && !next.contains(facetRail)) closeDrawers();
   });
   document.addEventListener("keydown", ev => {
     if (ev.key !== "Escape" || !facetRail?.classList.contains("is-open")) return;

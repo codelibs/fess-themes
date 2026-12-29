@@ -135,6 +135,44 @@ describe("codesearch: the Filters button", () => {
     expect(scrim.hidden).toBe(false);
   });
 
+  it("takes the focus into the rail, which comes before the button in the page", () => {
+    rail.insertAdjacentHTML("beforeend", "<details class=\"facet-group\"><summary>Repository</summary></details>");
+    toggle.focus();
+    toggle.click();
+    expect(document.activeElement).toBe(rail.querySelector("summary"));
+  });
+
+  it("takes the focus itself when it holds no filter", () => {
+    toggle.focus();
+    toggle.click();
+    expect(document.activeElement).toBe(rail);
+  });
+
+  it("closes when the focus moves out of it, rather than leave the focus behind the scrim", () => {
+    toggle.click();
+    document.getElementById("help-link").focus();
+    expect(railOpen()).toBe(false);
+    expect(scrim.hidden).toBe(true);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("stays open while the focus moves inside it", () => {
+    rail.insertAdjacentHTML("beforeend", "<input id=\"a\"><input id=\"b\">");
+    toggle.click();
+    document.getElementById("b").focus();
+    expect(railOpen()).toBe(true);
+  });
+
+  it("stays open when an ancestor takes the focus, as on a click on the drawer's own text", () => {
+    toggle.click();
+    const view = document.getElementById("results-view");
+    view.removeAttribute("hidden");
+    view.setAttribute("tabindex", "-1");
+    view.focus();
+    expect(document.activeElement).toBe(view);
+    expect(railOpen()).toBe(true);
+  });
+
   it("does not touch the Ask drawer's own close button", () => {
     askPanel.classList.add("is-open");
     scrim.hidden = false;
@@ -188,6 +226,39 @@ describe("codesearch: the drawer's stylesheet contract", () => {
 
   it("hides the scrim above 960px", () => {
     expect(declared(".drawer-scrim", "display", "min-width: 961px")).toBe("none");
+  });
+
+  it("takes the closed rail out of the tab order at 960px and below only", () => {
+    expect(declared(".facet-rail:not(.is-open)", "visibility", "max-width: 960px")).toBe("hidden");
+    expect(declared(".facet-rail", "visibility")).toBeNull();
+    expect(declared(".facet-rail:not(.is-open)", "visibility")).toBeNull();
+  });
+});
+
+describe("codesearch: a guest opening the profile", () => {
+  it("is left in the login dialog the page asks for, not on the view behind it", async () => {
+    app.detach();
+    resetDom();
+    setLocation("/profile");
+    // compat.js is not loaded here: a double of the dialog it opens, which focuses the first field
+    vi.stubGlobal("bootstrap", {
+      Modal: {
+        getOrCreateInstance: (modal) => ({
+          show() {
+            modal.classList.add("show");
+            modal.querySelector("input").focus();
+          },
+          hide() {},
+        }),
+      },
+    });
+    try {
+      app = await bootApp(THEME, { features: {}, notifications: {} });
+      expect(document.getElementById("profile-view").hidden).toBe(false);
+      expect(document.activeElement.id).toBe("login-username");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

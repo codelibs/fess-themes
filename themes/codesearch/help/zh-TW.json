@@ -6,6 +6,11 @@
       "html": "<p>要進行搜尋，請在搜尋框中輸入查詢內容，然後按 Enter 鍵（或點擊「搜尋」按鈕）。</p><p>多個詞預設以 AND 組合。例如，<code>open source</code> 會找出同時包含「open」和「source」的文件。</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "程式碼限定詞",
+      "html": "<p>在搜尋詞中加入限定詞可縮小結果範圍。開頭加上 <code>-</code> 表示排除符合的項目，例如 <code>-lang:java</code>。</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">限定詞</th><th scope=\"col\">比對內容</th><th scope=\"col\">範例</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>完整的存放庫名稱</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>完整的組織名稱</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>路徑以該值開頭的檔案；加上雙引號時只比對該路徑</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>完整的檔案名稱；<code>*</code> 和 <code>?</code> 為萬用字元</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>小寫的語言名稱，與「語言」篩選器中列出的相同</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "搜尋運算子",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">運算子</th><th scope=\"col\">說明</th><th scope=\"col\">範例</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>兩個詞都必須出現</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>任一詞出現即可</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>排除該詞</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>完全符合的片語</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>限定網站</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>限定檔案類型</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "分面篩選",
-      "html": "<p>使用側邊欄的分面，可依標籤、時間範圍、檔案大小或檔案類型縮小搜尋範圍。點擊分面項目即可套用，點擊結果上方的篩選標記即可移除。</p>"
+      "html": "<p>透過側邊欄可依存放庫、語言、組織或路徑 / 檔案名稱縮小結果範圍。在較窄的螢幕上，請按「篩選」按鈕開啟側邊欄。勾選某個值會將其加入查詢，並在結果上方顯示為標籤；按標籤上的 × 即可移除。</p>"
     },
     {
       "id": "shortcuts",

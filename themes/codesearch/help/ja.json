@@ -6,6 +6,11 @@
       "html": "<p>検索するには、検索ボックスにクエリを入力して Enter キーを押す（または「検索」ボタンをクリックする）だけです。</p><p>複数の単語はデフォルトで AND で結合されます。例えば <code>オープン ソース</code> と入力すると、「オープン」と「ソース」の両方を含むドキュメントが見つかります。</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "コード検索の修飾子",
+      "html": "<p>検索語に修飾子を加えると、結果を絞り込めます。先頭に <code>-</code> を付けると、一致するものを除外します（例: <code>-lang:java</code>）。</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">修飾子</th><th scope=\"col\">一致する対象</th><th scope=\"col\">例</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>リポジトリ名（完全一致）</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>組織名（完全一致）</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>パスが指定値で始まるファイル。二重引用符で囲むと、そのパスと完全一致</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>ファイル名（完全一致）。<code>*</code> と <code>?</code> はワイルドカード</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>言語（「言語」フィルターに表示される小文字の値）</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "検索演算子",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">演算子</th><th scope=\"col\">説明</th><th scope=\"col\">例</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>両方の語を含む</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>いずれかの語を含む</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>その語を除外する</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>完全フレーズ一致</td><td><code>\"全文検索\"</code></td></tr><tr><td><code>site:</code></td><td>サイトを限定する</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>ファイル種別を限定する</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "ファセットフィルター",
-      "html": "<p>サイドバーのファセットを使うと、ラベル、期間、ファイルサイズ、ファイル種別で検索を絞り込めます。ファセット項目をクリックして適用し、結果上部のチップをクリックして解除します。</p>"
+      "html": "<p>サイドバーでは、リポジトリ、言語、組織、パス / ファイル名で結果を絞り込めます。画面が狭い場合は「フィルター」ボタンで開きます。値を選ぶとクエリに追加され、結果の上にチップとして表示されます。解除するにはチップの × を押します。</p>"
     },
     {
       "id": "shortcuts",

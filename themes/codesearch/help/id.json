@@ -6,6 +6,11 @@
       "html": "<p>Untuk mencari, ketik kueri Anda di kotak pencarian lalu tekan Enter (atau klik tombol \"Cari\").</p><p>Beberapa kata digabungkan dengan AND secara default. Misalnya, <code>open source</code> menemukan dokumen yang mengandung \"open\" dan \"source\" sekaligus.</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Kualifikasi Kode",
+      "html": "<p>Tambahkan kualifikasi pada kata pencarian untuk mempersempit hasil. Awalan <code>-</code> mengecualikan yang cocok, misalnya <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Kualifikasi</th><th scope=\"col\">Cocok dengan</th><th scope=\"col\">Contoh</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Nama repositori secara lengkap</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Nama organisasi secara lengkap</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Berkas yang jalurnya diawali nilai tersebut; dalam tanda kutip ganda, persis jalur itu</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>Nama berkas secara lengkap; <code>*</code> dan <code>?</code> adalah karakter pengganti</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Bahasa dalam huruf kecil, seperti yang tercantum di filter Bahasa</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Operator Pencarian",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operator</th><th scope=\"col\">Deskripsi</th><th scope=\"col\">Contoh</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Kedua istilah harus muncul</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Salah satu istilah boleh muncul</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Kecualikan istilah</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Frasa persis</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Batasi ke situs</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Batasi ke jenis berkas</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Filter Faset",
-      "html": "<p>Gunakan faset di bilah samping untuk mempersempit pencarian berdasarkan label, periode waktu, ukuran berkas, atau jenis berkas. Klik item faset untuk menerapkannya, dan klik chip di bagian atas hasil untuk menghapusnya.</p>"
+      "html": "<p>Gunakan bilah samping untuk mempersempit hasil berdasarkan Repositori, Bahasa, Organisasi, atau Jalur / Nama berkas. Pada layar sempit, buka dengan tombol Filter. Mencentang suatu nilai akan menambahkannya ke kueri dan menampilkannya sebagai chip di atas hasil; tekan × pada chip untuk menghapusnya.</p>"
     },
     {
       "id": "shortcuts",

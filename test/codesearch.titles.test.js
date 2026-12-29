@@ -73,7 +73,7 @@ afterEach(() => {
 describe("codesearch: the tab title names every page", () => {
   it("is the site title on the home page", async () => {
     await boot("/");
-    expect(document.title).toBe("Fess Search");
+    expect(document.title).toBe("Fess Code Search");
   });
 
   it("is the query on a search", async () => {
@@ -139,7 +139,7 @@ describe("codesearch: the tab title names every page", () => {
   it("returns to the site title when the visitor goes home", async () => {
     await boot("/search?q=password+reset");
     await goTo("/");
-    expect(document.title).toBe("Fess Search");
+    expect(document.title).toBe("Fess Code Search");
   });
 
   it("gives every route a different title", async () => {

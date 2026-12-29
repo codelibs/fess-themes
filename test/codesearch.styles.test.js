@@ -61,7 +61,7 @@ describe("codesearch: search-match highlight contrast", () => {
 // --muted and --faint are the two quieter text colours (the prompt, the section titles, the line numbers, the
 // execution time, the separators of a result's footer, the label of the popular words, the empty states). In the dark
 // palette --faint was #5c6678: 3.31:1 on --bg and 3.08:1 on --surface, the two surfaces it is painted on (the light
-// palette's --faint is not held to this).
+// palette is checked at the end of this file).
 describe("codesearch: the quiet text colours reach 4.5:1 in the dark palette", () => {
   for (const token of ["--bg", "--surface"]) {
     for (const quiet of ["--muted", "--faint"]) {
@@ -92,5 +92,56 @@ describe("codesearch: the cached copy", () => {
     expect(rule).not.toBeNull();
     expect(rule[1]).toMatch(/width:\s*100%/);
     expect(rule[1]).toMatch(/height:\s*70vh/);
+  });
+});
+
+// The light palette's --faint was #8b97a8: 2.7:1 to 3:1 on the three surfaces.
+describe("codesearch: the quiet text colours reach 4.5:1 in the light palette", () => {
+  for (const token of ["--bg", "--surface", "--raised"]) {
+    for (const quiet of ["--muted", "--faint"]) {
+      it(`${quiet} on ${token} is at least 4.5:1`, () => {
+        expect(ratio(rgb(light[quiet]), rgb(light[token]))).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+
+  it("keeps --faint quieter than --muted", () => {
+    expect(luminance(rgb(light["--faint"]))).toBeGreaterThan(luminance(rgb(light["--muted"])));
+  });
+});
+
+/** The declarations of the first rule whose whole selector is `selector`. */
+function declarations(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`));
+  expect(m, selector).not.toBeNull();
+  return m[1];
+}
+
+describe("codesearch: what the scripts build is styled", () => {
+  // Every class here is set by search.js on the facet rail and the chips; none of them had a rule.
+  it.each([
+    ".facet-group", ".facet-group-label", ".facet-list", ".facet-label", ".facet-check", ".facet-value",
+    ".facet-count", ".active-chips", ".active-chip", ".chip-remove",
+  ])("has a rule for %s", (selector) => {
+    declarations(selector);
+  });
+
+  it("wraps the path of a result instead of cutting off its file name", () => {
+    const rule = declarations(".result-card .result-crumb");
+    expect(rule).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(rule).not.toMatch(/nowrap|ellipsis|hidden/);
+  });
+
+  it("breaks a popular word with no space in it", () => {
+    expect(declarations(".home .home-popular .popular-word")).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it("draws no ring around a whole view that a route has focused", () => {
+    expect(declarations('.view-pane[tabindex="-1"]:focus')).toMatch(/outline:\s*none/);
+  });
+
+  it("shows the labels of the profile's password fields, which profile.js hides", () => {
+    expect(declarations("#profile-view form label.visually-hidden")).toMatch(/position:\s*static\s*!important/);
   });
 });

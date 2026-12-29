@@ -6,6 +6,11 @@
       "html": "<p>Pour effectuer une recherche, saisissez votre requête dans le champ de recherche et appuyez sur Entrée (ou cliquez sur le bouton Rechercher).</p><p>Plusieurs mots sont combinés avec AND par défaut. Par exemple, <code>open source</code> trouve les documents contenant à la fois « open » et « source ».</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Qualificateurs de code",
+      "html": "<p>Ajoutez un qualificateur à vos mots pour affiner les résultats. Un <code>-</code> initial exclut ce qui correspond, par exemple <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Qualificateur</th><th scope=\"col\">Correspond à</th><th scope=\"col\">Exemple</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Nom complet du dépôt</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Nom complet de l'organisation</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Fichiers dont le chemin commence par la valeur ; entre guillemets, exactement ce chemin</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>Nom complet du fichier ; <code>*</code> et <code>?</code> sont des caractères génériques</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Langage en minuscules, tel qu'il figure dans le filtre Langage</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Opérateurs de recherche",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Opérateur</th><th scope=\"col\">Description</th><th scope=\"col\">Exemple</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Les deux termes doivent apparaître</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>L'un ou l'autre des termes peut apparaître</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Exclure le terme</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Expression exacte</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Restreindre à un site</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Restreindre à un type de fichier</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Filtres par facettes",
-      "html": "<p>Utilisez les facettes de la barre latérale pour affiner votre recherche par étiquette, période, taille de fichier ou type de fichier. Cliquez sur un élément de facette pour l'appliquer, et cliquez sur la pastille en haut des résultats pour le supprimer.</p>"
+      "html": "<p>Utilisez la barre latérale pour affiner les résultats par Dépôt, Langage, Organisation ou Chemin / Nom de fichier. Sur un écran étroit, ouvrez-la avec le bouton Filtres. Cocher une valeur l'ajoute à la requête et l'affiche sous forme de pastille au-dessus des résultats ; appuyez sur × sur la pastille pour la retirer.</p>"
     },
     {
       "id": "shortcuts",

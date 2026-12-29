@@ -6,6 +6,11 @@
       "html": "<p>Typ uw zoekopdracht in het zoekvak en druk op Enter (of klik op de knop “Zoeken”) om te zoeken.</p><p>Meerdere woorden worden standaard gecombineerd met AND. <code>open source</code> vindt bijvoorbeeld documenten die zowel “open” als “source” bevatten.</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Codekwalificaties",
+      "html": "<p>Voeg een kwalificatie aan uw zoekwoorden toe om de resultaten te verfijnen. Een <code>-</code> ervoor sluit uit wat overeenkomt, bijvoorbeeld <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Kwalificatie</th><th scope=\"col\">Komt overeen met</th><th scope=\"col\">Voorbeeld</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Volledige naam van de repository</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Volledige naam van de organisatie</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Bestanden waarvan het pad met de waarde begint; tussen dubbele aanhalingstekens precies dat pad</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>Volledige bestandsnaam; <code>*</code> en <code>?</code> zijn jokertekens</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Taal in kleine letters, zoals vermeld in het filter Taal</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Zoekoperatoren",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operator</th><th scope=\"col\">Beschrijving</th><th scope=\"col\">Voorbeeld</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Beide termen moeten voorkomen</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Een van beide termen mag voorkomen</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>De term uitsluiten</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Exacte woordgroep</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Beperken tot een site</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Beperken tot een bestandstype</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Facetfilters",
-      "html": "<p>Gebruik de facetten in de zijbalk om uw zoekopdracht te verfijnen op label, periode, bestandsgrootte of bestandstype. Klik op een facetitem om het toe te passen en klik op de chip boven de resultaten om het te verwijderen.</p>"
+      "html": "<p>Gebruik de zijbalk om de resultaten te verfijnen op Repository, Taal, Organisatie of Pad / Bestandsnaam. Op een smal scherm opent u deze met de knop Filters. Een aangevinkte waarde wordt aan uw zoekopdracht toegevoegd en als chip boven de resultaten getoond; druk op × op de chip om deze te verwijderen.</p>"
     },
     {
       "id": "shortcuts",

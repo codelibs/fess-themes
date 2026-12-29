@@ -6,6 +6,11 @@
       "html": "<p>Para pesquisar, digite sua consulta na caixa de pesquisa e pressione Enter (ou clique no botão Pesquisar).</p><p>Várias palavras são combinadas com AND por padrão. Por exemplo, <code>open source</code> encontra documentos que contêm tanto \"open\" quanto \"source\".</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Qualificadores de código",
+      "html": "<p>Acrescente um qualificador às palavras para refinar os resultados. Um <code>-</code> inicial exclui o que corresponder, por exemplo <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Qualificador</th><th scope=\"col\">Corresponde a</th><th scope=\"col\">Exemplo</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Nome completo do repositório</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Nome completo da organização</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Arquivos cujo caminho começa com o valor; entre aspas, exatamente esse caminho</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>Nome completo do arquivo; <code>*</code> e <code>?</code> são curingas</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Linguagem em minúsculas, como aparece no filtro Linguagem</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Operadores de pesquisa",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operador</th><th scope=\"col\">Descrição</th><th scope=\"col\">Exemplo</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Ambos os termos devem aparecer</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Qualquer um dos termos pode aparecer</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Excluir o termo</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Frase exata</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Restringir a um site</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Restringir a um tipo de arquivo</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Filtros de facetas",
-      "html": "<p>Use as facetas da barra lateral para refinar sua pesquisa por rótulo, período de tempo, tamanho de arquivo ou tipo de arquivo. Clique em um item de faceta para aplicá-lo e clique no chip no topo dos resultados para removê-lo.</p>"
+      "html": "<p>Use a barra lateral para refinar os resultados por Repositório, Linguagem, Organização ou Caminho / Nome do arquivo. Em telas estreitas, abra-a com o botão Filtros. Marcar um valor o adiciona à consulta e o mostra como um chip acima dos resultados; pressione × no chip para removê-lo.</p>"
     },
     {
       "id": "shortcuts",
