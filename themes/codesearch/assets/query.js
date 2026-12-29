@@ -10,6 +10,11 @@
  *   These functions operate on FESS-mapped field names (e.g. "repository", not "repo"),
  *   matching what Fess expects in its Lucene query string.
  *
+ * Design decision — the order the user typed is kept:
+ *   AND / OR / && / || and parentheses bind to their neighbours, so a qualifier is rewritten
+ *   where it stands. A group's parentheses are tokens of their own ("(repo:a" is "(" and
+ *   "repo:a"); parentheses inside a value ("file:a(1).txt") stay with the value.
+ *
  * Design decision — "or" operator handling:
  *   The literal token "or" (case-insensitive) is treated as a boolean operator
  *   and passed through as the string "OR" in the Fess query output.  It does not
@@ -42,27 +47,104 @@ export const QUALIFIER_MAP = {
 // Tokenizer helpers
 // ---------------------------------------------------------------------------
 
+/** "or" in any case (the box's own OR) and its symbol. */
+const OR_RE = /^(?:or|\|\|)$/i;
+
+/** A word or symbol that joins two clauses. A lower-case "and" is a word. */
+const OPERATOR_RE = /^(?:AND|&&|\|\||[Oo][Rr])$/;
+
+/** What opens a group at the start of a token: "(", "-(" or a field's "lang:(". */
+const OPENER_RE = /^-?([A-Za-z0-9_.*/-]+:)?\(/;
+
+/** The parentheses of `text` that have no partner in it; escaped and quoted ones do not count. */
+function parenBalance(text) {
+  let open = 0;
+  let close = 0;
+  for (const c of text.replace(/\\.|"[^"]*"?/g, '')) {
+    if (c === '(') open++;
+    else if (c === ')' && open) open--;
+    else if (c === ')') close++;
+  }
+  return { open, close };
+}
+
 /**
- * Tokenize a raw query string into an array of raw token strings.
+ * Tokenize a raw query string.
  * Respects double-quoted values: `path:"src/main app"` yields one token.
  * Unbalanced quotes in key:"value form are tolerated (closing quote is optional).
  * A token is one of:
+ *   - "(", "-(" or key:( opening a group, and the ")" closing it
  *   - key:[a TO b] / key:{a TO b}  (a range, spaces and all)
  *   - key:"quoted value"
  *   - key:unquoted-value
  *   - "quoted phrase", optionally followed by a ~N proximity
  *   - bare word (including operator tokens like "or")
  * Leading `-` (for negation) is kept as part of the token.
+ *
+ * `key:(` opens a group only when it is closed further on: "file:(1).txt" and a facet value
+ * like "(draft" are values.
+ *
+ * @returns {Array<{text: string, depth: number, glued: boolean, tight: boolean, opens?: boolean, closes?: boolean}>}
+ *   `depth` counts the groups around the token; `glued` / `tight` say that no white space
+ *   stands before / after it.
  */
 function tokenize(input) {
   const tokens = [];
-  // Regex: optionally a leading -, then either key:[…] | key:"…" | key:word | "…"~N | word
-  const re = /(-?[A-Za-z0-9_.*/-]+:[[{][^\]}]*\sTO\s[^\]}]*[\]}](?=\s|$)|-?[A-Za-z0-9_.*/-]+:"[^"]*"?|-?[A-Za-z0-9_.*/-]+:[^\s"]+|-?"[^"]*"(?:~\d+)?|-?[^\s"]+)/g;
+  // Regex: optionally leading - and (, then either key:[…] | key:"…" | key:word | "…"~N | word
+  const re = /(?:-?\()*-?[A-Za-z0-9_.*/-]+:[[{][^\]}]*\sTO\s[^\]}]*[\]}](?=[\s)]|$)|(?:-?\()*-?[A-Za-z0-9_.*/-]+:"[^"]*"?|(?:-?\()*-?[A-Za-z0-9_.*/-]+:[^\s"]+|-?"[^"]*"(?:~\d+)?|-?[^\s"]+/g;
+  let depth = 0;
+  const push = (text, start, group) => tokens.push({
+    text,
+    depth,
+    glued: !/\s/.test(input[start - 1] ?? ' '),
+    tight: !/\s/.test(input[start + text.length] ?? ' '),
+    ...group,
+  });
+
   let m;
   while ((m = re.exec(input)) !== null) {
-    tokens.push(m[1]);
+    let text = m[0];
+    let start = m.index;
+    let opener;
+    while ((opener = OPENER_RE.exec(text)) !== null) {
+      if (opener[1] && !(parenBalance(text).open && input.includes(')', start + text.length))) break;
+      push(opener[0], start, { opens: true });
+      depth++;
+      text = text.slice(opener[0].length);
+      start += opener[0].length;
+    }
+
+    const { open, close } = parenBalance(text);
+    let closers = 0;
+    while (closers < Math.min(close, depth) && text.endsWith(')') && !text.endsWith('\\)')) {
+      text = text.slice(0, -1);
+      closers++;
+    }
+    if (text) push(text, start);
+    for (let i = 0; i < closers; i++) {
+      depth--;
+      push(')', start + text.length + i, { closes: true });
+    }
+    depth = Math.max(0, depth + open - (close - closers));
   }
   return tokens;
+}
+
+/** Put tokens or parsed parts back together: one space apart, except inside a group's parentheses. */
+function join(parts, textOf) {
+  let out = '';
+  let prev = null;
+  for (const part of parts) {
+    const glue = prev === null || (prev.opens && prev.tight) || (part.closes && part.glued);
+    out += (glue ? '' : ' ') + textOf(part);
+    prev = part;
+  }
+  return out;
+}
+
+/** True when the query holds an operator or a group, so that its words cannot be moved or replaced. */
+export function hasOperators(input) {
+  return tokenize(input || '').some((t) => t.opens || t.closes || OPERATOR_RE.test(t.text));
 }
 
 // ---------------------------------------------------------------------------
@@ -73,7 +155,10 @@ function tokenize(input) {
  * Parse a raw query string into structured parts.
  *
  * @param {string} input  Raw query string, e.g. "repo:fess -lang:python parse"
- * @returns {{ terms: string[], qualifiers: Array<{key: string, value: string, negate: boolean, quoted: boolean, range: boolean}> }}
+ * @returns {{ terms: string[], qualifiers: Array<{key: string, value: string, negate: boolean, quoted: boolean, range: boolean, optional?: boolean, excluded?: boolean}>, parts: Array<object> }}
+ *   `parts` holds the terms and qualifiers in the order typed. A qualifier is `optional` when
+ *   not every result has to meet it (it is one side of an OR, or inside a group), and
+ *   `excluded` when it is inside a negated group.
  *
  * Tokens of the form [−]key:value are qualifiers; `quoted` says the value was typed in
  * double quotes, `range` that it is a [a TO b] / {a TO b} range (kept as typed).
@@ -85,18 +170,33 @@ function tokenize(input) {
  */
 export function parseQuery(input) {
   if (!input || !input.trim()) {
-    return { terms: [], qualifiers: [] };
+    return { terms: [], qualifiers: [], parts: [] };
   }
 
   const tokens = tokenize(input.trim());
   const terms = [];
   const qualifiers = [];
+  const parts = [];
+  const negatedGroups = [];
 
   for (let i = 0; i < tokens.length; i++) {
-    const raw = tokens[i];
+    const first = i;
+    let source = tokens[i];
+    const raw = source.text;
+    const add = (part) => parts.push({
+      ...part,
+      glued: tokens[first].glued,
+      tight: source.tight,
+      opens: source.opens,
+      closes: source.closes,
+    });
+    const addTerm = (term) => {
+      terms.push(term);
+      add({ term });
+    };
     // "--verbose" is what the user is looking for, not a negated "-verbose".
     if (raw.startsWith('--')) {
-      terms.push(raw);
+      addTerm(raw);
       continue;
     }
 
@@ -104,18 +204,28 @@ export function parseQuery(input) {
     // back as "-x". A NOT with nothing to negate, or before a "-" token, stays a word.
     let negate;
     let token;
-    if (raw === 'NOT' && i + 1 < tokens.length && !tokens[i + 1].startsWith('-')) {
+    if (raw === 'NOT' && i + 1 < tokens.length && !tokens[i + 1].text.startsWith('-')) {
       negate = true;
-      token = tokens[++i];
+      source = tokens[++i];
+      token = source.text;
     } else {
       negate = raw.startsWith('-');
       token = negate ? raw.slice(1) : raw;
     }
 
+    if (source.opens) {
+      negatedGroups.push(negate || negatedGroups.at(-1) === true);
+      const field = token.slice(0, -2);
+      const mapped = Object.hasOwn(QUALIFIER_MAP, field) ? QUALIFIER_MAP[field] : field;
+      addTerm(`${negate ? '-' : ''}${field ? `${mapped}:` : ''}(`);
+      continue;
+    }
+    if (source.closes) negatedGroups.pop();
+
     // A phrase is one term even when it holds a colon ("case x: break").
     if (token.startsWith('"')) {
       if (!token.startsWith('""')) {
-        terms.push(negate ? `-${token}` : token);
+        addTerm(negate ? `-${token}` : token);
       }
       continue;
     }
@@ -135,14 +245,19 @@ export function parseQuery(input) {
         value = value.slice(1);
       }
 
-      qualifiers.push({ key, value, negate, quoted, range: !quoted && RANGE_RE.test(value) });
+      const qualifier = { key, value, negate, quoted, range: !quoted && RANGE_RE.test(value) };
+      const beside = [tokens[first - 1], tokens[i + 1]];
+      if (source.depth > 0 || beside.some((t) => t && OR_RE.test(t.text))) qualifier.optional = true;
+      if (negatedGroups.at(-1)) qualifier.excluded = true;
+      qualifiers.push(qualifier);
+      add({ qualifier });
     } else {
       // Bare word or operator
-      terms.push(negate ? `-${token}` : token);
+      addTerm(negate ? `-${token}` : token);
     }
   }
 
-  return { terms, qualifiers };
+  return { terms, qualifiers, parts };
 }
 
 // ---------------------------------------------------------------------------
@@ -150,7 +265,8 @@ export function parseQuery(input) {
 // ---------------------------------------------------------------------------
 
 /**
- * Convert a parsed query object to a Fess/Lucene query string.
+ * Convert a parsed query object to a Fess/Lucene query string, clause by clause in the
+ * order typed.
  *
  * - Known qualifiers (in QUALIFIER_MAP) are mapped: repo → repository, etc.
  * - Unknown qualifiers are kept as literal key:value Lucene field queries.
@@ -161,30 +277,19 @@ export function parseQuery(input) {
  * - The operator term "or" (any case) → "OR".
  * - Values containing spaces are double-quoted.
  *
- * @param {{ terms: string[], qualifiers: Array<{key: string, value: string, negate: boolean, quoted: boolean, range: boolean}> }} parsed
+ * @param {{ parts: Array<object> }} parsed  what parseQuery returned
  * @returns {string}
  */
 export function toFessQuery(parsed) {
-  const parts = [];
+  return join(parsed.parts, (part) => (part.qualifier ? qualifierToFess(part.qualifier) : termToFess(part.term)));
+}
 
-  for (const qualifier of parsed.qualifiers) {
-    parts.push(qualifierToFess(qualifier));
-  }
-
-  for (const term of parsed.terms) {
-    if (term.startsWith('--')) {
-      parts.push(`"${escapeQuoted(term)}"`);
-    } else if (term.startsWith('-')) {
-      // Negated terms are stored with a leading '-'
-      parts.push(`NOT ${term.slice(1)}`);
-    } else if (term.toLowerCase() === 'or') {
-      parts.push('OR');
-    } else {
-      parts.push(term);
-    }
-  }
-
-  return parts.join(' ');
+/** One free term, operator or parenthesis as Fess is sent it. */
+function termToFess(term) {
+  if (term.startsWith('--')) return `"${escapeQuoted(term)}"`;
+  // Negated terms are stored with a leading '-'
+  if (term.startsWith('-')) return `NOT ${term.slice(1)}`;
+  return term.toLowerCase() === 'or' ? 'OR' : term;
 }
 
 /**
@@ -234,6 +339,9 @@ export function qualifierText({ key, value, negate, quoted, range }) {
  * prefix ("repo").  Deduplicates: if the exact "field:value" token already
  * appears in the string, the input is returned unchanged.
  *
+ * A query with an OR outside any group is put in parentheses first: the filter is to
+ * constrain all of it, and "a OR b filter" would make a and b optional instead.
+ *
  * @param {string} input       Raw query string (may already contain qualifiers)
  * @param {string} mappedField Fess field name, e.g. "repository"
  * @param {string} value       Field value
@@ -246,15 +354,10 @@ export function addQualifier(input, mappedField, value) {
   // Remove any existing negated form to avoid contradictory tokens like
   // `-repository:fess repository:fess`.
   let base = input ? input.trim() : '';
-  if (base) {
-    // Strip -field:value
-    const negToken = `-${token}`;
-    const escapedNeg = _reEscape(negToken);
-    base = base.replace(new RegExp(`(?:^|\\s)${escapedNeg}(?=\\s|$)`, 'g'), ' ').replace(/\s+/g, ' ').trim();
-    // Strip NOT field:value
-    const notToken = `NOT ${token}`;
-    const escapedNot = _reEscape(notToken);
-    base = base.replace(new RegExp(`(?:^|\\s)${escapedNot}(?=\\s|$)`, 'g'), ' ').replace(/\s+/g, ' ').trim();
+  base = dropClauses(base, (text, afterNot) => text === (afterNot ? token : `-${token}`));
+
+  if (tokenize(base).some((t) => t.depth === 0 && OR_RE.test(t.text))) {
+    return `(${base}) ${token}`;
   }
 
   // Deduplicate: check whether the positive token already exists
@@ -271,7 +374,8 @@ export function addQualifier(input, mappedField, value) {
 
 /**
  * Remove an existing "field:value" (or negated "-field:value" / "NOT field:value")
- * token from the raw input string.  Collapses extra whitespace in the result.
+ * token from the raw input string.  Collapses extra whitespace in the result, and
+ * takes out the operator or the empty group the token leaves behind.
  * A value without spaces is also removed when it was typed in quotes
  * (`path:"src/main"`), which is how an exact `path:` value is written.
  *
@@ -284,21 +388,49 @@ export function removeQualifier(input, mappedField, value) {
   if (!input) return '';
 
   const quotedToken = `${mappedField}:"${value}"`;
-  const tokens = value.includes(' ') ? [quotedToken] : [`${mappedField}:${value}`, quotedToken];
-  const escaped = `(?:${tokens.map(_reEscape).join('|')})`;
+  const targets = value.includes(' ') ? [quotedToken] : [`${mappedField}:${value}`, quotedToken];
+  return dropClauses(input, (text, afterNot) => targets.includes(afterNot ? text : text.replace(/^-/, '')));
+}
 
-  // Remove the NOT form first: "NOT field:value". Removing the token alone would leave
-  // a bare NOT, which negates whatever follows or makes the query invalid.
-  let result = input.replace(
-    new RegExp(`(?:^|(?<=\\s))NOT\\s+${escaped}(?=\\s|$)`, 'g'),
-    ''
-  );
-  // Remove the positive token (optionally negated with a leading '-')
-  result = result.replace(
-    new RegExp(`(?:^|(?<=\\s))-?${escaped}(?=\\s|$)`, 'g'),
-    ''
-  );
-  return result.replace(/\s+/g, ' ').trim();
+/**
+ * The query without the tokens `isTarget` picks. A NOT goes with its target: removing the
+ * token alone would leave a bare NOT, which negates whatever follows or makes the query
+ * invalid. The same holds for an AND / OR and for a group's parentheses (see tidy).
+ */
+function dropClauses(input, isTarget) {
+  const tokens = tokenize(input);
+  let removed = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const negated = tokens[i].text === 'NOT' && tokens[i + 1] !== undefined && isTarget(tokens[i + 1].text, true);
+    if (negated || isTarget(tokens[i].text, false)) {
+      tokens.splice(i--, negated ? 2 : 1);
+      removed = true;
+    }
+  }
+  if (!removed) return input.replace(/\s+/g, ' ').trim();
+  tidy(tokens);
+  return join(tokens, (t) => t.text);
+}
+
+/** Take out empty groups, and the operators and NOTs that have lost an operand. */
+function tidy(tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const { text, opens } = tokens[i];
+    const prev = tokens[i - 1];
+    const next = tokens[i + 1];
+    const noLeft = !prev || prev.opens || OPERATOR_RE.test(prev.text);
+    const noRight = !next || next.closes;
+
+    if (opens && next?.closes) {
+      tokens.splice(i, 2);
+    } else if ((OPERATOR_RE.test(text) && (noLeft || noRight))
+        || (text === 'NOT' && (noRight || OPERATOR_RE.test(next.text)))) {
+      tokens.splice(i, 1);
+    } else {
+      continue;
+    }
+    i = -1; // start over: taking one out can strand its neighbour
+  }
 }
 
 // ---------------------------------------------------------------------------

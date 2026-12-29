@@ -23,7 +23,7 @@ import * as api from "./api.js";
 import { t, getLocale } from "./i18n.js";
 import { escapeHtml, formatFileSize, formatDate, renderHighlightedSnippet } from "./format.js";
 import { navigate } from "./router.js";
-import { parseQuery, toFessQuery, qualifierToFess, qualifierText, addQualifier, removeQualifier, QUALIFIER_MAP } from "./query.js";
+import { parseQuery, toFessQuery, qualifierToFess, qualifierText, addQualifier, removeQualifier, hasOperators, QUALIFIER_MAP } from "./query.js";
 
 /** Guard: prevent duplicate event-listener registration on hot-reload / re-attach. */
 let attached = false;
@@ -876,7 +876,7 @@ function renderActiveChips() {
   const queryInput = document.getElementById("query-input");
   const currentRawQuery = queryInput ? queryInput.value : "";
   const parsed = parseQuery(currentRawQuery);
-  const qualifiers = (parsed.qualifiers || []).filter(q => !q.negate);
+  const qualifiers = (parsed.qualifiers || []).filter(q => !q.negate && !q.excluded);
 
   if (qualifiers.length === 0) {
     chips.hidden = true;
@@ -1274,8 +1274,12 @@ export function renderPopularWords(words, targetEl) {
  * keeps facets inside the query string itself — the facet checkboxes write
  * `repository:fess` back into the box via addQualifier() — and /suggest-words
  * treats that syntax as part of the term, so it must not be sent.
+ *
+ * Nothing is sent for a query with operators or groups: the chosen suggestion replaces all the
+ * terms, which would take the operators with them.
  */
 function suggestTerms(raw) {
+  if (hasOperators(raw)) return "";
   // The quotes of a phrase are query syntax, not part of the words being completed.
   return parseQuery(raw || "").terms.join(" ").replace(/"/g, "").trim();
 }
@@ -1451,13 +1455,14 @@ export function attachSuggest(input, dropdown, opts = {}) {
  *   label filters active in the search options drawer).
  * extra_queries: array of Fess-style qualifier strings derived from the active
  *   qualifiers in the parsed query (e.g. "repository:fess", "filetype:java").
+ *   Each is applied as a filter, so one side of an OR or a clause of a group is not sent.
  */
 export function getSearchContext() {
   // Derive extra_queries from active qualifiers in the current query.
   const queryInput = document.getElementById("query-input");
   const rawQ = queryInput ? queryInput.value : "";
   const parsed = parseQuery(rawQ);
-  const activeQualifiers = (parsed.qualifiers || []).filter(q => !q.negate);
+  const activeQualifiers = (parsed.qualifiers || []).filter(q => !q.negate && !q.optional);
   const extra_queries = activeQualifiers.map(qualifierToFess);
 
   // Derive fields (label values) from the #labelSearchOption select.
