@@ -73,6 +73,15 @@ describe.each(themes)("advanced search site value [%s]", (theme) => {
     'fess OR filetype:"word"',
     "owner:alice OR report",
     'filetype:"zip" report',
+    "site:a AND fess",
+    "fess && owner:alice",
+    "fess || site:a",
+    "NOT fess OR baz",
+    "baz OR NOT fess",
+    "NOT fess AND baz",
+    'c OR "a b"~3',
+    '"a b"~3 report',
+    '"a b"^2 report',
   ])("leaves a query the form cannot take apart as it is: %s", async (q) => {
     const { navigate } = await open(q);
     expect(value("adv-all")).toBe(q);
