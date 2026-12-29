@@ -6,6 +6,11 @@
       "html": "<p>Чтобы выполнить поиск, введите запрос в поле поиска и нажмите Enter (или нажмите кнопку «Поиск»).</p><p>По умолчанию несколько слов объединяются оператором AND. Например, <code>open source</code> находит документы, содержащие и «open», и «source».</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Квалификаторы кода",
+      "html": "<p>Добавьте к словам запроса квалификатор, чтобы сузить результаты. Знак <code>-</code> в начале исключает совпадения, например <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Квалификатор</th><th scope=\"col\">Чему соответствует</th><th scope=\"col\">Пример</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Полное имя репозитория</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Полное название организации</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Файлы, путь к которым начинается с этого значения; в двойных кавычках — в точности этот путь</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>Полное имя файла; <code>*</code> и <code>?</code> — подстановочные знаки</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Язык строчными буквами, как он указан в фильтре «Язык»</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Операторы поиска",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Оператор</th><th scope=\"col\">Описание</th><th scope=\"col\">Пример</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Должны присутствовать оба термина</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Может присутствовать любой из терминов</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Исключить термин</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Точная фраза</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Ограничить сайтом</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Ограничить типом файла</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Фасетные фильтры",
-      "html": "<p>Используйте фасеты на боковой панели, чтобы сузить поиск по метке, периоду времени, размеру файла или типу файла. Нажмите на элемент фасета, чтобы применить его, и нажмите на чип над результатами, чтобы снять его.</p>"
+      "html": "<p>Боковая панель позволяет сузить результаты по полям «Репозиторий», «Язык», «Организация» и «Путь / Имя файла». На узком экране её открывает кнопка «Фильтры». Отмеченное значение добавляется в запрос и показывается чипом над результатами; чтобы снять его, нажмите × на чипе.</p>"
     },
     {
       "id": "shortcuts",

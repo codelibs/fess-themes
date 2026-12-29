@@ -6,6 +6,11 @@
       "html": "<p>To search, type your query into the search box and press Enter (or click the Search button).</p><p>Multiple words are combined with AND by default. For example, <code>open source</code> finds documents containing both \"open\" and \"source\".</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Code Qualifiers",
+      "html": "<p>Add a qualifier to your words to narrow the results. A leading <code>-</code> excludes what matches, for example <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Qualifier</th><th scope=\"col\">Matches</th><th scope=\"col\">Example</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Repository name, in full</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Organization name, in full</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Files whose path starts with the value; in double quotes, exactly that path</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>File name, in full; <code>*</code> and <code>?</code> are wildcards</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Language in lower case, as the Language filter lists it</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Search Operators",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operator</th><th scope=\"col\">Description</th><th scope=\"col\">Example</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Both terms must appear</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Either term may appear</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Exclude the term</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Exact phrase</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Restrict to a site</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Restrict to a file type</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Facet Filters",
-      "html": "<p>Use the sidebar facets to narrow your search by label, time period, file size, or file type. Click a facet item to apply it, and click the chip at the top of the results to remove it.</p>"
+      "html": "<p>Use the sidebar to narrow the results by Repository, Language, Organization or Path / Filename. On a narrow screen, open it with the Filters button. Ticking a value adds it to your query and shows it as a chip above the results; press × on the chip to remove it.</p>"
     },
     {
       "id": "shortcuts",

@@ -6,6 +6,11 @@
       "html": "<p>검색하려면 검색 상자에 쿼리를 입력하고 Enter 키를 누르거나 검색 버튼을 클릭하세요.</p><p>여러 단어는 기본적으로 AND로 결합됩니다. 예를 들어 <code>오픈 소스</code>를 입력하면 \"오픈\"과 \"소스\"를 모두 포함하는 문서를 찾습니다.</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "코드 한정자",
+      "html": "<p>검색어에 한정자를 추가하면 결과를 좁힐 수 있습니다. 앞에 <code>-</code>를 붙이면 일치하는 항목을 제외합니다. 예: <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">한정자</th><th scope=\"col\">일치 대상</th><th scope=\"col\">예</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>저장소 이름 전체</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>조직 이름 전체</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>경로가 해당 값으로 시작하는 파일. 큰따옴표로 묶으면 정확히 그 경로</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>파일 이름 전체. <code>*</code>와 <code>?</code>는 와일드카드</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>언어 필터에 표시되는 소문자 언어 이름</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "검색 연산자",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">연산자</th><th scope=\"col\">설명</th><th scope=\"col\">예</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>두 단어를 모두 포함</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>어느 한 단어를 포함</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>해당 단어를 제외</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>완전한 구문 일치</td><td><code>\"전문 검색\"</code></td></tr><tr><td><code>site:</code></td><td>사이트를 한정</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>파일 형식을 한정</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "패싯 필터",
-      "html": "<p>사이드바의 패싯을 사용하면 레이블, 기간, 파일 크기, 파일 형식으로 검색을 좁힐 수 있습니다. 패싯 항목을 클릭하여 적용하고, 결과 상단의 칩을 클릭하여 해제합니다.</p>"
+      "html": "<p>사이드바에서 저장소, 언어, 조직, 경로 / 파일 이름으로 결과를 좁힐 수 있습니다. 좁은 화면에서는 필터 버튼으로 엽니다. 값을 선택하면 검색어에 추가되고 결과 위에 칩으로 표시됩니다. 해제하려면 칩의 ×를 누르세요.</p>"
     },
     {
       "id": "shortcuts",

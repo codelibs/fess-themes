@@ -55,7 +55,7 @@
   --border:  #d9e0ea;
   --text:    #1c232e;
   --muted:   #5a6675;
-  --faint:   #8b97a8;
+  --faint:   #667084;  /* 4.5:1 on --surface, --bg and --raised, still quieter than --muted */
   --accent:  #1f6feb;
   --match:   #8a5300;
   --match-bg: rgba(255, 180, 84, 0.32);
@@ -314,6 +314,9 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
   padding: 32px 24px;
 }
 
+/* app.js focuses the view that was navigated to: no ring around the whole page. */
+.view-pane[tabindex="-1"]:focus { outline: none; }
+
 .cache-frame { width: 100%; height: 70vh; border: 1px solid var(--border); border-radius: var(--r); background: #fff; }
 
 /* ---- Left rail: facets (file-tree-like gutter) ---- */
@@ -340,6 +343,23 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.25; margin: 0 0 .5em; }
   font-size: 12.5px;
   padding: 4px;
 }
+/* The groups and their checkboxes (renderFacets() in search.js). */
+.facet-group { border-top: 1px solid var(--border); padding: 8px 0; }
+.facet-group-label { cursor: pointer; padding: 2px 4px; font-size: 12.5px; font-weight: 600; }
+.facet-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.facet-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.facet-label:hover { background: var(--raised); }
+.facet-check { flex: 0 0 auto; margin: 3px 0 0; accent-color: var(--accent); }
+.facet-value { flex: 1 1 auto; min-width: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+.facet-count { flex: 0 0 auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 /* Opens the rail as a drawer below 960px; hidden above by .drawer-toggle. */
 .facet-toggle {
   margin: 0 0 8px;
@@ -371,6 +391,38 @@ ol#results {
   flex-direction: column;
   gap: 14px;
 }
+
+/* Active qualifier chips above the cards (renderActiveChips() in search.js). */
+.active-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 3px 1px 10px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.chip-remove {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+}
+.chip-remove:hover { color: var(--text); background: var(--surface); }
 
 /* Match highlight — the one reserved accent. Used wherever a query term is shown
  * inside a code line / path / snippet (Task 4 emits <mark> inside #results). */
@@ -485,13 +537,12 @@ mark, .match {
   border-bottom: 1px solid var(--border);
   background: var(--raised);
 }
+/* The path wraps: cut off at the end, it lost the file name, the part that tells the cards apart. */
 .result-card .result-crumb {
   min-width: 0;
   flex: 1 1 auto;
   font-size: 12.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .result-card .crumb-org { color: var(--muted); }
 .result-card .crumb-repo { color: var(--text); font-weight: 600; }
@@ -614,7 +665,7 @@ mark, .match {
 .home .home-popular .popular-label { color: var(--faint); margin-right: 4px; }
 /* renderPopularWords() appends the words with no space between them, so as inline boxes they made one
    unbreakable line: several popular words ran past a phone's width. Inline blocks wrap between words. */
-.home .home-popular .popular-word { font-family: var(--mono); margin: 0 6px; display: inline-block; }
+.home .home-popular .popular-word { font-family: var(--mono); margin: 0 6px; display: inline-block; overflow-wrap: anywhere; }
 #home-suggest-dropdown:not(.visually-hidden),
 #header-suggest-dropdown:not(.visually-hidden),
 .suggest-list:not(.visually-hidden) {
@@ -1050,7 +1101,7 @@ body.modal-open { overflow: hidden; }
 }
 :where(#chat-view, .ask-panel) .btn:disabled { opacity: .4; cursor: default; }
 
-:where(#chat-view) .form-control,
+:where(#chat-view, #advance-view, #profile-view) .form-control,
 .ask-panel .ask-input {
   width: 100%;
   min-width: 0;
@@ -1063,11 +1114,11 @@ body.modal-open { overflow: hidden; }
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
 }
-:where(#chat-view) .form-control:focus,
+:where(#chat-view, #advance-view, #profile-view) .form-control:focus,
 .ask-panel .ask-input:focus { border-color: var(--accent); }
-:where(#chat-view) .form-control::placeholder,
+:where(#chat-view, #advance-view, #profile-view) .form-control::placeholder,
 .ask-panel .ask-input::placeholder { color: var(--muted); }
-:where(#chat-view) .form-control:disabled,
+:where(#chat-view, #advance-view, #profile-view) .form-control:disabled,
 .ask-panel .ask-input:disabled { opacity: .6; }
 
 /* ---- Composer ---- */
@@ -1166,6 +1217,62 @@ body.modal-open { overflow: hidden; }
 .chat-error-banner { gap: 8px; }
 .chat-clipboard-fallback { position: fixed; opacity: 0; }
 
+/* ============================================================ ADVANCED SEARCH (advance.js) AND PROFILE (profile.js)
+ *
+ * Both build their forms with Bootstrap class names, which this theme does not load.
+ */
+
+.advance-form { max-width: 720px; }
+.advance-form > .row.mb-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+.advance-form .col-form-label { padding-top: 8px; font-size: 13px; }
+.advance-form .form-check { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.advance-form > .justify-content-center { display: flex; justify-content: center; margin-top: 20px; }
+
+#profile-view .card {
+  max-width: 440px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+#profile-view .card-body { padding: 20px; }
+#profile-view .h4 { font-size: 18px; }
+#profile-view .h5 { font-size: 15px; }
+#profile-view .text-center { text-align: center; }
+#profile-view form > .text-center { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#profile-view .mb-3 { margin-bottom: 14px; }
+#profile-view .mt-3 { margin-top: 14px; }
+#profile-view .mt-4 { margin-top: 20px; }
+#profile-view .ms-2 { margin-left: 8px; }
+#profile-view .fw-bold { font-weight: 600; }
+#profile-view .flex-shrink-0 { flex-shrink: 0; }
+#profile-view .text-nowrap { white-space: nowrap; }
+#profile-view .btn-success { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+#profile-view .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+#profile-view .btn-outline-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+/* profile.js hides the field labels and leaves the names to the placeholders, which are cut off in a
+   narrow field and gone once something is typed: show the labels instead. */
+#profile-view form label.visually-hidden {
+  position: static !important;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0 0 4px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  font-size: 13px;
+}
+#profile-view form .form-control::placeholder { color: transparent; }
+/* The lock icon has no icon font to draw it. */
+#profile-view .input-group-text { display: none; }
+
 /* ============================================================ RESPONSIVE */
 
 /* Below ~960px the 3 columns collapse: facets + ask become off-canvas drawers
@@ -1189,6 +1296,9 @@ body.modal-open { overflow: hidden; }
     transition: transform .2s ease;
   }
   .facet-rail.is-open { transform: translateX(0); }
+  /* A closed drawer is hidden too, so that Tab does not reach the filters it holds off screen. Only
+     closing delays it (until the drawer is out of sight): opened, it must take the focus at once. */
+  .facet-rail:not(.is-open) { visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
 
   .ask-panel {
     position: fixed;
@@ -1222,6 +1332,7 @@ body.modal-open { overflow: hidden; }
 }
 
 @media (max-width: 600px) {
+  .advance-form > .row.mb-3 { grid-template-columns: minmax(0, 1fr); }
   #chat-view { padding: 12px 8px; }
   .chat-messages { min-height: 220px; padding: 12px; }
   .chat-msg { max-width: 95%; }

@@ -227,6 +227,35 @@ function snippetHtml(d) {
 }
 
 /**
+ * Cut a snippet where the server joined two highlight fragments. The join is a bare "..." and the
+ * fragment after it can start in the middle of a line, so its text does not belong to the line in
+ * front. Every fragment holds a match: only a "..." with a match on both sides can be a join, and
+ * one of the code itself anywhere else is left alone. The dots stay with the text before them, so a
+ * "..." of the code that is taken for a join costs a line break, never a character. A Java
+ * varargs parameter ("(String... names)") is common enough between two matches to be told apart.
+ *
+ * @param {string} text - snippet HTML with no "...L<n>:" join left in it
+ * @returns {string[]} the fragments
+ */
+function splitFragments(text) {
+  // The snippet is escaped HTML, so the ">" of "List<String>..." reads "&gt;" here.
+  const plain = part => part.replace(/<[^>]*>/g, "");
+  const isVarargs = at => /\(.*(?:\b[A-Z]\w*|\b(?:int|long|char|byte|short|float|double|boolean)|\]|&gt;)$/.test(plain(text.slice(text.lastIndexOf("\n", at) + 1, at)))
+    && /^ [A-Za-z_$][\w$]*\s*[),]/.test(plain(text.slice(at + 3, at + 83)));
+  const matches = [...text.matchAll(/<(?:strong|em)\b/gi)].map(m => m.index);
+  const fragments = [];
+  let from = 0;
+  for (const join of text.matchAll(/\.\.\.(?!\.)/g)) {
+    if (join.index > matches[0] && join.index < matches[matches.length - 1] && !isVarargs(join.index)) {
+      fragments.push(text.slice(from, join.index + 3));
+      from = join.index + 3;
+    }
+  }
+  fragments.push(text.slice(from));
+  return fragments;
+}
+
+/**
  * Render the highlighted snippet into a two-column code block: a line-number
  * GUTTER (parsed from leading `Lnn:` tokens) and the code text. The line number
  * is NEVER part of the copyable code column.
@@ -235,7 +264,8 @@ function snippetHtml(d) {
  * server's <strong>/<em> match tags). We split it into physical lines, strip a
  * leading `L<number>:` per line for the gutter, and inject the remainder through
  * renderHighlightedSnippet so the match tags survive, the entities decode back
- * to their characters, and any other markup is dropped.
+ * to their characters, and any other markup is dropped. A fragment that starts
+ * in the middle of a line gets a row of its own, marked "⋯" instead of a number.
  *
  * Splitting HTML on newlines can cut a match tag in half if the server ever
  * wraps one across a line. That degrades rather than corrupts: each line is
@@ -254,12 +284,19 @@ function buildCodeBlock(raw) {
   // <br>, <br/>, <br />.
   // The server joins its fragments with "..."; a fragment that starts on a line of its own
   // ("...L42:code") would otherwise land inside the previous row with its marker as code text.
-  const lines = text.replace(/<br\s*\/?>/gi, "\n").replace(/\.\.\.(?=L\d+:)/g, "\n").split("\n");
-  for (const line of lines) {
-    if (line === "" && lines.length > 1) {
+  // Those joins are certain, so they are cut first and the others are looked for between them.
+  const pieces = text.replace(/<br\s*\/?>/gi, "\n").split(/\.\.\.(?=L\d+:)/);
+  const lines = pieces.flatMap(piece => splitFragments(piece).flatMap((fragment, f) =>
+    fragment.split("\n").map((line, i) => ({ line, detached: f > 0 && i === 0 }))));
+  const numbered = lines.some(({ line }) => /^\s*L\d+:/.test(line));
+  for (const [index, { line, detached }] of lines.entries()) {
+    if ((line === "" || (detached && !line.trim())) && lines.length > 1) {
       // Skip stray empty fragments only when there is other content.
       continue;
     }
+    // In a numbered snippet every line starts with its marker, so what is left of one the server
+    // cut ("L", "L3", "L...") or the dots of a join are not code.
+    if (numbered && index > 0 && !detached && /^(?:L\d*)?\.*$/.test(line)) continue;
     const row = el("div", { className: "code-row" });
     const gutter = el("span", { className: "code-gutter", attrs: { "aria-hidden": "true" } });
     // Parse a leading line-number token: optional whitespace, "L", digits, ":".
@@ -269,7 +306,8 @@ function buildCodeBlock(raw) {
       gutter.textContent = m[1];
       codeText = m[2];
     } else {
-      gutter.textContent = ""; // blank gutter cell for un-prefixed lines
+      // Blank gutter cell for un-prefixed lines; a fragment from elsewhere says so.
+      gutter.textContent = detached ? "⋯" : "";
     }
     const code = el("code", { className: "code-text" });
     // The ONLY HTML injection: codeText is a substring of the server snippet,

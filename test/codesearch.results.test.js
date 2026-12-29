@@ -346,4 +346,64 @@ describe("codesearch: a code result card", () => {
     const rows = [...card.querySelectorAll(".code-row")].map((r) => [r.querySelector(".code-gutter").textContent, r.querySelector(".code-text").textContent]);
     expect(rows).toEqual([["3", "alpha...beta"]]);
   });
+
+  const rowsOf = async (content_description) => {
+    const card = await cardFor(codeDoc({ content_description }));
+    return [...card.querySelectorAll(".code-row")].map((r) => [r.querySelector(".code-gutter").textContent, r.querySelector(".code-text").textContent]);
+  };
+
+  it("does not show under a line number the text of a fragment that starts in the middle of another line", async () => {
+    // ViewHelper#createHighlightText joins the fragments with a bare "..." and appends one at the end
+    expect(await rowsOf("L14:int <strong>a</strong> = 1;\nL15:x...return <strong>a</strong>;\nL79:}..."))
+      .toEqual([["14", "int a = 1;"], ["15", "x..."], ["⋯", "return a;"], ["79", "}..."]]);
+  });
+
+  it("starts the other fragment on its own row when the fragment before it ends a line", async () => {
+    expect(await rowsOf("L14:<strong>a</strong>\n...<strong>a</strong> tail\nL79:}"))
+      .toEqual([["14", "a"], ["⋯", "a tail"], ["79", "}"]]);
+  });
+
+  it.each([
+    ["between two fragments", "L41:<strong>a</strong>\nL...b <strong>a</strong>", [["41", "a"], ["⋯", "b a"]]],
+    ["before a numbered fragment", "L29:<strong>a</strong>\nL3...L1:b", [["29", "a"], ["1", "b"]]],
+    ["at the end", "L29:<strong>a</strong>\nL...", [["29", "a"]]],
+  ])("does not show as code a line marker the server cut %s", async (_where, snippet, expected) => {
+    expect(await rowsOf(snippet)).toEqual(expected);
+  });
+
+  it("keeps such a line in a snippet without line numbers", async () => {
+    expect(await rowsOf("<strong>a</strong>\nL3\n...")).toEqual([["", "a"], ["", "L3"], ["", "..."]]);
+  });
+
+  it.each([
+    ["before the first match", "L3:f(String... args) <strong>a</strong>"],
+    ["after the last match", "L3:<strong>a</strong> f(String... args)"],
+    ["in a snippet with no match", "L3:print('Loading...') and more"],
+  ])("keeps a ... of the code %s on its line", async (_where, snippet) => {
+    expect(await rowsOf(snippet)).toEqual([["3", snippet.slice(3).replace(/<\/?strong>/g, "")]]);
+  });
+
+  it("looks for a match on both sides between the joins that carry a line number", async () => {
+    expect(await rowsOf("L3:<strong>a</strong>(String... x)...L9:<strong>b</strong>"))
+      .toEqual([["3", "a(String... x)"], ["9", "b"]]);
+  });
+
+  it.each([
+    ["L3:<strong>f</strong>(final <strong>String</strong>... <strong>a</strong>)", "f(final String... a)"],
+    ["L3:<strong>f</strong>(int... n, <strong>x</strong>)", "f(int... n, x)"],
+    ["L3:<strong>f</strong>(List&lt;<strong>a</strong>&gt;... items) <strong>x</strong>", "f(List<a>... items) x"],
+    ["L3:<strong>f</strong>(String[]... rows, <strong>x</strong>)", "f(String[]... rows, x)"],
+  ])("keeps the varargs parameter of %s on its line, between two matches too", async (snippet, text) => {
+    expect(await rowsOf(snippet)).toEqual([["3", text]]);
+  });
+
+  it("still splits at a join that only looks like varargs outside a parameter list", async () => {
+    expect(await rowsOf("L3:<strong>a</strong> = new LogR... <strong>field</strong>);"))
+      .toEqual([["3", "a = new LogR..."], ["⋯", " field);"]]);
+  });
+
+  it("loses no character of another ... between two matches, which it cannot tell from a join", async () => {
+    expect(await rowsOf("L3:<strong>a</strong>(\"...\" + <strong>a</strong>)"))
+      .toEqual([["3", "a(\"..."], ["⋯", "\" + a)"]]);
+  });
 });

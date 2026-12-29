@@ -6,6 +6,11 @@
       "html": "<p>要进行搜索，请在搜索框中输入查询内容，然后按 Enter 键（或点击“搜索”按钮）。</p><p>多个词默认以 AND 组合。例如，<code>open source</code> 会查找同时包含 “open” 和 “source” 的文档。</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "代码限定符",
+      "html": "<p>在搜索词中加入限定符可缩小结果范围。以 <code>-</code> 开头表示排除匹配项，例如 <code>-lang:java</code>。</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">限定符</th><th scope=\"col\">匹配内容</th><th scope=\"col\">示例</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>完整的仓库名称</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>完整的组织名称</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>路径以该值开头的文件；加双引号时只匹配该路径</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>完整的文件名；<code>*</code> 和 <code>?</code> 为通配符</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>小写的语言名称，与“语言”筛选器中列出的一致</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "搜索运算符",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">运算符</th><th scope=\"col\">说明</th><th scope=\"col\">示例</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>两个词都必须出现</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>任意一个词出现即可</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>排除该词</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>精确短语匹配</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>限定到某个站点</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>限定到某种文件类型</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "分面过滤",
-      "html": "<p>使用侧边栏中的分面，可按标签、时间段、文件大小或文件类型缩小搜索范围。点击分面项目以应用筛选，点击结果顶部的标签片段以移除筛选。</p>"
+      "html": "<p>通过侧边栏可按仓库、语言、组织或路径 / 文件名缩小结果范围。在较窄的屏幕上，请点击“筛选”按钮打开侧边栏。勾选某个值会将其加入查询，并在结果上方显示为标签；点击标签上的 × 即可移除。</p>"
     },
     {
       "id": "shortcuts",

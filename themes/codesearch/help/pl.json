@@ -6,6 +6,11 @@
       "html": "<p>Aby wyszukać, wpisz zapytanie w polu wyszukiwania i naciśnij Enter (lub kliknij przycisk „Szukaj”).</p><p>Domyślnie wiele słów jest łączonych operatorem AND. Na przykład <code>open source</code> znajduje dokumenty zawierające zarówno „open”, jak i „source”.</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Kwalifikatory kodu",
+      "html": "<p>Dodaj kwalifikator do szukanych słów, aby zawęzić wyniki. Początkowy <code>-</code> wyklucza pasujące pozycje, na przykład <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Kwalifikator</th><th scope=\"col\">Pasuje do</th><th scope=\"col\">Przykład</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Pełna nazwa repozytorium</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Pełna nazwa organizacji</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Pliki, których ścieżka zaczyna się od podanej wartości; w cudzysłowie dokładnie ta ścieżka</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>Pełna nazwa pliku; <code>*</code> i <code>?</code> to symbole wieloznaczne</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Język małymi literami, tak jak na liście filtra Język</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Operatory wyszukiwania",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operator</th><th scope=\"col\">Opis</th><th scope=\"col\">Przykład</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Muszą wystąpić oba terminy</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Może wystąpić dowolny z terminów</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Wyklucza termin</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Dokładna fraza</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Ogranicza do witryny</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Ogranicza do typu pliku</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Filtry faset",
-      "html": "<p>Użyj faset na pasku bocznym, aby zawęzić wyszukiwanie według etykiety, okresu, rozmiaru pliku lub typu pliku. Kliknij element fasety, aby go zastosować, a następnie kliknij chip nad wynikami, aby go usunąć.</p>"
+      "html": "<p>Za pomocą paska bocznego można zawęzić wyniki według pól Repozytorium, Język, Organizacja lub Ścieżka / Nazwa pliku. Na wąskim ekranie otwiera go przycisk Filtry. Zaznaczona wartość jest dodawana do zapytania i widoczna jako chip nad wynikami; aby ją usunąć, naciśnij × na chipie.</p>"
     },
     {
       "id": "shortcuts",

@@ -6,6 +6,11 @@
       "html": "<p>Arama yapmak için sorgunuzu arama kutusuna yazın ve Enter tuşuna basın (veya \"Ara\" düğmesine tıklayın).</p><p>Birden fazla kelime varsayılan olarak AND ile birleştirilir. Örneğin <code>open source</code>, hem \"open\" hem de \"source\" içeren belgeleri bulur.</p>"
     },
     {
+      "id": "qualifiers",
+      "title": "Kod Niteleyicileri",
+      "html": "<p>Sonuçları daraltmak için sözcüklerinize bir niteleyici ekleyin. Başa konan <code>-</code> eşleşenleri hariç tutar, örneğin <code>-lang:java</code>.</p><table class=\"table table-sm\"><thead><tr><th scope=\"col\">Niteleyici</th><th scope=\"col\">Eşleştiği</th><th scope=\"col\">Örnek</th></tr></thead><tbody><tr><td><code>repo:</code></td><td>Deponun tam adı</td><td><code>repo:fess</code></td></tr><tr><td><code>org:</code></td><td>Kuruluşun tam adı</td><td><code>org:codelibs</code></td></tr><tr><td><code>path:</code></td><td>Yolu bu değerle başlayan dosyalar; çift tırnak içinde tam olarak o yol</td><td><code>path:src/main</code></td></tr><tr><td><code>file:</code></td><td>Dosyanın tam adı; <code>*</code> ve <code>?</code> joker karakterlerdir</td><td><code>file:pom.xml</code></td></tr><tr><td><code>lang:</code></td><td>Dil filtresinde listelendiği gibi küçük harfle dil adı</td><td><code>lang:java</code></td></tr></tbody></table>"
+    },
+    {
       "id": "operators",
       "title": "Arama Operatörleri",
       "html": "<table class=\"table table-sm\"><thead><tr><th scope=\"col\">Operatör</th><th scope=\"col\">Açıklama</th><th scope=\"col\">Örnek</th></tr></thead><tbody><tr><td><code>AND</code> / <code>&amp;&amp;</code></td><td>Her iki terim de bulunmalıdır</td><td><code>fess AND search</code></td></tr><tr><td><code>OR</code> / <code>||</code></td><td>Terimlerden biri bulunabilir</td><td><code>fess OR opensearch</code></td></tr><tr><td><code>NOT</code> / <code>-</code></td><td>Terimi hariç tut</td><td><code>fess -lucene</code></td></tr><tr><td><code>\"...\"</code></td><td>Tam ifade</td><td><code>\"full text search\"</code></td></tr><tr><td><code>site:</code></td><td>Bir siteyle sınırla</td><td><code>site:example.com fess</code></td></tr><tr><td><code>filetype:</code></td><td>Bir dosya türüyle sınırla</td><td><code>filetype:pdf fess</code></td></tr></tbody></table>"
@@ -23,7 +28,7 @@
     {
       "id": "facets",
       "title": "Faset Filtreleri",
-      "html": "<p>Aramanızı etikete, zaman aralığına, dosya boyutuna veya dosya türüne göre daraltmak için kenar çubuğundaki fasetleri kullanın. Uygulamak için bir faset öğesine tıklayın; kaldırmak için sonuçların üst kısmındaki çipe tıklayın.</p>"
+      "html": "<p>Sonuçları Depo, Dil, Kuruluş veya Yol / Dosya adı ölçütlerine göre daraltmak için kenar çubuğunu kullanın. Dar ekranda Filtreler düğmesiyle açın. Bir değeri işaretlemek onu sorgunuza ekler ve sonuçların üstünde çip olarak gösterir; kaldırmak için çipteki × işaretine basın.</p>"
     },
     {
       "id": "shortcuts",
