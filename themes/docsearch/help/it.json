@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Scorciatoie da tastiera",
-      "html": "<ul><li><code>/</code> &mdash; Sposta il focus sulla casella di ricerca</li><li><code>Esc</code> &mdash; Chiude i suggerimenti o la finestra modale</li><li><code>Enter</code> &mdash; Esegue la ricerca o seleziona il suggerimento</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Apre o chiude la palette di ricerca</li><li><code>/</code> &mdash; Apre la palette di ricerca</li><li><code>Esc</code> &mdash; Chiude i suggerimenti o la finestra modale</li><li><code>Enter</code> &mdash; Esegue la ricerca o seleziona il suggerimento</li></ul>"
     },
     {
       "id": "field",

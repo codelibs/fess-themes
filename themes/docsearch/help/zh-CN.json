@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "键盘快捷键",
-      "html": "<ul><li><code>/</code> &mdash; 聚焦搜索框</li><li><code>Esc</code> &mdash; 关闭建议或对话框</li><li><code>Enter</code> &mdash; 执行搜索或选择建议</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; 打开或关闭搜索面板</li><li><code>/</code> &mdash; 打开搜索面板</li><li><code>Esc</code> &mdash; 关闭建议或对话框</li><li><code>Enter</code> &mdash; 执行搜索或选择建议</li></ul>"
     },
     {
       "id": "field",

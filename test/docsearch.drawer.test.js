@@ -127,6 +127,21 @@ describe("docsearch: closing the drawer", () => {
     expect(isOpen()).toBe(false);
   });
 
+  it("is a dialog named by its heading, with a close button that gives the focus back", () => {
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.getAttribute("aria-labelledby")).toBe("searchOptionsLabel");
+    const close = document.getElementById("searchOptionsCloseButton");
+    expect(visibility(close)).toBe("hidden");
+    toggle.focus();
+    toggle.click();
+    expect(visibility(close)).toBe("visible");
+    close.focus();
+    close.click();
+    expect(isOpen()).toBe(false);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it("leaves Escape alone while the drawer is closed", () => {
     const other = document.getElementById("brand-link");
     other.focus();

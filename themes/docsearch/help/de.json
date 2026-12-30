@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Tastaturkürzel",
-      "html": "<ul><li><code>/</code> &mdash; Suchfeld fokussieren</li><li><code>Esc</code> &mdash; Vorschläge oder Modal schließen</li><li><code>Enter</code> &mdash; Suche ausführen oder Vorschlag auswählen</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Suchpalette öffnen oder schließen</li><li><code>/</code> &mdash; Suchpalette öffnen</li><li><code>Esc</code> &mdash; Vorschläge oder Modal schließen</li><li><code>Enter</code> &mdash; Suche ausführen oder Vorschlag auswählen</li></ul>"
     },
     {
       "id": "field",

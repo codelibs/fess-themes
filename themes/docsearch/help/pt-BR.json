@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Atalhos de teclado",
-      "html": "<ul><li><code>/</code> &mdash; Focar a caixa de pesquisa</li><li><code>Esc</code> &mdash; Fechar sugestões ou modal</li><li><code>Enter</code> &mdash; Executar pesquisa ou selecionar sugestão</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Abrir ou fechar a paleta de pesquisa</li><li><code>/</code> &mdash; Abrir a paleta de pesquisa</li><li><code>Esc</code> &mdash; Fechar sugestões ou modal</li><li><code>Enter</code> &mdash; Executar pesquisa ou selecionar sugestão</li></ul>"
     },
     {
       "id": "field",

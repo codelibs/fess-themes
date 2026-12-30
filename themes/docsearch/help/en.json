@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Keyboard Shortcuts",
-      "html": "<ul><li><code>/</code> &mdash; Focus the search box</li><li><code>Esc</code> &mdash; Close suggestions or modal</li><li><code>Enter</code> &mdash; Run search or select suggestion</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Open or close the search palette</li><li><code>/</code> &mdash; Open the search palette</li><li><code>Esc</code> &mdash; Close suggestions or modal</li><li><code>Enter</code> &mdash; Run search or select suggestion</li></ul>"
     },
     {
       "id": "field",

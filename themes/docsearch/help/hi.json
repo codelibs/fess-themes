@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "कीबोर्ड शॉर्टकट",
-      "html": "<ul><li><code>/</code> &mdash; खोज बॉक्स पर फ़ोकस करें</li><li><code>Esc</code> &mdash; सुझाव या मोडल बंद करें</li><li><code>Enter</code> &mdash; खोज चलाएँ या सुझाव चुनें</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; खोज पैलेट खोलें या बंद करें</li><li><code>/</code> &mdash; खोज पैलेट खोलें</li><li><code>Esc</code> &mdash; सुझाव या मोडल बंद करें</li><li><code>Enter</code> &mdash; खोज चलाएँ या सुझाव चुनें</li></ul>"
     },
     {
       "id": "field",

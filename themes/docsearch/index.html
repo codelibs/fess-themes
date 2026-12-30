@@ -99,7 +99,8 @@
        populated by search.js renderSearchOptions().
        =================================================================== -->
   <div id="searchOptions" class="collapse">
-    <div class="container" tabindex="-1">
+    <div class="container" tabindex="-1" role="dialog" aria-labelledby="searchOptionsLabel">
+      <button type="button" class="btn-close float-end" id="searchOptionsCloseButton" aria-label="Close" data-i18n-aria-label="aria.close"></button>
       <h3 id="searchOptionsLabel" data-i18n="search.options_title">Search Options</h3>
       <div>
         <fieldset class="mb-3">
@@ -406,7 +407,7 @@
       <div class="ds-palette-inputwrap">
         <span class="ds-palette-search-icon" aria-hidden="true">🔍</span>
         <input id="palette-input" class="ds-palette-input" type="text" role="combobox"
-               aria-expanded="false" aria-controls="palette-listbox" aria-autocomplete="list"
+               aria-expanded="false" aria-controls="palette-listbox palette-empty" aria-autocomplete="list"
                autocomplete="off" spellcheck="false" aria-label="Search" data-i18n-aria-label="palette.placeholder" data-i18n-placeholder="palette.placeholder" />
         <button type="button" class="ds-palette-close" data-palette-dismiss
                 data-i18n-aria-label="palette.close_hint">Esc</button>

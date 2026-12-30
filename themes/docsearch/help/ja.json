@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "キーボードショートカット",
-      "html": "<ul><li><code>/</code> &mdash; 検索ボックスにフォーカス</li><li><code>Esc</code> &mdash; サジェストまたはモーダルを閉じる</li><li><code>Enter</code> &mdash; 検索実行またはサジェスト選択</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; 検索パレットを開く／閉じる</li><li><code>/</code> &mdash; 検索パレットを開く</li><li><code>Esc</code> &mdash; サジェストまたはモーダルを閉じる</li><li><code>Enter</code> &mdash; 検索実行またはサジェスト選択</li></ul>"
     },
     {
       "id": "field",

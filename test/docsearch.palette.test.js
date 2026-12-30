@@ -10,6 +10,10 @@
 // - Escape closes the palette wherever the focus is inside it, and the focus goes back to the
 //   control that opened it.
 // - A suggestion row has an icon, like a document row.
+// - The term the palette opens with is selected, so that typing replaces it.
+// - A search that fails says why instead of "no results"; while a login is required the palette
+//   does not open over the login.
+// - The recent and favorite searches are reached with the arrows and Enter.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mountIndexBody } from "./helpers/themes.js";
@@ -24,6 +28,9 @@ const HIT = {
 };
 
 let user;
+let gateClosed;
+let searchFailure;
+let promptLogin;
 let palette;
 let redirect;
 let trigger;
@@ -36,12 +43,14 @@ async function loadPalette() {
   redirect = vi.fn();
   const get = vi.fn(async (path) => {
     if (path === "/suggest-words") return { suggest_words: [{ text: "install" }, { text: "installer" }] };
+    if (searchFailure) throw searchFailure;
     return { query_id: "q1", requested_time: 1, data: [HIT] };
   });
   vi.doMock(apiPath, async (importOriginal) => ({ ...(await importOriginal()), get, getConfig: () => ({ features: {} }) }));
   vi.doMock(routerPath, () => ({ redirect }));
   const authPath = `../themes/${THEME}/assets/auth.js`;
-  vi.doMock(authPath, () => ({ getCurrentUser: () => user }));
+  promptLogin = vi.fn();
+  vi.doMock(authPath, () => ({ getCurrentUser: () => user, isLoginGateClosed: () => gateClosed, promptLogin }));
   palette = await import(`../themes/${THEME}/assets/palette.js`);
   vi.doUnmock(authPath);
   vi.doUnmock(apiPath);
@@ -68,6 +77,8 @@ beforeEach(async () => {
   resetDom();
   localStorage.clear();
   user = null;
+  gateClosed = false;
+  searchFailure = null;
   mountIndexBody(THEME);
   await loadPalette();
   palette.init();
@@ -332,5 +343,108 @@ describe("docsearch: searches kept for signed-in users", () => {
     localStorage.setItem("ds-recent", JSON.stringify(["guest query"]));
     palette.forget();
     expect(Object.keys(localStorage)).toEqual([]);
+  });
+});
+
+describe("docsearch palette: the term it opens with", () => {
+  it("is selected, so that typing replaces it", () => {
+    palette.open("previous term");
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, "previous term".length]);
+  });
+});
+
+describe("docsearch palette: while a login is required", () => {
+  it("does not open over the login, and asks for it instead", () => {
+    gateClosed = true;
+    const ev = keydown(document.body, "k", { ctrlKey: true });
+    expect(ev.defaultPrevented).toBe(true);
+    expect(isOpen()).toBe(false);
+    expect(promptLogin).toHaveBeenCalledTimes(1);
+    trigger.click();
+    expect(isOpen()).toBe(false);
+  });
+});
+
+describe("docsearch palette: a failed search", () => {
+  const listbox = () => document.getElementById("palette-listbox").textContent;
+  const status = () => document.getElementById("palette-status").textContent;
+
+  it.each([
+    ["the connection drops", { name: "NetworkError" }, "error.network"],
+    ["the server errs", { code: "internal_error", httpStatus: 500 }, "error.server"],
+    ["requests are limited", { code: "rate_limited", httpStatus: 429 }, "error.rate_limit"],
+    ["the query is refused", { code: "invalid_request", httpStatus: 400, message: "Too long." }, "Too long."],
+  ])("says so when %s, instead of showing no results", async (_case, failure, message) => {
+    searchFailure = failure;
+    palette.open("");
+    await type("install");
+    expect(listbox()).toContain(message);
+    expect(listbox()).not.toContain("search.no_results");
+    expect(status()).toBe(message);
+    // the suggestions, which did answer, stay usable
+    expect(document.querySelectorAll("#palette-listbox .ds-palette-row")).toHaveLength(2);
+  });
+
+  it("announces a lost session, as the results page does", async () => {
+    const required = vi.fn();
+    document.addEventListener("fess:auth:required", required, { once: true });
+    searchFailure = { code: "auth_required", httpStatus: 401 };
+    palette.open("");
+    await type("install");
+    expect(listbox()).toContain("error.auth_required");
+    expect(required).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not show the server's text when it is not in the language of the screen", async () => {
+    const language = vi.spyOn(navigator, "language", "get").mockReturnValue("ja-JP");
+    searchFailure = { code: "invalid_request", httpStatus: 400, message: "too long (in Japanese)" };
+    palette.open("");
+    await type("install");
+    expect(listbox()).toContain("error.invalid_request");
+    expect(listbox()).not.toContain("too long");
+    language.mockRestore();
+  });
+});
+
+describe("docsearch palette: recent and favorite searches from the keyboard", () => {
+  const entries = () => [...document.querySelectorAll("#palette-empty .ds-palette-row-body")];
+
+  beforeEach(() => {
+    localStorage.setItem("ds-fav", JSON.stringify(["favorite one"]));
+    localStorage.setItem("ds-recent", JSON.stringify(["recent one"]));
+    palette.open("");
+  });
+
+  it("are walked with the arrows, and the input names the current one", () => {
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.getAttribute("aria-controls").split(" ")).toContain("palette-empty");
+    const [fav, recent] = entries();
+    keydown(input, "ArrowDown");
+    expect(fav.getAttribute("aria-selected")).toBe("true");
+    expect(input.getAttribute("aria-activedescendant")).toBe(fav.id);
+    keydown(input, "ArrowDown");
+    expect(fav.getAttribute("aria-selected")).toBe("false");
+    expect(input.getAttribute("aria-activedescendant")).toBe(recent.id);
+    keydown(input, "ArrowUp");
+    expect(input.getAttribute("aria-activedescendant")).toBe(fav.id);
+  });
+
+  it("are put in the box with Enter, as with a click", async () => {
+    keydown(input, "ArrowUp");
+    keydown(input, "Enter");
+    expect(input.value).toBe("recent one");
+    expect(redirect).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(document.querySelectorAll("#palette-listbox .ds-palette-row").length).toBeGreaterThan(0);
+  });
+
+  it("are out of reach once something is typed", () => {
+    input.value = "inst";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    keydown(input, "ArrowDown");
+    expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+    keydown(input, "Enter");
+    expect(redirect).toHaveBeenCalledWith("search?q=inst");
   });
 });
