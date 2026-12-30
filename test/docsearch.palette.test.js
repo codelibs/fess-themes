@@ -110,7 +110,7 @@ describe("docsearch palette: an IME conversion is not a command", () => {
     palette.open("");
     await type("install");
     const rows = [...document.querySelectorAll("#palette-listbox .ds-palette-row")];
-    expect(rows[0].getAttribute("aria-selected")).toBe("true");
+    keydown(input, "ArrowDown");
     keydown(input, "ArrowDown", { isComposing: true, keyCode: 229 });
     expect(rows[0].getAttribute("aria-selected")).toBe("true");
     const esc = keydown(input, "Escape", { isComposing: true, keyCode: 229 });
@@ -167,6 +167,39 @@ describe("docsearch palette: Escape and focus", () => {
   it("does not take Escape while it is closed", () => {
     const ev = keydown(document.body, "Escape");
     expect(ev.defaultPrevented).toBe(false);
+  });
+});
+
+describe("docsearch palette: Enter runs what is shown as selected", () => {
+  const selected = () => document.querySelectorAll('#palette-listbox [aria-selected="true"]');
+
+  it("selects no row by itself, so Enter searches for the typed text", async () => {
+    palette.open("");
+    await type("inst");
+    expect(selected()).toHaveLength(0);
+    expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+    keydown(input, "Enter");
+    expect(redirect).toHaveBeenCalledWith(`search?q=${encodeURIComponent("inst")}`);
+  });
+
+  it("drops the selection when the text changes, before the new answer is in", async () => {
+    palette.open("");
+    await type("inst");
+    keydown(input, "ArrowDown");
+    input.value = "inst guide";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(selected()).toHaveLength(0);
+    keydown(input, "Enter");
+    expect(redirect).toHaveBeenCalledWith(`search?q=${encodeURIComponent("inst guide")}`);
+  });
+
+  it("runs the row chosen with the arrows", async () => {
+    palette.open("");
+    await type("inst");
+    keydown(input, "ArrowDown");
+    expect(selected()).toHaveLength(1);
+    keydown(input, "Enter");
+    expect(redirect).toHaveBeenCalledWith("search?q=install");
   });
 });
 
