@@ -1785,6 +1785,29 @@ export function forgetNum() {
   } catch { /* storage unavailable */ }
 }
 
+/**
+ * Take what the previous user searched for off the page and out of this module; app.js calls it when
+ * the signed-in user changes. The results view stays in the page while another view is shown, so
+ * hiding it is not enough. The next search draws it again from the address.
+ */
+export function dropUserData() {
+  cancelSearch(); // an answer still on its way must not bring any of it back
+  resetSearchState();
+  // The default labels and sort resetSearchState() took from the config are the previous user's.
+  state.fields = {};
+  state.sort = "";
+  resetResultsView();
+  // The shelves of the top page hold the documents and labels that user could see.
+  shelvesGeneration++;
+  for (const id of ["home-spaces", "home-recent"]) document.getElementById(id)?.replaceChildren();
+  for (const id of ["home-spaces-section", "home-recent-section"]) document.getElementById(id)?.classList.add("d-none");
+  // What a new search leaves in place: the bar of its conditions, the labels offered to that user
+  // and the query in the no-result line.
+  for (const id of ["options-bar", "labelSearchOption", "empty-did-not-match"]) {
+    document.getElementById(id)?.replaceChildren();
+  }
+}
+
 function ensureOsddLink() {
   const cfg = api.getConfig();
   // JSP parity (osddLink): emit the link only when the server serves the OpenSearch
@@ -2036,6 +2059,9 @@ export function attach() {
 /** How many pages the "Recently updated" shelf of the home view lists. */
 const HOME_RECENT = 6;
 
+// Bumped when the shelves are loaded again or the user changes: an older answer is not drawn.
+let shelvesGeneration = 0;
+
 /**
  * Fill the two shelves of the home view: the spaces of the site (a tile per label, with the number
  * of pages when the server counts them) and the pages edited last. One request serves both: the
@@ -2051,10 +2077,12 @@ export async function renderHomeShelves() {
   // What the last visitor of this page saw is not the next one's: both shelves are emptied before the request.
   for (const id of ["home-spaces", "home-recent"]) document.getElementById(id)?.replaceChildren();
   for (const id of ["home-spaces-section", "home-recent-section"]) document.getElementById(id)?.classList.add("d-none");
+  const asked = ++shelvesGeneration;
   let env = null;
   try {
     env = await api.get("/search", { q: "", num: HOME_RECENT, sort: SORT_RECENT, "facet.field": ["label"] });
   } catch { /* the shelves are optional: the search box stands alone */ }
+  if (asked !== shelvesGeneration) return;
   renderHomeSpaces(cfg, env);
   renderHomeRecent(cfg, env);
 }

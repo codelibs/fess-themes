@@ -342,6 +342,8 @@ export function createPreview({ workspace, root }) {
       } else {
         loaded = null;
         cancelWork();
+        // The pane is only hidden: keep nothing of the file in it.
+        [iconEl, nameEl, pathEl, actions, meta, stage].forEach(node => clear(node));
       }
       revoke();
       applyOpenState();

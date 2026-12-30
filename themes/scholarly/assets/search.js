@@ -1774,6 +1774,27 @@ export function forgetNum() {
   } catch { /* storage unavailable */ }
 }
 
+/**
+ * Take what the previous user searched for off the page and out of this module; app.js calls it when
+ * the signed-in user changes. The results view stays in the page while another view is shown, so
+ * hiding it is not enough. The next search draws it again from the address.
+ */
+export function dropUserData() {
+  cancelSearch(); // an answer still on its way must not bring any of it back
+  // The answer kept to draw the facet rail again.
+  lastFacetInput = null;
+  resetSearchState();
+  // The default labels and sort resetSearchState() took from the config are the previous user's.
+  state.fields = {};
+  state.sort = "";
+  resetResultsView();
+  // What a new search leaves in place: the bar of its conditions, the labels offered to that user
+  // and the query in the no-result line.
+  for (const id of ["options-bar", "labelSearchOption", "empty-did-not-match"]) {
+    document.getElementById(id)?.replaceChildren();
+  }
+}
+
 function ensureOsddLink() {
   const cfg = api.getConfig();
   // JSP parity (osddLink): emit the link only when the server serves the OpenSearch
