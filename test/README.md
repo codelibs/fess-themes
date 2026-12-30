@@ -173,7 +173,7 @@ The suites:
   `format.js` and `markdown.js` is byte-identical (line 2 included), and that
   every theme's copy of `router.js`, `api.js`, `i18n.js`, `help.js`, `cache.js`,
   `error.js`, `auth.js` and `profile.js` — copied unchanged from the fess
-  bootstrap theme — is byte-identical too. Nothing else in the repo enforces
+  standard theme — is byte-identical too. Nothing else in the repo enforces
   either invariant.
 - `wire-error-codes.test.js` / `wire-error-codes.contract.test.js` — the
   shared JS branches on the lowercase snake_case v2 API error codes the
@@ -193,7 +193,7 @@ The suites:
   draws the rows again without a new search: they keep their state and still add a favorite.
 - `favorite-stale-token.test.js` — a favorite refused with 403 (a CSRF token that went stale) opens
   the login dialog, in every theme that has a star.
-- `i18n-keys.test.js` — the JSP wording shared with the fess bootstrap theme
+- `i18n-keys.test.js` — the JSP wording shared with the fess standard theme
   (the permission notice, the forced password change, the view count) is
   present with the same keys in every theme's locale bundles.
 - `filesearch.results.test.js` — filesearch's result page: the status line reading `exec_time` sent
@@ -356,7 +356,7 @@ The suites:
   preferring the server's `ui_locale` over `navigator.language`, the Chinese script and
   Portuguese region rules of `pickLocale()`, and the ICU plural choice of `t()`. `api.js` and
   `i18n.js` are byte-identical, so only docuforge's copies are exercised.
-- `auth.test.js` — ported from the fess repository's bootstrap theme test:
+- `auth.test.js` — ported from the fess repository's standard theme test:
   `getCurrentUser`, `promptLogin`, `endSession`, `isSessionGone`,
   `localizePasswordError`, `probeMe`, `attach()`. `auth.js` is byte-identical,
   so only docuforge's copy is exercised.

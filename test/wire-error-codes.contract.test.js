@@ -25,8 +25,8 @@ import { themes, modulePath } from "./helpers/themes.js";
 /**
  * V2ErrorCode's constant -> wire code table, from the fess repo
  * (src/main/java/org/codelibs/fess/api/v2/V2ErrorCode.java). Hardcoded because that
- * source lives in a different repository; the bootstrap reference copy of this suite
- * (fess: src/test/js/themes/bootstrap/wire-error-codes.contract.test.js) parses the
+ * source lives in a different repository; the standard theme's copy of this suite
+ * (fess: src/test/js/themes/standard/wire-error-codes.contract.test.js) parses the
  * enum directly, so a constant added there fails that suite and this table is updated
  * along with it.
  */

@@ -156,11 +156,11 @@ anything but 200 or 404 aborts the run instead of being read as "nothing is publ
 
 Every theme carries its own copy of the same core modules. Eight of them — `router.js`,
 `api.js`, `i18n.js`, `help.js`, `cache.js`, `error.js`, `auth.js`, `profile.js` — are copied
-unchanged from the fess bootstrap theme and are **byte-identical** across every theme,
+unchanged from the fess `standard` theme and are **byte-identical** across every theme,
 enforced by `test/parity.test.js` (see below). `format.js` and `markdown.js` are also fully
 byte-identical, including line 2: their line-2 comment was neutralized to a theme-agnostic
 string (`// ... for the Fess theme SPA.`), so a plain `md5` confirms every theme's copy
-(and the copy in the fess `bootstrap` theme). The rest of the shared modules (`advance.js`, `chat.js`)
+(and the copy in the fess `standard` theme). The rest of the shared modules (`advance.js`, `chat.js`)
 still carry a per-theme module comment on line 2 — they are not byte-identical, so a plain
 `md5` reports a difference for every theme and tells you nothing there; strip line 2 before
 hashing (below).
@@ -169,13 +169,13 @@ Identical across every theme:
 
 ```
 format.js  markdown.js                                    (byte-identical, line 2 included)
-router.js  api.js  i18n.js  help.js  cache.js  error.js   (byte-identical copies of the fess bootstrap theme)
-auth.js    profile.js                                     (byte-identical copies of the fess bootstrap theme)
+router.js  api.js  i18n.js  help.js  cache.js  error.js   (byte-identical copies of the fess standard theme)
+auth.js    profile.js                                     (byte-identical copies of the fess standard theme)
 ```
 
 `router.js`, `api.js`, `i18n.js`, `help.js`, `cache.js`, `error.js`, `auth.js` and `profile.js`
-are copied unchanged from `src/main/webapp/themes/bootstrap/assets/` in the fess repository, at
-the Fess release the themes target (`test/parity.test.js` checks that every theme's copy stays
+are copied unchanged from `src/main/webapp/themes/standard/assets/` in the fess repository
+(`themes/bootstrap/` up to Fess 15.10), at the Fess release the themes target (`test/parity.test.js` checks that every theme's copy stays
 identical). Update them by copying the new fess version into every theme, not by editing one
 copy.
 
@@ -199,8 +199,8 @@ CSS-class prefix (`df-` in eight, `fs-` in `filesearch`, `vb-` in `voicebox`, `i
 `codesearch` is the usual outlier — it is the oldest lineage and its `theme.yml` also omits
 the `author` / `description` / `license` / `homepage` the other themes carry.
 
-`assets/format.js` (the HTML sanitizer) has one more copy in the `bootstrap` reference theme
-of the `fess` repo (`src/main/webapp/themes/bootstrap/assets/format.js`), and some theme
+`assets/format.js` (the HTML sanitizer) has one more copy in the `standard` reference theme
+of the `fess` repo (`src/main/webapp/themes/standard/assets/format.js`), and some theme
 READMEs assert identity with it.
 
 **When patching a shared core file, patch every copy in the same PR and bump every
@@ -213,7 +213,7 @@ by hand.
 (no `sed`) confirms every copy:
 
 ```bash
-for f in themes/*/assets/format.js ../fess/src/main/webapp/themes/bootstrap/assets/format.js; do
+for f in themes/*/assets/format.js ../fess/src/main/webapp/themes/standard/assets/format.js; do
   md5 -q "$f"
 done | sort -u   # a single hash = all copies in sync
 ```
