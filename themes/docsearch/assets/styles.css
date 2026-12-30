@@ -761,6 +761,9 @@ body.modal-open { overflow: hidden; }
 .result-thumbnail { width: 96px; height: 96px; object-fit: contain; border: 1px solid var(--bs-border-color); border-radius: var(--df-radius-sm); background: var(--df-zinc-100); flex-shrink: 0; }
 @media (max-width: 576px) { .result-thumbnail { width: 64px; height: 64px; } }
 
+/* .list-unstyled takes the column's left padding only, which put the cards off centre on a phone. */
+#result > #results { padding-left: .75rem; }
+
 /* ---- Results layout: persistent LEFT facet sidebar (docs-style) ---- */
 @media (min-width: 768px) {
   #result { flex-wrap: nowrap; gap: 2rem; align-items: flex-start; margin-left: 0; margin-right: 0; }
@@ -1514,7 +1517,9 @@ footer[role="contentinfo"] {
   padding: .55rem .65rem; border-radius: var(--ds-radius); color: var(--ds-text);
   font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.ds-palette-empty-list .ds-palette-row-body:hover { background: var(--ds-accent-subtle); }
+.ds-palette-empty-list .ds-palette-row-body:hover,
+.ds-palette-empty-list .ds-palette-row-body[aria-selected="true"] { background: var(--ds-accent-subtle); }
+.ds-palette-empty-list .ds-palette-row-body[aria-selected="true"] { color: var(--ds-accent); }
 .ds-palette-empty-list .ds-palette-star {
   flex-shrink: 0; background: transparent; border: 0; cursor: pointer;
   min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;

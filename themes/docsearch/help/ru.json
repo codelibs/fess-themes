@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Сочетания клавиш",
-      "html": "<ul><li><code>/</code> &mdash; Перейти в поле поиска</li><li><code>Esc</code> &mdash; Закрыть подсказки или модальное окно</li><li><code>Enter</code> &mdash; Выполнить поиск или выбрать подсказку</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Открыть или закрыть палитру поиска</li><li><code>/</code> &mdash; Открыть палитру поиска</li><li><code>Esc</code> &mdash; Закрыть подсказки или модальное окно</li><li><code>Enter</code> &mdash; Выполнить поиск или выбрать подсказку</li></ul>"
     },
     {
       "id": "field",

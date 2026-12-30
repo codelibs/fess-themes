@@ -3,7 +3,7 @@ import * as api from "./api.js";
 import { t, languageLabel, getLocale } from "./i18n.js";
 import { escapeHtml, formatFileSize, formatDate, renderHighlightedSnippet, renderSnippetText, sanitizeAdminHtml } from "./format.js";
 import { historyState, navigate } from "./router.js";
-import { contentTypeIcon, deriveBreadcrumb } from "./docsearch.js";
+import { contentTypeIcon, deriveBreadcrumb, refusalMessage } from "./docsearch.js";
 
 /** Smooth scrolling unless the visitor asked for reduced motion (jsdom has no matchMedia). */
 function scrollBehavior() {
@@ -1043,8 +1043,8 @@ async function runSearch() {
     if (e && (e.code === "invalid_request" || e.code === "INVALID_REQUEST" || e.httpStatus === 400)) {
       // A refused search has nothing to show, not even the bar of its conditions.
       clearResultsView();
-      if (errBox) { errBox.textContent = e.message || t("error.invalid_request"); errBox.classList.remove("d-none"); }
-      else { document.getElementById("results-meta").textContent = e.message || t("error.invalid_request"); }
+      if (errBox) { errBox.textContent = refusalMessage(e); errBox.classList.remove("d-none"); }
+      else { document.getElementById("results-meta").textContent = refusalMessage(e); }
       restoreLostFocus(focusBefore);
       return;
     }

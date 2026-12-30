@@ -85,6 +85,14 @@
     return true;
   }
 
+  function firstDisplayed(root, selector) {
+    var candidates = root.querySelectorAll(selector);
+    for (var i = 0; i < candidates.length; i++) {
+      if (isDisplayed(candidates[i], root)) return candidates[i];
+    }
+    return null;
+  }
+
   /* -------------------------------------------------------------------- Modal */
   function Modal(el) {
     this._el = el;
@@ -112,15 +120,12 @@
     el.setAttribute("aria-modal", "true");
     document.body.classList.add("modal-open");
     this._backdrop = makeBackdrop("modal-backdrop fade", function () { self.hide(); });
-    // Focus the first focusable control inside the dialog that is displayed. When login is required the
-    // close button is hidden (d-none) and comes first in the markup: focusing it does nothing, and the
-    // focus would stay on the page behind the dialog. Without a displayed control the dialog itself takes it.
-    var candidates = el.querySelectorAll(
-      "input:not([type=hidden]):not([disabled]), select, textarea, button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])");
-    var focusable = null;
-    for (var i = 0; i < candidates.length && !focusable; i++) {
-      if (isDisplayed(candidates[i], el)) focusable = candidates[i];
-    }
+    // Focus the first field of the dialog that is displayed (the user name of the login, not the close button
+    // ahead of it), or else its first control. When login is required the close button is hidden (d-none):
+    // focusing it does nothing, and the focus would stay on the page behind the dialog. Without a displayed
+    // control the dialog itself takes it.
+    var focusable = firstDisplayed(el, "input:not([type=hidden]):not([disabled]), select, textarea")
+      || firstDisplayed(el, "button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])");
     if (!focusable) {
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       focusable = el;
@@ -238,26 +243,38 @@
   }
 
   /* ---------------------------------------------------------------- Offcanvas */
-  function Offcanvas(el) { this._el = el; this._backdrop = null; }
-  Offcanvas.prototype.show = function () {
+  function Offcanvas(el) { this._el = el; this._backdrop = null; this._opener = null; }
+  Offcanvas.prototype.show = function (relatedTarget) {
     var el = this._el;
     if (!el || el.classList.contains("show")) return;
     var self = this;
+    this._opener = relatedTarget || document.activeElement;
     el.classList.add("show");
     el.removeAttribute("aria-hidden");
+    // A modal dialog, as in Bootstrap: it takes the focus, and trapTab keeps it there.
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
     this._backdrop = makeBackdrop("offcanvas-backdrop fade", function () { self.hide(); });
+    el.focus();
   };
   Offcanvas.prototype.hide = function () {
     var el = this._el;
     if (!el || !el.classList.contains("show")) return;
     el.classList.remove("show");
     el.setAttribute("aria-hidden", "true");
+    el.removeAttribute("aria-modal");
+    el.removeAttribute("role");
     removeBackdrop(this._backdrop);
     this._backdrop = null;
+    // Back to the control that opened it, unless the user has already moved on to another one.
+    var opener = this._opener;
+    this._opener = null;
+    var active = document.activeElement;
+    if (opener && opener.isConnected && (!active || active === document.body || el.contains(active))) opener.focus();
   };
-  Offcanvas.prototype.toggle = function () {
+  Offcanvas.prototype.toggle = function (relatedTarget) {
     if (this._el.classList.contains("show")) this.hide();
-    else this.show();
+    else this.show(relatedTarget);
   };
   var offcanvasStore = instanceStore("offcanvas");
   Offcanvas.getOrCreateInstance = function (el) {
@@ -366,7 +383,7 @@
       if (type === "offcanvas") {
         ev.preventDefault();
         var ot = resolveTarget(toggle);
-        if (ot) Offcanvas.getOrCreateInstance(ot).toggle();
+        if (ot) Offcanvas.getOrCreateInstance(ot).toggle(toggle);
         return;
       }
     }
@@ -380,11 +397,14 @@
   }, false);
 
   // ESC closes the topmost transient layer (dropdown → offcanvas → modal).
-  // Keep Tab and Shift+Tab inside the open dialog, as Bootstrap's Modal does: without it the focus leaves the
+  // Keep Tab and Shift+Tab inside the open dialog or offcanvas panel, as Bootstrap does: without it the focus leaves the
   // dialog for the page behind it (a keyboard user then works on a page the backdrop hides).
   function trapTab(ev) {
-    var m = document.querySelector(".modal.show");
+    var m = document.querySelector(".modal.show") || document.querySelector(".offcanvas.show");
     if (!m) return;
+    // Another modal layer on top keeps its own Tab order. A filter panel under a dialog is not one.
+    var layer = ev.target.closest && ev.target.closest('[aria-modal="true"]');
+    if (layer && layer !== m && !layer.classList.contains("offcanvas")) return;
     var all = m.querySelectorAll(
       "a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])");
     var list = [];

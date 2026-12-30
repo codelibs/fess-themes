@@ -404,6 +404,11 @@ function attachOptionsDrawer() {
   if (!drawer || !Collapse) return;
   const close = () => Collapse.getOrCreateInstance(drawer, { toggle: false }).hide();
   let opener = null;
+  const closeAndReturn = () => {
+    close();
+    if (opener && opener.isConnected) opener.focus();
+  };
+  document.getElementById("searchOptionsCloseButton")?.addEventListener("click", closeAndReturn);
   document.addEventListener("click", ev => {
     const toggle = ev.target.closest('[data-bs-target="#searchOptions"], a[href="#searchOptions"]');
     if (toggle) {
@@ -419,8 +424,7 @@ function attachOptionsDrawer() {
     // Escape belongs to the command palette while it is open.
     const palette = document.getElementById("palette");
     if (palette && !palette.hidden) return;
-    close();
-    if (opener && opener.isConnected) opener.focus();
+    closeAndReturn();
   });
 }
 

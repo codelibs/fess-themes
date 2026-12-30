@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Pintasan Keyboard",
-      "html": "<ul><li><code>/</code> &mdash; Fokus ke kotak pencarian</li><li><code>Esc</code> &mdash; Tutup saran atau modal</li><li><code>Enter</code> &mdash; Jalankan pencarian atau pilih saran</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Buka atau tutup palet pencarian</li><li><code>/</code> &mdash; Buka palet pencarian</li><li><code>Esc</code> &mdash; Tutup saran atau modal</li><li><code>Enter</code> &mdash; Jalankan pencarian atau pilih saran</li></ul>"
     },
     {
       "id": "field",

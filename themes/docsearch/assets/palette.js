@@ -2,9 +2,9 @@
 // Does NOT mutate search.js state and does NOT hijack #query/#contentQuery focus.
 import * as api from "./api.js";
 import { t } from "./i18n.js";
-import { contentTypeIcon, deriveBreadcrumb } from "./docsearch.js";
+import { contentTypeIcon, deriveBreadcrumb, refusalMessage } from "./docsearch.js";
 import { redirect } from "./router.js";
-import { getCurrentUser } from "./auth.js";
+import { getCurrentUser, isLoginGateClosed, promptLogin } from "./auth.js";
 
 const RECENT_KEY="ds-recent", FAV_KEY="ds-fav";
 const RECENT_MAX=7, RECENT_WITH_FAV_MAX=4, FAV_MAX=10, DEBOUNCE=200, STALL=500;
@@ -63,8 +63,11 @@ function goDoc(d, queryId, rt, order){
 }
 
 export function open(prefill){
+  // Nothing can be searched before the login: ask for it rather than open over the dialog that does.
+  if(isLoginGateClosed()){ promptLogin(); return; }
   lastFocused=document.activeElement; el.root.hidden=false; el.root.classList.add("is-open"); document.body.style.overflow="hidden";
   el.input.value=prefill||""; el.input.setAttribute("aria-expanded","false"); el.input.focus();
+  el.input.select();   // typing replaces the previous term
   if(prefill) onInput(); else renderEmpty();
 }
 export function close(){ if(el.root.hidden) return;
@@ -79,6 +82,9 @@ function clearList(){ el.listbox.replaceChildren(); rows=[]; activeIndex=-1; el.
 export function discard(){ if(!el.root) return; close(); el.input.value=""; clearList(); el.empty.replaceChildren(); }
 function groupHeader(label){ const li=document.createElement("li"); li.className="ds-palette-group";
   li.setAttribute("role","presentation"); li.textContent=label; el.listbox.appendChild(li); }
+/** A line of the list that says something and cannot be chosen. */
+function notice(text){ const li=document.createElement("li"); li.className="ds-palette-norecent";
+  li.setAttribute("role","presentation"); li.textContent=text; el.listbox.appendChild(li); }
 function makeRow(id,{iconHtml,title,sub,onSelect}){
   const li=document.createElement("li"); li.id=id; li.setAttribute("role","option");
   li.className="ds-palette-row"; li.setAttribute("aria-selected","false");
@@ -104,34 +110,49 @@ function renderEmpty(){
   clearList(); el.empty.replaceChildren(); el.input.setAttribute("aria-expanded","false");
   el.empty.hidden=false; el.listbox.hidden=true;
   const queryRow=(q,isFav)=>{ const li=document.createElement("li"); li.className="ds-palette-row";
+    li.setAttribute("role","presentation");
     const b=document.createElement("button"); b.type="button"; b.className="ds-palette-row-body"; b.textContent=q;
-    b.addEventListener("click",()=>{ el.input.value=q; onInput(); });
+    b.id=`pal-q-${rows.length}`; b.setAttribute("role","option"); b.setAttribute("aria-selected","false");
+    b._onSelect=()=>{ el.input.value=q; onInput(); }; rows.push(b);   // the arrows and Enter reach it too
+    b.addEventListener("click",b._onSelect);
+    b.addEventListener("mousemove",()=>setActive(rows.indexOf(b)));
     const star=document.createElement("button"); star.type="button"; star.className="ds-palette-star"+(isFav?" is-fav":"");
     star.setAttribute("aria-label", t(isFav?"palette.remove_search":"palette.save_search")); star.textContent=isFav?"★":"☆";
     star.addEventListener("click",(e)=>{ e.stopPropagation(); toggleFavorite(q); renderEmpty(); el.input.focus(); });
     li.append(b,star); return li; };
   const sec=(titleKey,items,render)=>{ if(!items.length) return;
     const h=document.createElement("div"); h.className="ds-palette-group"; h.textContent=t(titleKey); el.empty.appendChild(h);
-    const ul=document.createElement("ul"); ul.className="ds-palette-empty-list"; items.forEach(it=>ul.appendChild(render(it))); el.empty.appendChild(ul); };
+    const ul=document.createElement("ul"); ul.className="ds-palette-empty-list";
+    ul.setAttribute("role","listbox"); ul.setAttribute("aria-label",t(titleKey)); items.forEach(it=>ul.appendChild(render(it))); el.empty.appendChild(ul); };
   sec("palette.favorites", favs(), q=>queryRow(q,true));
   sec("palette.recent", recents(), q=>queryRow(q,false));
   if(!favs().length && !recents().length){ const p=document.createElement("p"); p.className="ds-palette-norecent"; p.textContent=t("palette.no_recent"); el.empty.appendChild(p); }
+  el.input.setAttribute("aria-expanded",String(rows.length>0));
 }
 
 function onInput(){
   const q=el.input.value.trim(); clearTimeout(debTimer); clearTimeout(stallTimer);
   deselect();   // the rows on show answer the text as it was
   if(!q){ reqSeq++; renderEmpty(); return; }   // drop the answer still on the wire
+  if(!el.empty.hidden) rows=[];   // the recent and favorite searches go out of sight
   el.empty.hidden=true; el.listbox.hidden=false; el.input.setAttribute("aria-expanded","true");
   stallTimer=setTimeout(()=>{ el.status.textContent=t("palette.loading"); }, STALL);
   debTimer=setTimeout(()=>runQuery(q), DEBOUNCE);
 }
+/** What to say when the search of the palette failed: "no results" would be wrong. */
+function failureMessage(e){
+  if(e.name==="NetworkError") return t("error.network");
+  if(e.code==="auth_required") return t("error.auth_required");
+  if(e.httpStatus===429) return t("error.rate_limit");
+  if(e.httpStatus===400) return refusalMessage(e);
+  return t("error.server");
+}
 async function runQuery(q){
-  const seq=++reqSeq; let words=[], hits=[], queryId="", rt="";
+  const seq=++reqSeq; let words=[], hits=[], queryId="", rt="", failure=null;
   try {
     const [sw, sr] = await Promise.all([
       api.get("/suggest-words", { q, num:5, fn:["_default","content","title"] }).catch(()=>null),
-      api.get("/search", { q, num:5, start:0 }).catch(()=>null),
+      api.get("/search", { q, num:5, start:0 }).catch(e=>{ failure=e; return null; }),
     ]);
     words = sw && Array.isArray(sw.suggest_words) ? sw.suggest_words.map(it=>it.text).filter(Boolean).slice(0,5) : [];
     if(sr){ queryId=sr.query_id||""; rt=sr.requested_time||sr.rt||"";
@@ -148,11 +169,15 @@ async function runQuery(q){
       title: (d.title||"").replace(/<[^>]+>/g,""),         // content_title may carry highlight markup → strip for textContent row
       sub: deriveBreadcrumb({ url:d.url, site:d.site }).join(" › "),
       onSelect:()=>{ pushRecent(q); goDoc(d, queryId, rt, i); } })); }
+  const error = failure ? failureMessage(failure) : "";
+  if(error) notice(error);
   if(ragEnabled()){ groupHeader(t("palette.ask_ai_group"));
     makeRow("pal-ai",{ iconHtml:'<span class="ds-ai-spark" aria-hidden="true">✨</span>',
       title:t("ai.ask_about",{0:q}), onSelect:()=>{ pushRecent(q); goChat(q); } }); }
-  if(!rows.length){ el.status.textContent=t("search.no_results");
-    const li=document.createElement("li"); li.className="ds-palette-norecent"; li.textContent=t("search.no_results"); el.listbox.appendChild(li); }
+  if(error){ el.status.textContent=error;
+    // The session is gone: app.js asks for login again when the site requires it, as for the results page.
+    if(failure.code==="auth_required") document.dispatchEvent(new CustomEvent("fess:auth:required")); }
+  else if(!rows.length){ el.status.textContent=t("search.no_results"); notice(t("search.no_results")); }
   else { el.status.textContent=t("palette.result_count",{0:rows.length}); }
 }
 

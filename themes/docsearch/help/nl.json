@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Sneltoetsen",
-      "html": "<ul><li><code>/</code> &mdash; Focus op het zoekvak</li><li><code>Esc</code> &mdash; Suggesties of venster sluiten</li><li><code>Enter</code> &mdash; Zoekopdracht uitvoeren of suggestie selecteren</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Zoekpalet openen of sluiten</li><li><code>/</code> &mdash; Zoekpalet openen</li><li><code>Esc</code> &mdash; Suggesties of venster sluiten</li><li><code>Enter</code> &mdash; Zoekopdracht uitvoeren of suggestie selecteren</li></ul>"
     },
     {
       "id": "field",

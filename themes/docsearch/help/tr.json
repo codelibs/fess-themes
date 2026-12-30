@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Klavye Kısayolları",
-      "html": "<ul><li><code>/</code> &mdash; Arama kutusuna odaklan</li><li><code>Esc</code> &mdash; Önerileri veya pencereyi kapat</li><li><code>Enter</code> &mdash; Aramayı çalıştır veya öneriyi seç</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Arama paletini aç veya kapat</li><li><code>/</code> &mdash; Arama paletini aç</li><li><code>Esc</code> &mdash; Önerileri veya pencereyi kapat</li><li><code>Enter</code> &mdash; Aramayı çalıştır veya öneriyi seç</li></ul>"
     },
     {
       "id": "field",

@@ -1,4 +1,13 @@
 // docsearch.js — DocSearch helpers (pure, no DOM at import) + theme toggle (Task 4).
+import { t, pickLocale, getLocale } from "./i18n.js";
+
+/**
+ * The message of a refused search. The server writes its text in the language of the browser
+ * (Accept-Language), so it is shown only when the screen is in that language too.
+ */
+export function refusalMessage(e) {
+  return (pickLocale() === getLocale() && e.message) || t("error.invalid_request");
+}
 const MIME_MAP = [
   [/pdf/, "pdf"], [/wordprocessingml|msword/, "word"],
   [/spreadsheetml|ms-excel/, "excel"], [/presentationml|ms-powerpoint/, "powerpoint"],

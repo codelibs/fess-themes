@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "Skróty klawiaturowe",
-      "html": "<ul><li><code>/</code> &mdash; Przejście do pola wyszukiwania</li><li><code>Esc</code> &mdash; Zamknięcie podpowiedzi lub okna modalnego</li><li><code>Enter</code> &mdash; Uruchomienie wyszukiwania lub wybór podpowiedzi</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; Otwarcie lub zamknięcie palety wyszukiwania</li><li><code>/</code> &mdash; Otwarcie palety wyszukiwania</li><li><code>Esc</code> &mdash; Zamknięcie podpowiedzi lub okna modalnego</li><li><code>Enter</code> &mdash; Uruchomienie wyszukiwania lub wybór podpowiedzi</li></ul>"
     },
     {
       "id": "field",

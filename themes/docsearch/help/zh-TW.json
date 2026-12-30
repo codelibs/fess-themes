@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "鍵盤快速鍵",
-      "html": "<ul><li><code>/</code> &mdash; 將焦點移至搜尋框</li><li><code>Esc</code> &mdash; 關閉建議或對話框</li><li><code>Enter</code> &mdash; 執行搜尋或選擇建議</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; 開啟或關閉搜尋面板</li><li><code>/</code> &mdash; 開啟搜尋面板</li><li><code>Esc</code> &mdash; 關閉建議或對話框</li><li><code>Enter</code> &mdash; 執行搜尋或選擇建議</li></ul>"
     },
     {
       "id": "field",

@@ -28,7 +28,7 @@
     {
       "id": "shortcuts",
       "title": "키보드 단축키",
-      "html": "<ul><li><code>/</code> &mdash; 검색 상자에 포커스</li><li><code>Esc</code> &mdash; 제안 또는 모달 닫기</li><li><code>Enter</code> &mdash; 검색 실행 또는 제안 선택</li></ul>"
+      "html": "<ul><li><code>Ctrl+K</code> / <code>&#8984;K</code> &mdash; 검색 팔레트 열기 또는 닫기</li><li><code>/</code> &mdash; 검색 팔레트 열기</li><li><code>Esc</code> &mdash; 제안 또는 모달 닫기</li><li><code>Enter</code> &mdash; 검색 실행 또는 제안 선택</li></ul>"
     },
     {
       "id": "field",
