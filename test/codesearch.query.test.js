@@ -78,6 +78,7 @@ describe("codesearch query.js: qualifiers", () => {
     ["org:a/b", "organization:a\\/b"],
     ["lang:c++", "filetype:c++"],
     ["site:github.com/org/repo", "site:github.com\\/org\\/repo"],
+    ["site:http://localhost:8080/a(1)", "site:http\\:\\/\\/localhost\\:8080\\/a\\(1\\)"],
     ["src/main/java/Foo.java:42", "src\\/main\\/java\\/Foo.java:42"],
   ])("escapes the reserved characters of a value: %s -> %s", (input, expected) => {
     expect(fess(input)).toBe(expected);
@@ -87,10 +88,10 @@ describe("codesearch query.js: qualifiers", () => {
     expect(fess("file:a\\")).toBe("filename:a\\\\");
   });
 
-  it("keeps a range as one clause, in front of the free text", () => {
+  it("keeps a range as one clause, where it was typed", () => {
     expect(fess("content_length:[1024 TO 10240]")).toBe("content_length:[1024 TO 10240]");
     expect(fess("content_length:{1024 TO 10240}")).toBe("content_length:{1024 TO 10240}");
-    expect(fess("fess timestamp:[2020-01-01 TO *]")).toBe("timestamp:[2020-01-01 TO *] fess");
+    expect(fess("fess timestamp:[2020-01-01 TO *]")).toBe("fess timestamp:[2020-01-01 TO *]");
     expect(fess("-content_length:[1 TO 5]")).toBe("NOT content_length:[1 TO 5]");
     expect(q.parseQuery("content_length:[1 TO 5]").terms).toEqual([]);
   });
@@ -112,7 +113,7 @@ describe("codesearch query.js: qualifiers", () => {
   });
 
   it("reads the NOT it emitted as the exclusion it was typed as", () => {
-    expect(q.parseQuery("repository:fessctl NOT filetype:python")).toEqual({
+    expect(q.parseQuery("repository:fessctl NOT filetype:python")).toMatchObject({
       terms: [],
       qualifiers: [
         { key: "repository", value: "fessctl", negate: false, quoted: false, range: false },
@@ -245,7 +246,7 @@ describe("codesearch query.js: the search box and its helpers", () => {
     input.value = '"new HashMap" lang:java';
     document.getElementById("search-bar").dispatchEvent(new Event("submit", { cancelable: true }));
     const url = new URLSearchParams(navigate.mock.calls[0][0].split("?")[1]);
-    expect(url.get("q")).toBe('filetype:java "new HashMap"');
+    expect(url.get("q")).toBe('"new HashMap" filetype:java');
   });
 
   it("hands the Ask panel the clauses Fess is sent", async () => {
@@ -270,8 +271,7 @@ describe("codesearch query.js: facet qualifiers", () => {
     expect(q.removeQualifier(added, "filename", value)).toBe("parse");
     // the qualifier a facet click writes into the box reaches Fess as a single, valid clause
     const sent = fess(added);
-    expect(sent.startsWith("filename:")).toBe(true);
-    expect(sent.endsWith(" parse")).toBe(true);
+    expect(sent.startsWith("parse filename:")).toBe(true);
   });
 
   it("writes a facet value the way it always did", () => {
@@ -302,7 +302,7 @@ describe("codesearch query.js: facet qualifiers", () => {
     // a chip removes the clause as the box spells it: typed, or the escaped form after a reload
     const typed = "foo path:src/main";
     const reloaded = fess(typed);
-    expect(reloaded).toBe("path:src\\/main* foo");
+    expect(reloaded).toBe("foo path:src\\/main*");
     const [chip] = q.parseQuery(reloaded).qualifiers;
     expect(q.removeQualifier(reloaded, chip.key, chip.value)).toBe("foo");
   });
@@ -342,7 +342,7 @@ describe("codesearch query.js: facet and chip clicks send what a submit sends", 
   it("sends a facet value with spaces quoted", async () => {
     const { navigate } = await boot("foo", facet("filename", "my file.txt"));
     document.querySelector("#facet-rail .facet-check").click();
-    expect(sentQuery(navigate)).toBe('filename:"my file.txt" foo');
+    expect(sentQuery(navigate)).toBe('foo filename:"my file.txt"');
   });
 
   it("sends what is left when a facet is unticked", async () => {
@@ -359,13 +359,13 @@ describe("codesearch query.js: facet and chip clicks send what a submit sends", 
     const chips = [...document.querySelectorAll("#active-chips .active-chip")];
     expect(chips.map((c) => c.textContent)).toEqual(["facet.repository: fess ×", "path: src/main/X.java ×"]);
     chips[1].querySelector(".chip-remove").click();
-    expect(sentQuery(navigate)).toBe("repository:fess foo");
+    expect(sentQuery(navigate)).toBe("foo repository:fess");
   });
 
   it("removes the other chip too", async () => {
     const { navigate } = await boot('foo repo:fess path:"src/main/X.java"');
     document.querySelectorAll("#active-chips .chip-remove")[0].click();
-    expect(sentQuery(navigate)).toBe('path:"src/main/X.java" foo');
+    expect(sentQuery(navigate)).toBe('foo path:"src/main/X.java"');
   });
 
   it("shows no chip for an exclusion the box holds in the Fess form, and keeps it", async () => {
@@ -383,5 +383,139 @@ describe("codesearch query.js: facet and chip clicks send what a submit sends", 
     expect(box.checked).toBe(false);
     box.click();
     expect(sentQuery(navigate)).toBe("repository:fessctl NOT filetype:python filetype:yaml");
+  });
+});
+
+// The query keeps the order it was typed in. Moving the qualifiers in front of the free terms
+// left an operator dangling ("repo:a OR repo:b" was sent as "repository:a repository:b OR").
+describe("codesearch query.js: operators and groups", () => {
+  it.each([
+    ["repo:fess-suggest OR repo:recotem-cli", "repository:fess-suggest OR repository:recotem-cli"],
+    ["lang:java OR lang:py", "filetype:java OR filetype:py"],
+    ["Suggester OR repo:recotem-cli", "Suggester OR repository:recotem-cli"],
+    ["Suggester AND repo:fess-suggest", "Suggester AND repository:fess-suggest"],
+    ["Suggester && lang:java", "Suggester && filetype:java"],
+    ["Suggester || repo:recotem-cli", "Suggester || repository:recotem-cli"],
+    ["Suggester or lang:java", "Suggester OR filetype:java"],
+    ["(repo:a OR repo:b) README", "(repository:a OR repository:b) README"],
+    ["README (lang:java OR lang:py)", "README (filetype:java OR filetype:py)"],
+    ["( repo:a OR repo:b )", "( repository:a OR repository:b )"],
+    ["((repo:a) OR x) lang:java", "((repository:a) OR x) filetype:java"],
+    ["(path:src/main OR file:a(1).txt)", "(path:src\\/main* OR filename:a\\(1\\).txt)"],
+    ['(path:"a b" OR "c d")', '(path:"a b" OR "c d")'],
+    ["(timestamp:[now-1d/d TO *] OR x)", "(timestamp:[now-1d/d TO *] OR x)"],
+    ["-(repo:a OR repo:b) x", "NOT (repository:a OR repository:b) x"],
+    ["NOT (repo:a OR repo:b)", "NOT (repository:a OR repository:b)"],
+    ["(-repo:a OR NOT lang:py)", "(NOT repository:a OR NOT filetype:py)"],
+    ["lang:(java OR py) x", "filetype:(java OR py) x"],
+    ["-repo:(a OR b)", "NOT repository:(a OR b)"],
+    ["allintitle:(a OR b)", "allintitle:(a OR b)"],
+    ["main() lang:java", "main() filetype:java"],
+  ])("keeps %s in order: %s", (input, expected) => {
+    expect(fess(input)).toBe(expected);
+    // the box holds the sent form after a search: sending it again changes nothing
+    expect(fess(expected)).toBe(expected);
+  });
+
+  it("does not take a value that starts with a lone parenthesis for a group", () => {
+    expect(fess("file:(abc")).toBe("filename:\\(abc");
+    expect(fess("file:(1).txt")).toBe("filename:\\(1\\).txt");
+    expect(fess("file:a).txt")).toBe("filename:a\\).txt");
+  });
+
+  it.each([
+    ["Suggester OR Normalizer", "(Suggester OR Normalizer) repository:fess"],
+    ["a or b", "(a or b) repository:fess"],
+    ["a || b", "(a || b) repository:fess"],
+    ["a OR b lang:java", "(a OR b lang:java) repository:fess"],
+    ["(a OR b) c", "(a OR b) c repository:fess"],
+    ["(a OR b) OR c", "((a OR b) OR c) repository:fess"],
+    ['"x OR y"', '"x OR y" repository:fess'],
+  ])("a filter added to %s constrains all of it: %s", (box, expected) => {
+    expect(q.addQualifier(box, "repository", "fess")).toBe(expected);
+  });
+
+  it.each([
+    ["repository:a OR repository:b", "a", "repository:b"],
+    ["repository:a OR repository:b", "b", "repository:a"],
+    ["x OR repository:a OR y", "a", "x OR y"],
+    ["(repository:a OR repository:b) README", "a", "(repository:b) README"],
+    ["(repository:a) README", "a", "README"],
+    ["README AND NOT (repository:a)", "a", "README"],
+    ["README && (repository:a || x)", "a", "README && (x)"],
+    ["(a OR b) repository:a", "a", "(a OR b)"],
+    ["-(repository:a OR x)", "a", "-(x)"],
+    ["NOT repository:a OR x", "a", "x"],
+  ])("removing a filter from %s leaves a valid query", (box, value, expected) => {
+    expect(q.removeQualifier(box, "repository", value)).toBe(expected);
+  });
+
+  it("does not remove text inside a phrase", () => {
+    expect(q.removeQualifier('"see repository:a here"', "repository", "a")).toBe('"see repository:a here"');
+  });
+});
+
+describe("codesearch query.js: callers of an operator query", () => {
+  async function boot(box, facetField = []) {
+    window.scrollTo = () => {};
+    const flow = await loadSearchFlow("codesearch", {});
+    installDispatch(flow.get, { search: makeSearchEnv(SAMPLE_DOCS, { facet_field: facetField }) });
+    mountBody(SEARCH_FIXTURE);
+    flow.mod._state.q = "foo";
+    document.getElementById("query-input").value = box;
+    await flow.mod.runSearch();
+    await settle();
+    return flow;
+  }
+  const sentQuery = (navigate) => new URLSearchParams(navigate.mock.calls.at(-1)[0].split("?")[1]).get("q");
+
+  it("wraps the OR query when a facet is ticked, and keeps it when the facet is unticked", async () => {
+    const { navigate } = await boot("Suggester OR Normalizer", [{ name: "repository", result: [{ value: "fess", count: 1 }] }]);
+    const box = document.querySelector("#facet-rail .facet-check");
+    box.click();
+    expect(sentQuery(navigate)).toBe("(Suggester OR Normalizer) repository:fess");
+    box.checked = false;
+    box.dispatchEvent(new Event("change"));
+    expect(sentQuery(navigate)).toBe("(Suggester OR Normalizer)");
+  });
+
+  it("removes one alternative with its chip", async () => {
+    const { navigate } = await boot("(repository:a OR repository:b) README");
+    document.querySelectorAll("#active-chips .chip-remove")[0].click();
+    expect(sentQuery(navigate)).toBe("(repository:b) README");
+  });
+
+  it("shows no chip for what a negated group holds", async () => {
+    await boot("NOT (repository:a OR repository:b) lang:java");
+    expect([...document.querySelectorAll("#active-chips .active-chip")].map((c) => c.textContent))
+      .toEqual(["facet.language: java ×"]);
+  });
+
+  it("gives the Ask panel only the filters every result has to meet", async () => {
+    const { mod } = await boot("");
+    const extra = (box) => {
+      document.getElementById("query-input").value = box;
+      return mod.getSearchContext().extra_queries;
+    };
+    expect(extra("repo:a OR repo:b")).toEqual([]);
+    expect(extra("x OR repo:a lang:java")).toEqual(["filetype:java"]);
+    expect(extra("(repo:a OR repo:b) lang:java")).toEqual(["filetype:java"]);
+    expect(extra("x AND repo:a")).toEqual(["repository:a"]);
+  });
+
+  it("offers no type-ahead for a query with operators, which a suggestion would overwrite", async () => {
+    vi.useFakeTimers();
+    const flow = await loadSearchFlow("codesearch", {});
+    flow.get.mockImplementation(async () => ({ suggest_words: [{ text: "foobar" }] }));
+    mountIndexBody("codesearch");
+    flow.mod.attach();
+    const input = document.getElementById("query-input");
+    for (const value of ["repo:a OR fo", "a && fo", "(repo:a fo"]) {
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+      await vi.advanceTimersByTimeAsync(150);
+    }
+    expect(flow.get.mock.calls.filter((c) => c[0] === "/suggest-words")).toEqual([]);
+    vi.useRealTimers();
   });
 });
