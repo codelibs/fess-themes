@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Ported from the bootstrap theme in the fess repository. auth.js and profile.js are
+// Ported from the standard theme in the fess repository. auth.js and profile.js are
 // byte-identical in every theme (parity.test.js), so the behaviour is tested once, on
 // docuforge's copy.
 // Behavioural tests for the profile / password-change view. api.js and

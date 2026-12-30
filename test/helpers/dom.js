@@ -35,7 +35,7 @@ export function mountFragment(fragment) {
  * Replace document.body's markup with `html` and return the live body, so a
  * runSearch-driven test can build the container scaffold the render machinery
  * reaches for (#results, #facet-body, #pagination, …) and then assert on what it
- * rendered into the live document. Mirrors the bootstrap reference harness.
+ * rendered into the live document. Mirrors the standard-theme reference harness.
  *
  * @param {string} html
  * @returns {HTMLElement} document.body

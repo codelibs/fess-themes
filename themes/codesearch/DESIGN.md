@@ -96,7 +96,7 @@ A standalone `/chat` page is also provided for longer conversational use.
 
 | Alternative | Reason rejected |
 |---|---|
-| Pure CSS restyle of bootstrap theme | Cannot render code-specific result cards (line gutters, breadcrumbs, open-in-repo) without JS changes |
+| Pure CSS restyle of standard theme | Cannot render code-specific result cards (line gutters, breadcrumbs, open-in-repo) without JS changes |
 | Build from scratch | Would re-implement API/auth/i18n/chat plumbing — high risk with no benefit |
 | Bootstrap 5 dependency | Adds ~80KB, constrains dark-mode implementation, contradicts the no-CDN / no-external-resources CSP requirement |
 | Regex toggle | Lucene layer does not reliably support all regex patterns; do not expose what cannot be delivered |

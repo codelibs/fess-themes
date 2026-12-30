@@ -81,7 +81,7 @@ The suites:
   reaction to the keys of an IME conversion.
 - `helpdesk.exectime.test.js` / `helpdesk.favorite.test.js` — helpdesk's status line reading
   `exec_time` sent as a decimal string, and a favorited star that offers no removal and sends
-  nothing on a click (cases shared with the other bootstrap-result themes).
+  nothing on a click (cases shared with the other standard-theme-result themes).
 - `mosaic.searcher.test.js` / `semanticlens.searcher.test.js` — searcher-
   provenance and query-verbatim behaviour for the two vector-search themes
   against Fess's core semantic search.
@@ -213,7 +213,7 @@ The suites:
   of view counts by design).
 - `search-defaults.test.js` — the user's default labels and sort, and the
   page size remembered per tab (`initialNum`/`forgetNum`), for the themes with
-  the bootstrap search contract (its `DNONE_THEMES` list), plus codesearch's
+  the standard-theme search contract (its `DNONE_THEMES` list), plus codesearch's
   own default-sort-only case.
 - `search-conditions.test.js` — `collapse_group` and `as.*` carried by JSP-made
   `/search` URLs, a facet click narrowing the search with an `ex_q` clause,
@@ -405,7 +405,7 @@ test/
 │   ├── loadSearch.js     # import a theme's search.js with api/router doubles injected
 │   ├── loadShell.js      # import a theme's auth.js / profile.js / boot its app.js against the real index.html
 │   ├── searchFlow.js     # DOM scaffold + /search fixtures for the runSearch() flows
-│   ├── resultsContract.js # exec time / title / pager / favorite cases shared by themes with the bootstrap result DOM
+│   ├── resultsContract.js # exec time / title / pager / favorite cases shared by themes with the standard-theme result DOM
 │   ├── net.js            # Response-like fetch stubs used by auth.test.js
 │   └── dom.js            # serialise a sanitized DocumentFragment for assertions; reset/mount helpers
 ├── format.test.js  format.nodom.test.js  markdown.test.js  pipeline.test.js

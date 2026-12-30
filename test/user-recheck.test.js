@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Tests for the check auth.js makes of the signed-in user on an open page: another tab logged
 // out or in as someone else, the session expired, or the server restarted. Ported from the
-// bootstrap theme in the fess repository. auth.js is byte-identical in every theme
+// standard theme in the fess repository. auth.js is byte-identical in every theme
 // (parity.test.js), so the behaviour is tested once, on docuforge's copy; what each theme's
 // app.js does with it is in user-recheck-app.test.js.
 //

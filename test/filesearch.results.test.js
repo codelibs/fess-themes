@@ -11,7 +11,7 @@
 //     (jsdom has no layout engine, so the stylesheet is read back from the theme's real styles.css)
 //
 // The title, exec time and pager cases come from helpers/resultsContract.js, shared with the other themes that
-// keep the bootstrap runSearch() contract; the failed-search cases run against the theme's own index.html.
+// keep the standard-theme runSearch() contract; the failed-search cases run against the theme's own index.html.
 
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";

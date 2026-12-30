@@ -4,7 +4,7 @@ DocuForge is a **self-contained** Fess theme that ships **no Bootstrap**.
 It applies the *DocuForge design system* (see [`DESIGN.md`](DESIGN.md) in this
 theme) to deliver a docs-grade search experience: a slim dark top-bar, a
 persistent left **facet sidebar**, generous typography, and the
-blue / purple / gray palette. It is derived from the bundled `bootstrap`
+blue / purple / gray palette. It is derived from the bundled `standard`
 reference theme and exercises the same `/api/v2/*` surface, so it remains a
 drop-in alternative.
 
@@ -13,11 +13,11 @@ Activate it by setting `theme.default=docuforge` in the admin UI
 
 ## What makes it "self-contained"
 
-The reference `bootstrap` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
+The reference `standard` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
 `assets/vendor/popper/`) of its own. DocuForge
 loads **none** of those:
 
-| Concern | bootstrap theme | DocuForge |
+| Concern | standard theme | DocuForge |
 |---|---|---|
 | CSS framework | `assets/vendor/bootstrap/bootstrap.min.css` | `assets/styles.css` only — every utility/component class is re-implemented from scratch on top of the DocuForge tokens |
 | JS framework | `assets/vendor/popper/popper.min.js` + `assets/vendor/bootstrap/bootstrap.min.js` | `assets/compat.js` — a ~9 KB shim exposing the exact `window.bootstrap` API (Modal/Collapse/Dropdown/Offcanvas/Tooltip) the modules call |

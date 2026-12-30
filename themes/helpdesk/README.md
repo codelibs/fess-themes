@@ -110,7 +110,7 @@ surface and assigns it to `window.bootstrap` **before** `app.js` runs:
 
 The shim is XSS-safe (no `innerHTML` with dynamic data), honours
 `prefers-reduced-motion`, and dispatches **no** `*.bs.modal`/`*.bs.collapse`
-events — code that depends on those (e.g. the bundled `bootstrap` reference
+events — code that depends on those (e.g. the bundled `standard` reference
 theme's `auth.js`) cannot be copied in as-is. See `DESIGN.md` for why this
 theme's own `auth.js` avoids that dependency.
 

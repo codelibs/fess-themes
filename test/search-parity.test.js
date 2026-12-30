@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Parity with the bootstrap theme in fess (JSP search pages): view counts, the permission
+// Parity with the standard theme in fess (JSP search pages): view counts, the permission
 // notice, and the fess:auth:required signal that lets app.js ask for login again.
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -13,7 +13,7 @@ import { SEARCH_FIXTURE, FULL_CFG, SAMPLE_DOCS, makeSearchEnv, installDispatch, 
  * shows it in its preview pane, not on the row).
  */
 const VIEW_COUNT_THEMES = ["docsearch", "docuforge", "helpdesk", "mosaic", "nomadkit", "rawblock", "scholarly", "semanticlens", "voicebox", "wikisearch"];
-/** Themes with the bootstrap runSearch contract (d-none banners). */
+/** Themes with the standard-theme runSearch contract (d-none banners). */
 const DNONE_THEMES = themes.filter((t) => t !== "codesearch");
 
 function viewedDoc(extra = {}) {

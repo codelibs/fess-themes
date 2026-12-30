@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Cross-theme parity: fess-themes ships one copy of each shared core module per
-// theme, and — since the sync to the canonical bootstrap copies — they are
+// theme, and — since the sync to the canonical standard-theme copies — they are
 // intended to be FULLY byte-identical, line 2 (the former per-theme brand
 // comment) included. Nothing else in the repo enforces this — verify-bundles.mjs
 // checks only locale bundles, and CLAUDE.md documents the invariant by hand.
@@ -32,7 +32,7 @@ describe.each(["format.js", "markdown.js"])("cross-theme parity: %s", (moduleNam
 });
 
 // router / api / i18n / help / cache / error / auth / profile are copied unchanged from the
-// bootstrap theme in the fess repository, so every theme's copy is byte-identical.
+// standard theme in the fess repository, so every theme's copy is byte-identical.
 describe.each(["router.js", "api.js", "i18n.js", "help.js", "cache.js", "error.js", "auth.js", "profile.js"])(
   "cross-theme parity: %s",
   (moduleName) => {

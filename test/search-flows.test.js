@@ -8,14 +8,14 @@
 // (~9% aggregate). These cases drive runSearch() end to end with a mocked api + a
 // superset DOM scaffold (helpers/searchFlow.js), asserting on the rendered DOM.
 //
-// Every theme's search.js is derived from the bootstrap theme, so the themes of
+// Every theme's search.js is derived from the standard theme, so the themes of
 // DNONE_THEMES share one runSearch contract (Bootstrap "d-none" visibility, #results-status,
 // renderResultsStatus / renderCurrentFilters / renderOptionsBar, the same endpoint
 // sequence). codesearch diverges (its own renderSummary, the `hidden` attribute,
 // a #query-input header, a two-arg buildResultCard), so it gets its own block.
 // storefront draws product tiles and mosaic/semanticlens use renderFilterGroups
 // instead of renderFacetQueryViews, so the facet-shape assertions are scoped to the
-// themes of STD_THEMES, which keep the bootstrap facet DOM.
+// themes of STD_THEMES, which keep the standard-theme facet DOM.
 //
 // i18n.t() returns its key unchanged (messages are empty without init()), so the
 // exact-string assertions below match raw i18n keys.
@@ -29,7 +29,7 @@ import {
   installDispatch, settle, searchCalls,
 } from "./helpers/searchFlow.js";
 
-// Themes that keep the bootstrap runSearch contract (d-none visibility, #results-status).
+// Themes that keep the standard-theme runSearch contract (d-none visibility, #results-status).
 const DNONE_THEMES = [
   "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
   "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",
@@ -40,7 +40,7 @@ const DNONE_THEMES = [
 const SIDEBAR_THEMES = DNONE_THEMES.filter((t) => t !== "filesearch");
 // The facet fields each theme asks /search for (filesearch adds the file-type facet).
 const facetFieldsOf = (theme) => (theme === "filesearch" ? ["filetype", "label"] : ["label"]);
-// Themes that keep the bootstrap facet DOM (renderFacetQueryViews → ul.list-group)
+// Themes that keep the standard-theme facet DOM (renderFacetQueryViews → ul.list-group)
 // and a #result <li> card the chip/current-filter renderers were written against.
 // wikisearch is not listed: its left column is a navigation, not a facet box. A space is chosen by a real
 // link (fields.label=<value> in the address, through navigate()) and not by an ex_q clause the entry writes
@@ -62,7 +62,7 @@ beforeEach(() => {
 });
 afterEach(() => setLocation("/"));
 
-// ─── Shared runSearch pipeline across the bootstrap-contract themes ──────────────
+// ─── Shared runSearch pipeline across the standard-theme-contract themes ──────────────
 
 describe.each(DNONE_THEMES)("runSearch pipeline [%s]", (theme) => {
   async function boot(overrides, cfg = FULL_CFG) {
@@ -242,7 +242,7 @@ describe.each(DNONE_THEMES)("runSearch pipeline [%s]", (theme) => {
   });
 });
 
-// ─── Facet / pagination / chip DOM on the bootstrap-facet themes ───────────────────
+// ─── Facet / pagination / chip DOM on the standard-theme-facet themes ───────────────────
 
 describe.each(STD_THEMES)("runSearch facet & pagination render [%s]", (theme) => {
   async function boot(overrides, cfg = FULL_CFG) {
@@ -719,7 +719,7 @@ describe.each(CHIP_THEMES)("runSearch active filters [%s]", (theme) => {
     await mod.runSearch();
     await settle();
     // These themes reset filters via a .facet-reset link at the foot of the sidebar
-    // (rendered only when a filter is active), not the bootstrap #facet-clear button.
+    // (rendered only when a filter is active), not the standard-theme #facet-clear button.
     const reset = document.querySelector("#facet-body .facet-reset");
     expect(reset).not.toBeNull();
     const before = searchCalls(get);

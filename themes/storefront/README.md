@@ -186,7 +186,7 @@ is a distribution anyway, for free, with no inference.
 
 ## Content Security Policy
 
-`StaticThemeResponder` serves `index.html` under a strict CSP, and the page's own meta CSP
+`ThemeResponder` serves `index.html` under a strict CSP, and the page's own meta CSP
 intersects with it:
 
 ```
@@ -207,7 +207,7 @@ literal `style="` attribute, and the bar widths are set with `setProperty("--bar
 `assets/format.js` (the HTML sanitizer) is shared core and carries the `DROP_WITH_CONTENT`
 guard, which drops raw-text elements whole instead of unwrapping them. Every theme in this
 repository carries the same copy, identical but for the per-theme comment on line 2. The
-bundled `bootstrap` reference theme in the `fess` repo is the canonical source: since
+bundled `standard` reference theme in the `fess` repo is the canonical source: since
 codelibs/fess#3187 (`76a5402`) its copy carries the same guard, and this theme's copy is
 byte-identical to it from line 3 on.
 

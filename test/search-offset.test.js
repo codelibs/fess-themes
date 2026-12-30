@@ -27,7 +27,7 @@ const THEMES = [
   "codesearch", "docsearch", "docuforge", "filesearch", "helpdesk", "mosaic",
   "nomadkit", "rawblock", "scholarly", "semanticlens", "storefront", "voicebox", "wikisearch",
 ];
-// Themes whose facet sidebar entries reset to the first page when clicked (bootstrap facet DOM).
+// Themes whose facet sidebar entries reset to the first page when clicked (standard-theme facet DOM).
 // wikisearch is not listed: its entries are links that navigate() to an address without start= and offset=
 // (goSearch in search.js drops both), which wikisearch.search.test.js asserts; there is no state to reset in place.
 const FACET_THEMES = ["docsearch", "docuforge", "helpdesk", "nomadkit", "rawblock", "scholarly", "voicebox"];
