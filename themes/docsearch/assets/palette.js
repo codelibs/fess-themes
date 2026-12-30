@@ -95,6 +95,9 @@ function setActive(i){ if(i<0||i>=rows.length) return;
   rows.forEach(r=>r.setAttribute("aria-selected","false"));
   activeIndex=i; const r=rows[i]; r.setAttribute("aria-selected","true");
   el.input.setAttribute("aria-activedescendant",r.id); r.scrollIntoView({block:"nearest"}); }
+// Nothing is selected until the arrows or the pointer pick a row, so that Enter searches for what
+// is in the box rather than for a suggestion or a document nobody chose.
+function deselect(){ rows.forEach(r=>r.setAttribute("aria-selected","false")); activeIndex=-1; el.input.removeAttribute("aria-activedescendant"); }
 function move(d){ if(!rows.length) return; let i=activeIndex+d; if(i<0) i=rows.length-1; if(i>=rows.length) i=0; setActive(i); }
 
 function renderEmpty(){
@@ -117,6 +120,7 @@ function renderEmpty(){
 
 function onInput(){
   const q=el.input.value.trim(); clearTimeout(debTimer); clearTimeout(stallTimer);
+  deselect();   // the rows on show answer the text as it was
   if(!q){ reqSeq++; renderEmpty(); return; }   // drop the answer still on the wire
   el.empty.hidden=true; el.listbox.hidden=false; el.input.setAttribute("aria-expanded","true");
   stallTimer=setTimeout(()=>{ el.status.textContent=t("palette.loading"); }, STALL);
@@ -149,7 +153,7 @@ async function runQuery(q){
       title:t("ai.ask_about",{0:q}), onSelect:()=>{ pushRecent(q); goChat(q); } }); }
   if(!rows.length){ el.status.textContent=t("search.no_results");
     const li=document.createElement("li"); li.className="ds-palette-norecent"; li.textContent=t("search.no_results"); el.listbox.appendChild(li); }
-  else { el.status.textContent=t("palette.result_count",{0:rows.length}); setActive(0); }
+  else { el.status.textContent=t("palette.result_count",{0:rows.length}); }
 }
 
 // While an IME is composing, Enter confirms the conversion, the arrows pick a candidate and Escape
