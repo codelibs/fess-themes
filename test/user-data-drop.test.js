@@ -22,6 +22,8 @@ let config;
 /** Requests answered by the test instead of at once: path prefix -> the pending answers. */
 let held;
 let app;
+/** api.init(): each user has a config of their own. */
+let fetchConfig;
 
 const byId = (id) => document.getElementById(id);
 const hidden = (id) => byId(id).hasAttribute("hidden");
@@ -139,6 +141,7 @@ beforeEach(() => {
   resetDom();
   held = {};
   config = {};
+  fetchConfig = vi.fn(async () => { Object.assign(config, configOf()); });
   sessionStorage.clear();
   localStorage.clear();
   window.scrollTo = () => {};
@@ -185,8 +188,7 @@ describe.each(themes)("%s: the previous user's data once the signed-in user has 
       realI18n: true,
       api: {
         sseStream,
-        // Each user has a config of their own.
-        init: async () => { Object.assign(config, configOf()); },
+        init: fetchConfig,
       },
     });
     await settle();
@@ -346,6 +348,30 @@ describe.each(themes)("%s: the previous user's data once the signed-in user has 
     await go("/search?q=report");
     expect(leftovers()).toEqual([]);
   });
+
+  // /chat is built again for the guest as soon as the session ends, before the guest's config is here.
+  it.each([["is fetched", false], ["cannot be fetched", true]])(
+    "does not offer the previous user's labels on /chat when the guest's config %s", async (_, fails) => {
+      await open("/chat");
+      expect(byId("chat-view").textContent).toContain("zzalice-label");
+      // The instance app.js runs: the modules have not been reset since it was imported.
+      const auth = await import("../themes/" + theme + "/assets/auth.js");
+
+      session = null;
+      if (fails) fetchConfig.mockImplementationOnce(async () => { throw new Error("offline"); });
+      fetchConfig.mockClear();
+      const ended = auth.endSession();
+      // Right away, while the config is still on its way.
+      expect(leftovers()).toEqual([]);
+      await ended;
+      await settle();
+      expect(fetchConfig).toHaveBeenCalledTimes(1);
+
+      // Nor is anything drawn from them on the next visit.
+      await go("/help");
+      await go("/chat");
+      expect(leftovers()).toEqual([]);
+    });
 
   it("is gone when somebody else signs in over a session that ended under the page", async () => {
     await useThePage();
