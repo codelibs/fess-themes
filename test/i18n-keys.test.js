@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Wording shared with the bootstrap theme in fess: the permission notice, the forced
+// Wording shared with the standard theme in fess: the permission notice, the forced
 // password change, the view count and the change refused during a rebuild read like the JSP
 // pages in every locale bundle.
 

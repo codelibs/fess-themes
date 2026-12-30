@@ -246,19 +246,19 @@ replace a review with assistive technology.
 
 ---
 
-## `assets/auth.js` is copied from the bundled `bootstrap` theme
+## `assets/auth.js` is copied from the bundled `standard` theme
 
 This theme (like every theme in this repository derived from `docuforge`) ships
 **no Bootstrap**: `assets/compat.js` is a ~13 KB shim that implements only the
 subset of the `window.bootstrap` API (`Modal`, `Collapse`, `Dropdown`, `Offcanvas`,
 `Tooltip`) the shared SPA modules call, in place of the real Bootstrap and Popper
-scripts the bundled `bootstrap` reference theme loads from its own `assets/vendor/`.
+scripts the bundled `standard` reference theme loads from its own `assets/vendor/`.
 
 `compat.js`'s `Modal` now fires the same `hide.bs.modal` (cancelable) and
 `hidden.bs.modal` events real Bootstrap does, so `auth.js`'s login-modal lock and
 login-form reset — which listen for exactly those two events — work unchanged on
 top of the shim. `assets/auth.js` is therefore copied unmodified from the fess
-bootstrap theme, like the other shared core modules (`router.js`, `api.js`,
+standard theme, like the other shared core modules (`router.js`, `api.js`,
 `i18n.js`, `help.js`, `cache.js`, `error.js`, `profile.js`): see "Shared core
 files" in the root `CLAUDE.md` for the update procedure. It no longer needs the
 `MutationObserver` fallback the pre-15.9 version of this theme used to work

@@ -9,7 +9,7 @@
 //   - The cache metadata values stay inside the row
 //   - The tertiary text colour keeps 4.5:1 against the surfaces it is drawn on, in the light and in the dark palette
 //
-// The cases are shared with the other themes that keep the bootstrap runSearch() contract
+// The cases are shared with the other themes that keep the standard-theme runSearch() contract
 // (helpers/resultsContract.js); jsdom has no layout engine, so the stylesheet is read back from the
 // theme's real styles.css (the pixels and the measured ratios were checked in a browser).
 

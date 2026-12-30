@@ -6,7 +6,7 @@ theme) — a free-spirited, light-packed look built on warm **sand** tones
 balanced by **ocean** and **forest** accents — to deliver a clean search
 experience: a slim warm-dark top-bar, a persistent left **facet sidebar**, and
 generous, readable typography. It is derived from the `docuforge` theme (itself
-based on the bundled `bootstrap` reference theme) and exercises the same
+based on the bundled `standard` reference theme) and exercises the same
 `/api/v2/*` surface, so it remains a drop-in alternative.
 
 Activate it by setting `theme.default=nomadkit` in the admin UI
@@ -14,11 +14,11 @@ Activate it by setting `theme.default=nomadkit` in the admin UI
 
 ## What makes it "self-contained"
 
-The reference `bootstrap` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
+The reference `standard` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
 `assets/vendor/popper/`) of its own. NomadKit
 loads **none** of those:
 
-| Concern | bootstrap theme | NomadKit |
+| Concern | standard theme | NomadKit |
 |---|---|---|
 | CSS framework | `assets/vendor/bootstrap/bootstrap.min.css` | `assets/styles.css` only — every utility/component class is re-implemented from scratch on top of the NomadKit tokens |
 | JS framework | `assets/vendor/popper/popper.min.js` + `assets/vendor/bootstrap/bootstrap.min.js` | `assets/compat.js` — a ~9 KB shim exposing the exact `window.bootstrap` API (Modal/Collapse/Dropdown/Offcanvas/Tooltip) the modules call |

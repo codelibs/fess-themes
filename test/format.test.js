@@ -279,7 +279,7 @@ describe.each(themes)("format.js [%s]", (theme) => {
   });
 
   describe("renderSnippetText: server snippet reduced to plain text", () => {
-    // Verified against the canonical bootstrap impl (fess format.test.js):
+    // Verified against the canonical standard-theme impl (fess format.test.js):
     // it runs renderHighlightedSnippet's exact parse-and-sanitize path but
     // returns the fragment's text instead of its HTML.
     it("decodes entities to plain text and strips tags", () => {

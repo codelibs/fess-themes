@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// wikisearch: the result-page contract the shared suites check for the themes that keep the bootstrap
+// wikisearch: the result-page contract the shared suites check for the themes that keep the standard-theme
 // runSearch() shape (cases in helpers/resultsContract.js), and the small contracts of the page card
 // that the lists of the other suites would otherwise check:
 //

@@ -2,7 +2,7 @@
 // Shared fixtures for the runSearch()-driven behavioural tests (search-flows.test.js).
 //
 // Every fess-themes theme ships its own ~2k-line copy of search.js, all derived from
-// the bootstrap theme. runSearch() reads its config from api.getConfig(), issues
+// the standard theme. runSearch() reads its config from api.getConfig(), issues
 // api.get("/search", …) plus a handful of auxiliary endpoints (labels, related,
 // popular words, favorites), then renders into a fixed set of container ids. These
 // fixtures build a SUPERSET DOM scaffold (every id any theme reaches for)

@@ -5,7 +5,7 @@ It applies the *VoiceBox design system* (see [`DESIGN.md`](DESIGN.md) in this
 theme) to deliver a bold, editorial search experience: a stark black masthead,
 a persistent left **facet sidebar**, massive Archivo Black headlines, and a
 high-contrast black / white / red palette. It is derived from the bundled
-`bootstrap` reference theme and exercises the same `/api/v2/*` surface, so it
+`standard` reference theme and exercises the same `/api/v2/*` surface, so it
 remains a drop-in alternative.
 
 Activate it by setting `theme.default=voicebox` in the admin UI
@@ -13,11 +13,11 @@ Activate it by setting `theme.default=voicebox` in the admin UI
 
 ## What makes it "self-contained"
 
-The reference `bootstrap` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
+The reference `standard` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
 `assets/vendor/popper/`) of its own. VoiceBox
 loads **none** of those:
 
-| Concern | bootstrap theme | VoiceBox |
+| Concern | standard theme | VoiceBox |
 |---|---|---|
 | CSS framework | `assets/vendor/bootstrap/bootstrap.min.css` | `assets/styles.css` only — every utility/component class is re-implemented from scratch on top of the VoiceBox tokens |
 | JS framework | `assets/vendor/popper/popper.min.js` + `assets/vendor/bootstrap/bootstrap.min.js` | `assets/compat.js` — a ~9 KB shim exposing the exact `window.bootstrap` API (Modal/Collapse/Dropdown/Offcanvas/Tooltip) the modules call |

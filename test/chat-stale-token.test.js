@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Chat requests refused because the CSRF token went stale under the open page, in every theme: the
 // server drops the session's token on every login, so a login in another tab leaves this page with
-// a token that no longer works. Ported from the bootstrap theme in the fess repository.
+// a token that no longer works. Ported from the standard theme in the fess repository.
 //
 // Each theme's real api.js, auth.js and chat.js run; only fetch is a stand-in for the server, which
 // refuses a write whose token is not the session's current one.

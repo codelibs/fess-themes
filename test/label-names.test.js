@@ -20,7 +20,7 @@ const LABEL_OPTIONS = [
   { value: "fc" },
 ];
 
-// Themes whose search.js keeps the bootstrap drawer, current-filters and options bar.
+// Themes whose search.js keeps the standard-theme drawer, current-filters and options bar.
 const SEARCH_THEMES = themes.filter((t) => t !== "codesearch");
 // filesearch keeps the drawer but shows the selected labels as chips in #active-chips
 // (it has no current-filters badge row and no options bar); it has its own case below.

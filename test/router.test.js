@@ -12,7 +12,7 @@
 //     duplicate listeners. Its tests use DISTINCT paths so the routes that pile
 //     up on that single instance never cross-match.
 
-// Ported from the bootstrap theme in the fess repository. router.js is byte-identical in
+// Ported from the standard theme in the fess repository. router.js is byte-identical in
 // every theme (parity.test.js), so the behaviour is tested once, on docuforge's copy:
 // attach() adds document-level listeners that would interfere across every theme's copy.
 

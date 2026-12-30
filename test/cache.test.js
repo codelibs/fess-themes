@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Ported from the bootstrap theme in the fess repository. cache.js is byte-identical in
+// Ported from the standard theme in the fess repository. cache.js is byte-identical in
 // every theme (parity.test.js), so the behaviour is tested once, on docuforge's copy.
 // Executable tests for cache.js — the SPA cache viewer.
 //

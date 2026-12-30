@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // helpdesk: the favorite star never promises what the API cannot do. /api/v2 can add a favorite
 // but not remove one, so a favorited star is named "Added to favorites", is aria-disabled and sends
-// nothing on a click (the cases are shared with the other themes that keep the bootstrap result
+// nothing on a click (the cases are shared with the other themes that keep the standard-theme result
 // DOM, helpers/resultsContract.js), and the stylesheet shows it as not clickable.
 
 import { describe, it, expect, beforeAll } from "vitest";

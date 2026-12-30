@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Result-page cases shared by the themes whose search.js keeps the bootstrap runSearch() contract
+// Result-page cases shared by the themes whose search.js keeps the standard-theme runSearch() contract
 // (the #results list, #results-status, #pagination, .favorite-btn), so that one set of cases runs
 // against each theme's own copy. A test file calls the define*() functions it needs inside the
 // describe it wants; they only register cases.

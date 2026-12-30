@@ -4,7 +4,7 @@ RawBlock is a **self-contained** Fess theme that ships **no Bootstrap**.
 It applies the *RawBlock design system* (see [`DESIGN.md`](DESIGN.md) in this
 theme) to deliver a raw, brutalist search experience: an unapologetic
 black-on-white interface with thick borders, sharp corners, no shadows, and
-full-inversion hover/active states. It is derived from the bundled `bootstrap`
+full-inversion hover/active states. It is derived from the bundled `standard`
 reference theme and exercises the same `/api/v2/*` surface, so it remains a
 drop-in alternative.
 
@@ -13,11 +13,11 @@ Activate it by setting `theme.default=rawblock` in the admin UI
 
 ## What makes it "self-contained"
 
-The reference `bootstrap` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
+The reference `standard` theme loads Bootstrap and Popper (`assets/vendor/bootstrap/`,
 `assets/vendor/popper/`) of its own. RawBlock
 loads **none** of those:
 
-| Concern | bootstrap theme | RawBlock |
+| Concern | standard theme | RawBlock |
 |---|---|---|
 | CSS framework | `assets/vendor/bootstrap/bootstrap.min.css` | `assets/styles.css` only — every utility/component class is re-implemented from scratch on top of the RawBlock tokens |
 | JS framework | `assets/vendor/popper/popper.min.js` + `assets/vendor/bootstrap/bootstrap.min.js` | `assets/compat.js` — a ~9 KB shim exposing the exact `window.bootstrap` API (Modal/Collapse/Dropdown/Offcanvas/Tooltip) the modules call |
