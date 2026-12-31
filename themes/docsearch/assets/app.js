@@ -886,7 +886,13 @@ async function main() {
       // The profile view stays, as said above. A site that requires login shows nothing until
       // someone logs in.
       if (path === "/profile" || (auth.isLoginGateClosed() && isLoginGatedPath(path))) return;
-      router.dispatch();
+      // A question in the address was asked by whoever was signed in: not sent for the guest.
+      routeRerunForUser = true;
+      try {
+        router.dispatch();
+      } finally {
+        routeRerunForUser = false;
+      }
     });
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {

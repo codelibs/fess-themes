@@ -133,16 +133,17 @@ const get = (path) => {
 };
 
 /** Answers the chat and the AI summary (helpdesk) with words of whoever asks. */
-const sseStream = (path, body, onEvent) => {
+const sseStream = vi.fn((path, body, onEvent) => {
   const user = who();
   queueMicrotask(() => {
     onEvent({ type: "chunk", data: { content: user + "-reply", text: user + "-reply" } });
     onEvent({ type: "done", data: { session_id: user + "-session" } });
   });
   return { abort() {} };
-};
+});
 
 beforeEach(() => {
+  sseStream.mockClear();
   resetDom();
   held = {};
   config = {};
@@ -455,6 +456,22 @@ describe.each(themes)("%s: the previous user's data once the signed-in user has 
     await settle();
 
     expect(byId("chat-view").innerHTML).toBe("");
+  });
+
+  it("does not send the question in the address again when a session ends on /chat", async () => {
+    await open("/chat?q=hello");
+    // docsearch sends the question its address brought.
+    if (theme === "docsearch") expect(sseStream).toHaveBeenCalled();
+    const auth = await import("../themes/" + theme + "/assets/auth.js");
+    await go("/profile");
+    await go("/chat?q=hello");
+    sseStream.mockClear();
+    session = null;
+
+    await auth.endSession();
+    await settle();
+
+    expect(sseStream).not.toHaveBeenCalled();
   });
 
   // Nothing is fetched or drawn again here, as on a logout that leaves for the identity provider.
