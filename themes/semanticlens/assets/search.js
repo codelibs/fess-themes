@@ -221,18 +221,13 @@ function plainTitle(d) {
 // query.additional.api.response.fields=searcher is set (docker-semanticsearch).
 // Value is an array (or comma string) of searcher names: "default" (BM25/keyword)
 // and/or the vector searcher. Absent on deployments that don't expose it →
-// no badge is rendered (graceful degradation: stays a valid general-purpose theme).
+// nothing is said about the hit (graceful degradation: stays a valid general-purpose theme).
 //
 // The vector searcher is named "semantic_chunk" in Fess 15.8, where semantic search
 // is part of core. "semantic" was the name registered by the fess-webapp-semantic-search
 // plugin on 15.7 and earlier; it is still accepted so the theme reads correctly against
 // an older deployment.
 const SEMANTIC_SEARCHER_NAMES = ["semantic_chunk", "semantic"];
-const SEARCHER_BADGES = {
-  semantic: { label: "searcher.semantic", title: "searcher.title_semantic", icon: "fa fa-magic" },
-  keyword:  { label: "searcher.keyword",  title: "searcher.title_keyword",  icon: "fa fa-search" },
-  hybrid:   { label: "searcher.hybrid",   title: "searcher.title_hybrid",   icon: "fa fa-bolt" }
-};
 
 /** Normalize d.searcher to a lowercased array of searcher names, or null. */
 function searcherKinds(d) {
@@ -244,112 +239,130 @@ function searcherKinds(d) {
   return set.length ? set : null;
 }
 
-/** Map a searcher-name set to a single badge kind: hybrid | semantic | keyword | other | null. */
-function searcherBadgeKind(kinds) {
+/** Map a searcher-name set to one kind: hybrid | semantic | keyword | other | null. */
+function searcherKind(kinds) {
   if (!kinds) return null;
   const hasDefault = kinds.includes("default");
   const hasSemantic = SEMANTIC_SEARCHER_NAMES.some(n => kinds.includes(n));
   if (hasDefault && hasSemantic) return "hybrid";
   if (hasSemantic) return "semantic";
   if (hasDefault) return "keyword";
-  return "other"; // unknown searcher name(s) — neutral badge with the raw name(s)
+  return "other"; // unknown searcher name(s): shown as they are
 }
 
-/** Build the searcher badge span for a hit, or null when no searcher data. */
-function buildSearcherBadge(d) {
+/** True when the hit was found by meaning, alone or together with the words. */
+function isMeaningHit(d) {
+  const kind = searcherKind(searcherKinds(d));
+  return kind === "semantic" || kind === "hybrid";
+}
+
+/** The line above a result's title saying how it was found, or null when the hit does not say. */
+function buildProvenance(d) {
   const kinds = searcherKinds(d);
-  const kind = searcherBadgeKind(kinds);
+  const kind = searcherKind(kinds);
   if (!kind) return null;
-  const badge = el("span", { className: "searcher-badge searcher-badge--" + kind });
-  if (kind === "other") {
-    const raw = kinds.join(", ");
-    badge.setAttribute("title", raw);
-    badge.setAttribute("aria-label", raw);
-    badge.appendChild(el("i", { className: "fa fa-tag", attrs: { "aria-hidden": "true" } }));
-    badge.appendChild(el("span", { className: "searcher-badge__label", text: raw }));
-    return badge;
-  }
-  const spec = SEARCHER_BADGES[kind];
-  badge.setAttribute("title", t(spec.title));
-  badge.setAttribute("aria-label", t(spec.title));
-  badge.appendChild(el("i", { className: spec.icon, attrs: { "aria-hidden": "true" } }));
-  badge.appendChild(el("span", { className: "searcher-badge__label", text: t(spec.label) }));
-  return badge;
+  const tag = el("div", { className: "provenance provenance--" + kind });
+  tag.appendChild(el("span", { className: "provenance__dot", attrs: { "aria-hidden": "true" } }));
+  tag.appendChild(el("span", {
+    className: "provenance__label",
+    text: kind === "other" ? kinds.join(", ") : t("searcher." + kind)
+  }));
+  return tag;
+}
+
+// --- Sorting and meaning search ----------------------------------------------
+// Fess appends any sort value to the query as `sort:<value>`, "score.desc" included, and leaves
+// the vector search out of a query that carries one (QueryStringBuilder, StructuredQuerySplitter).
+// Relevance order is what a request with no sort gives, so "score.desc" is not sent: it stays in
+// the URL and the drawer, where it also overrides an administrator's default sort.
+
+/** The sort value that means relevance order. */
+const RELEVANCE_SORT = "score.desc";
+
+/** True when a search with this sort is answered by word matches only. */
+function sortsByWordsOnly(sort) {
+  return !!sort && sort !== RELEVANCE_SORT;
 }
 
 /**
- * Read-only tally of a result page's searcher provenance kinds. Display-only —
- * its result is used solely to drive the composition band's bar/verdict and the
- * sidebar caption. It is NEVER used to build filters (honors the "no client-side
- * facet computation" rule). Returns { hybrid, semantic, keyword, total }.
- *
- * @param {Object[]} data - the search response hit array (env.data)
+ * True while the latest hits carry no `searcher`: the deployment does not report how it finds them,
+ * so nothing says it searches by meaning. Word matches alone are no such evidence: another query may
+ * well be answered by meaning.
  */
-function tallyKinds(data) {
-  const counts = { hybrid: 0, semantic: 0, keyword: 0 };
-  (data || []).forEach(d => {
-    const kind = searcherBadgeKind(searcherKinds(d));
-    if (kind === "hybrid" || kind === "semantic" || kind === "keyword") counts[kind]++;
-  });
-  counts.total = counts.hybrid + counts.semantic + counts.keyword;
-  return counts;
+let searcherUnreported = false;
+
+/** Update searcherUnreported from a search response. */
+function noteSearcherReport(env) {
+  const data = env.data || [];
+  if (data.length > 0) searcherUnreported = data.every(d => !searcherKinds(d));
+}
+
+/** True when the search sends its location filter: a point and a distance. */
+function hasGeoFilter() {
+  return !!(state.geo.lat && state.geo.lon && state.geo.distance);
 }
 
 /**
- * SemanticLens Search Composition band. Shows the server's record_count total, a
- * plain-language verdict (balanced / mostly meaning / mostly keyword), a
- * proportional 3-segment bar, and a count-free legend. The proportions/verdict
- * come from a read-only page tally (tallyKinds) — display only, never numbers per
- * source. Hidden gracefully when no hit carries known searcher provenance.
- *
- * @param {Object} env - the search response envelope
+ * False for a request that word matches answer in any order: no words to search for, the documents
+ * of a collapsed group, or a location filter. Fess builds an advanced search from as.*, not from q.
  */
-function renderComposition(env) {
-  const box = document.getElementById("search-composition");
+function couldSearchByMeaning() {
+  const hasWords = state.q.trim() !== "" || (state.as.q || []).some(v => v.trim() !== "");
+  return hasWords && !state.collapseGroup && !hasGeoFilter();
+}
+
+/**
+ * The notice above the results of a sorted search, also when it found nothing: only the words
+ * were matched, and here is the way back. Not shown where the hits report no searcher, for a
+ * request that could not search by meaning anyway, nor over the "cannot be shown" state.
+ */
+function renderSortNotice(env) {
+  const box = document.getElementById("sort-notice");
   if (!box) return;
-  while (box.firstChild) box.removeChild(box.firstChild);
-  const tally = tallyKinds(env.data || []);
-  if (tally.total === 0) { box.classList.add("d-none"); return; }
-
-  // Verdict by 60% thresholds of the visible page.
-  let verdictKey = "composition.balanced";
-  if (tally.semantic / tally.total >= 0.6) verdictKey = "composition.mostly_semantic";
-  else if (tally.keyword / tally.total >= 0.6) verdictKey = "composition.mostly_keyword";
-
-  // Left cluster: server total + "results" label.
-  const lead = el("div", { className: "comp-lead" });
-  const total = env.record_count != null ? env.record_count : tally.total;
-  lead.appendChild(el("span", { className: "comp-count", text: total.toLocaleString() }));
-  lead.appendChild(el("span", { className: "comp-count-label", text: t("composition.results") }));
-  box.appendChild(lead);
-
-  // Middle: verdict + proportional bar (segment widths set inline).
-  const mid = el("div", { className: "comp-mid" });
-  mid.appendChild(el("div", { className: "comp-verdict", text: t(verdictKey) }));
-  const bar = el("div", { className: "comp-bar" });
-  const addSeg = (kind, n) => {
-    if (n <= 0) return;
-    const seg = el("i", { className: "comp-seg comp-seg--" + kind });
-    seg.style.width = (n / tally.total * 100) + "%";
-    bar.appendChild(seg);
-  };
-  addSeg("hybrid", tally.hybrid);
-  addSeg("semantic", tally.semantic);
-  addSeg("keyword", tally.keyword);
-  mid.appendChild(bar);
-  box.appendChild(mid);
-
-  // Legend: count-free dots + labels.
-  const legend = el("div", { className: "comp-legend" });
-  [["hybrid", "searcher.hybrid"], ["semantic", "searcher.semantic"], ["keyword", "searcher.keyword"]].forEach(([kind, key]) => {
-    const item = el("span", { className: "comp-legend__item" });
-    item.appendChild(el("span", { className: "comp-dot comp-dot--" + kind, attrs: { "aria-hidden": "true" } }));
-    item.appendChild(el("span", { text: t(key) }));
-    legend.appendChild(item);
+  box.replaceChildren();
+  const show = sortsByWordsOnly(state.sort) && !searcherUnreported && couldSearchByMeaning()
+    && !isUnavailable(env);
+  box.classList.toggle("d-none", !show);
+  if (!show) return;
+  box.appendChild(el("p", { className: "sort-notice__text", text: t("results.sort_notice") }));
+  const button = el("button", {
+    className: "btn btn-sm btn-outline-secondary sort-notice__button",
+    text: t("results.sort_relevance"),
+    attrs: { type: "button" }
   });
-  box.appendChild(legend);
+  button.addEventListener("click", () => {
+    // The same search from the first page, in relevance order, as a history entry of its own.
+    const params = new URLSearchParams(location.search);
+    params.set("sort", RELEVANCE_SORT);
+    params.delete("start");
+    params.delete("offset");
+    navigate("search?" + params.toString());
+  });
+  box.appendChild(button);
+}
 
-  box.classList.remove("d-none");
+/** A partial answer with no hit says nothing about whether a document matches. */
+function isUnavailable(env) {
+  return !!env.partial && (env.data || []).length === 0;
+}
+
+/** In place of the results of an unavailable search: what happened, and a way to try again. */
+function renderUnavailable(env) {
+  const box = document.getElementById("unavailable-state");
+  if (!box) return;
+  box.replaceChildren();
+  const show = isUnavailable(env);
+  box.classList.toggle("d-none", !show);
+  if (!show) return;
+  box.appendChild(el("p", { className: "unavailable__title", text: t("results.unavailable_title") }));
+  box.appendChild(el("p", { className: "unavailable__body", text: t("results.unavailable_body") }));
+  const retry = el("button", {
+    className: "btn btn-primary unavailable__retry",
+    text: t("results.retry"),
+    attrs: { type: "button" }
+  });
+  retry.addEventListener("click", () => runSearch());
+  box.appendChild(retry);
 }
 
 function buildResultCard(d, queryId, order) {
@@ -373,13 +386,6 @@ function buildResultCard(d, queryId, order) {
     dataset: { docId: d.doc_id || "", queryId: queryId || "" }
   });
 
-  // SemanticLens: source-of-match kind drives the colored left spine + microcopy.
-  // Absent searcher field → no kind → card renders unchanged (graceful degradation).
-  const kind = searcherBadgeKind(searcherKinds(d));
-  if (kind === "hybrid" || kind === "semantic" || kind === "keyword") {
-    li.classList.add("result--" + kind);
-  }
-
   // Build /go/ URL so click-logging + server-side redirect work for all click types.
   const originalUrl = d.url_link || d.url || "";
   const goHref = buildGoUrl(originalUrl, d.doc_id, queryId, idx0, state.requestedTime);
@@ -402,23 +408,10 @@ function buildResultCard(d, queryId, order) {
     a.textContent = d.title || d.url || "";
   }
   h3.appendChild(a);
-  // SemanticLens: when the hit carries searcher provenance, wrap the title in a
-  // flex row so the badge sits to the right of the (truncating) title. When the
-  // field is absent, append the h3 exactly as before (zero visual change).
-  const searcherBadge = buildSearcherBadge(d);
-  if (searcherBadge) {
-    const head = el("div", { className: "result-head" });
-    head.appendChild(h3);
-    head.appendChild(searcherBadge);
-    li.appendChild(head);
-  } else {
-    li.appendChild(h3);
-  }
-  // SemanticLens: one-line "Matched by …" microcopy, colored by source. Only when
-  // the hit carries a known searcher kind (textContent only).
-  if (kind === "hybrid" || kind === "semantic" || kind === "keyword") {
-    li.appendChild(el("div", { className: "result-why result-why--" + kind, text: t("searcher.why_" + kind) }));
-  }
+  // SemanticLens: how the hit was found, above its title; nothing when it does not say.
+  const provenance = buildProvenance(d);
+  if (provenance) li.appendChild(provenance);
+  li.appendChild(h3);
 
   // --- div.body > (thumbnail)? + div.description ---
   const body = el("div", { className: "body" });
@@ -597,7 +590,7 @@ function buildResultCard(d, queryId, order) {
  * What the results-status banner says the results are "for": the query, or — for a
  * blank query such as a category tile's /search?q=&fields.label=x — the names of the
  * active labels (drawer fields.label or an ex_q label facet), resolved from
- * label_options like the current-filters badge. "" when there is neither, so the
+ * label_options like the options bar. "" when there is neither, so the
  * caller picks the _noquery wording instead of rendering an empty {bq}.
  */
 function resultsStatusSubject() {
@@ -651,6 +644,10 @@ function renderResultsStatus(env) {
       statusEl.appendChild(document.createTextNode(" " + t("labels.search_result_time", [execSec])));
     }
   }
+  if ((env.data || []).some(isMeaningHit)) {
+    statusEl.appendChild(document.createTextNode(" \u00b7 "));
+    statusEl.appendChild(el("span", { className: "results-status__meaning", text: t("results.includes_meaning") }));
+  }
 }
 
 /**
@@ -682,67 +679,6 @@ function renderSimilarDocBanner() {
     runSearch();
   });
   banner.appendChild(closeBtn);
-}
-
-/**
- * C.3: Render current-selection badge row (sort / num / lang / label).
- */
-function renderCurrentFilters() {
-  const ul = document.getElementById("current-filters");
-  if (!ul) return;
-  while (ul.firstChild) ul.removeChild(ul.firstChild);
-
-  const cfg = api.getConfig() || {};
-  const badges = [];
-
-  // Sort
-  if (state.sort) {
-    const opt = (cfg.sort_options || []).find(o => o.value === state.sort);
-    const name = opt ? t(opt.label_key || opt.value) : state.sort;
-    badges.push({ name, targetId: "sortSearchOption" });
-  }
-
-  // Num (only show when it differs from the server's default page size)
-  const defaultNum = Number(cfg.page_size_default) > 0 ? Number(cfg.page_size_default)
-    : (cfg.num_options && cfg.num_options.length > 0 ? cfg.num_options[0] : 10);
-  if (state.num !== Number(defaultNum)) {
-    badges.push({ name: t("search.num_format", { num: state.num }), targetId: "numSearchOption" });
-  }
-
-  // Lang
-  const selected = Array.isArray(state.lang) ? state.lang : (state.lang ? [state.lang] : []);
-  selected.forEach(langVal => {
-    const opt = (cfg.lang_options || []).find(o => o.value === langVal);
-    const name = opt
-      ? (t(opt.label_key || "labels.lang_" + opt.value) || opt.label || langVal)
-      : langVal;
-    badges.push({ name, targetId: "langSearchOption" });
-  });
-
-  // Label field filter
-  (state.fields.label || []).forEach(val => {
-    const opt = (cfg.label_options || []).find(o => o.value === val);
-    const name = opt ? (opt.name || opt.value) : val;
-    badges.push({ name, targetId: "labelSearchOption" });
-  });
-
-  if (badges.length === 0) return;
-
-  badges.forEach(badge => {
-    const li = el("li", { className: "list-inline-item" });
-    const btn = el("button", {
-      className: "badge bg-secondary border-0",
-      text: badge.name,
-      attrs: { type: "button" }
-    });
-    btn.classList.add("cursor-pointer");
-    btn.addEventListener("click", () => {
-      const target = document.getElementById(badge.targetId);
-      if (target) target.focus();
-    });
-    li.appendChild(btn);
-    ul.appendChild(li);
-  });
 }
 
 /**
@@ -826,7 +762,9 @@ function renderResults(env) {
   const empty = document.getElementById("empty-state");
   list.innerHTML = "";   // empty-string literal — clears children, no untrusted data
   const data = env.data || [];
-  renderComposition(env); // SemanticLens: show search-composition band when hits carry provenance
+  noteSearcherReport(env);
+  renderSortNotice(env);
+  renderUnavailable(env);
   // C.2: always refresh similar-doc banner (hides when state.collapseGroup is cleared)
   renderSimilarDocBanner();
   if (data.length === 0) {
@@ -835,8 +773,8 @@ function renderResults(env) {
       dnm.textContent = t("search.did_not_match", [state.q || ""]);
     }
     // A partial result with no hit (e.g. the search engine could not be reached) says nothing about
-    // whether a document matches: the warning above the results is shown alone, not "did not match".
-    empty.classList.toggle("d-none", !!env.partial);
+    // whether a document matches: renderUnavailable() speaks instead of "did not match".
+    empty.classList.toggle("d-none", isUnavailable(env));
     meta.textContent = "";
     const statusEl = document.getElementById("results-status");
     if (statusEl) statusEl.textContent = "";
@@ -885,17 +823,17 @@ function renderResults(env) {
 
 /**
  * Take the previous search's output off the page, leaving what a fresh load of the same
- * URL shows when the server rejects the request: no result cards, composition band,
+ * URL shows when the server rejects the request: no result cards, sort notice,
  * status line, pager, facet sidebar or related searches. The error banner is the
  * caller's.
  */
 function clearResultsView() {
-  ["results", "results-status", "search-composition", "results-popular-words",
+  ["results", "results-status", "sort-notice", "unavailable-state", "results-popular-words",
     "pagination", "facet-body", "facet-body-mobile", "options-bar"].forEach(id => {
     const node = document.getElementById(id);
     if (node) while (node.firstChild) node.removeChild(node.firstChild);
   });
-  ["search-composition", "results-popular-words", "subfooter", "empty-state", "results-warning"].forEach(id => {
+  ["sort-notice", "unavailable-state", "results-popular-words", "subfooter", "empty-state", "results-warning"].forEach(id => {
     const node = document.getElementById(id);
     if (node) node.classList.add("d-none");
   });
@@ -910,7 +848,7 @@ function clearResultsView() {
  */
 function resetResultsView() {
   clearResultsView();
-  for (const id of ["results-meta", "popular-words", "active-chips", "current-filters"]) {
+  for (const id of ["results-meta", "popular-words", "active-chips"]) {
     const node = document.getElementById(id);
     if (node) node.replaceChildren();
   }
@@ -1071,7 +1009,8 @@ async function runSearch() {
     const params = { q: state.q, start: state.start, num: state.num };
     // The deep pages of a fused query are exact only with the offset the previous response returned.
     if (state.start > 0 && state.offset > 0) params.offset = state.offset;
-    if (state.sort) params.sort = state.sort;
+    // Relevance order is sent as no sort at all, which keeps the meaning search (see RELEVANCE_SORT).
+    if (sortsByWordsOnly(state.sort)) params.sort = state.sort;
     // state.lang is string[] — send as repeated lang= params (empty array → omit).
     if (Array.isArray(state.lang) && state.lang.length > 0) {
       params.lang = state.lang;
@@ -1111,7 +1050,7 @@ async function runSearch() {
       params["ex_q"].push(...state.exQ);
     }
     // GEO-1: emit geo params when all three are present
-    if (state.geo && state.geo.lat !== "" && state.geo.lon !== "" && state.geo.distance !== "") {
+    if (hasGeoFilter()) {
       params["geo.location.point"] = state.geo.lat + "," + state.geo.lon;
       params["geo.location.distance"] = state.geo.distance;
     }
@@ -1146,7 +1085,7 @@ async function runSearch() {
       const warnings = [];
       if (env.permission_state === "PENDING") warnings.push(t("errors.user_permissions_loading"));
       else if (env.permission_state === "FAILED") warnings.push(t("errors.user_permissions_unavailable"));
-      if (env.partial) {
+      if (env.partial && !isUnavailable(env)) {
         if (env.timed_out) warnings.push(t("labels.process_time_is_exceeded"));
         if (env.shard_failed || !env.timed_out) warnings.push(t("labels.search_partially_failed"));
       }
@@ -1165,7 +1104,6 @@ async function runSearch() {
     if (!isCurrentSearch(gen)) return;
     renderFacets(env, labels);
     renderActiveChips();
-    renderCurrentFilters();
     restoreLostFocus(focusBefore);
     // Hide inline validation error box on successful results.
     const eb = document.getElementById("search-error");
@@ -1688,7 +1626,7 @@ export function runFromUrl() {
   // a filter-only URL, so a previous keyword can't leak into the next search:
   // runSearch() reads state.q, and the option-drawer Search button omits an empty q.
   const hasFields = Object.keys(state.fields).length > 0;
-  const hasGeo = !!(state.geo.lat && state.geo.lon && state.geo.distance);
+  const hasGeo = hasGeoFilter();
   const hasExQ = exQClauses().length > 0;
   // JSP parity (SearchRequestParams.hasConditionQuery): these advanced-search conditions
   // are a search on their own; as.occt only narrows one.
@@ -2154,8 +2092,7 @@ function orByField(clauses) {
  * sourced from the config rather than from result buckets.
  *
  * On Fess 15.9 these clauses are applied to the vector search as a filter too, so a
- * filtered search keeps its semantic matches. The sidebar caption says so
- * (sidebar.caption_*).
+ * filtered search keeps its semantic matches.
  *
  * @param {Element} body - the facet-body container element
  */
@@ -2244,18 +2181,6 @@ function renderFacets(env, labels) {
     return;
   }
 
-  // SemanticLens: mode-aware caption from a read-only page tally (display only) —
-  // says how this page was matched and that filters apply to both kinds of match.
-  // Skipped gracefully when no hit carries searcher provenance.
-  const tally = tallyKinds(env.data || []);
-  if (tally.total > 0) {
-    const semanticDominant = tally.semantic / tally.total >= 0.6;
-    body.appendChild(el("div", {
-      className: "facet-cap " + (semanticDominant ? "cap--semantic" : "cap--mixed"),
-      text: t(semanticDominant ? "sidebar.caption_semantic" : "sidebar.caption_mixed")
-    }));
-  }
-
   // 1. Label facet — built from env.facet_field where name === "label" with per-label counts,
   //    zero-count suppressed, de-duplicated against the /labels list (SRCH-3).
   const facetField = env.facet_field || [];
@@ -2287,7 +2212,7 @@ function renderFacets(env, labels) {
   //    re-queries the server with the clause appended.
   renderFilterGroups(body);
 
-  // Mirror the rendered sidebar (caption + label facet + count-free filter groups)
+  // Mirror the rendered sidebar (label facet + count-free filter groups)
   // into the mobile offcanvas (#facet-body-mobile). The desktop aside (#facet-body)
   // is the source of truth; clone each top-level group and forward clone clicks to
   // the originals so the offcanvas drives the same searches. Rewires both the legacy

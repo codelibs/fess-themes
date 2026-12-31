@@ -38,6 +38,8 @@ export const SEARCH_FIXTURE = `
   <div id="search-loading" class="d-none"></div>
   <div id="search-error" class="d-none"></div>
   <div id="results-warning" class="d-none"></div>
+  <div id="sort-notice" class="d-none"></div>
+  <div id="unavailable-state" class="d-none"></div>
   <div id="results-status"></div>
   <div id="result-summary"></div>
   <div id="search-composition" class="d-none"></div>

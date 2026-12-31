@@ -87,10 +87,15 @@ The suites:
   against Fess's core semantic search.
 - `semanticlens.results.test.js` — what semanticlens' `runSearch()` leaves on the
   page: a search the server rejects with HTTP 400 clears the previous results,
-  composition band, status line, pager, facet sidebar and related searches under
+  sort notice, status line, pager, facet sidebar and related searches under
   the error banner; the `(0.06 seconds)` suffix reads `exec_time` sent as a
   string; the document title carries a query containing `$&` or `$$` literally.
   It primes the theme's real `i18n.js` with the English bundle.
+- `semanticlens.notices.test.js` — what semanticlens says about the meaning search:
+  relevance order sent as no sort, the notice and the way back under any other
+  order, when it is withheld (hits with no `searcher`, or a request that could not
+  search by meaning), the "results cannot be shown" state with its retry, the
+  status-line summary and the home page's header logo and search prompt (which boots the theme's real `app.js`).
 - `no-external-hosts.test.js` — every theme's `index.html` loads nothing from a third-party host
   (no absolute http(s) stylesheet, script, image or preconnect target) and its `<meta>` policy names
   no host: Fess's own Content-Security-Policy header on the entry page would refuse it anyway.
@@ -221,7 +226,8 @@ The suites:
   in the drawer — for the same themes.
 - `partial-empty.test.js` — a partial result with no hit in the themes it lists (every theme but
   codesearch and intraportal): the incomplete-search warning stands alone and the empty state is
-  not shown, while a complete result with no hit still shows it.
+  not shown, while a complete result with no hit still shows it. semanticlens shows its "results
+  cannot be shown" state instead of the warning.
 - `label-names.test.js` — a label from `ui/config`'s `label_options`
   (`{ value, name }`) is shown by its name, falling back to its value: in the
   search-options label select (every theme but codesearch), the current-filters
@@ -413,6 +419,7 @@ test/
 ├── helpdesk.shell.test.js  helpdesk.results.test.js
 ├── scheme.test.js  search.test.js  search-flows.test.js  helpdesk.plaintitle.test.js  helpdesk.searchstate.test.js
 ├── mosaic.searcher.test.js  semanticlens.searcher.test.js  semanticlens.results.test.js
+├── semanticlens.notices.test.js
 ├── notification-banners.test.js  parity.test.js
 ├── wire-error-codes.test.js  wire-error-codes.contract.test.js
 ├── relative-urls.test.js  compat-modal.test.js  i18n-keys.test.js

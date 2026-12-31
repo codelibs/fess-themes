@@ -7,13 +7,13 @@
 //   1. The vector searcher is registered as "semantic_chunk" (core), not "semantic"
 //      (the name the fess-webapp-semantic-search plugin used on 15.7 and earlier).
 //      A theme that only knows "semantic" reads a hybrid hit as keyword-only, which
-//      is worse than showing no badge at all — it asserts something false.
+//      is worse than saying nothing at all — it asserts something false.
 //   2. Fess skips the semantic branch for any query containing search syntax, and a
 //      double quote counts. The theme used to wrap a multi-word query in quotes
 //      whenever a filter was active, to dodge an HTTP 400 in the plugin; on 15.8 that
 //      transform would silently turn every filtered search keyword-only.
 //
-// Case (1) is asserted through buildResultCard (the badge is built there), case (2)
+// Case (1) is asserted through buildResultCard (the provenance line is built there), case (2)
 // through the runSearch pipeline so the assertion is on the actual outgoing request.
 
 import { describe, it, expect, beforeEach } from "vitest";
@@ -44,15 +44,15 @@ function docWith(searcher) {
   return d;
 }
 
-/** The badge kind buildResultCard rendered, e.g. "hybrid"; null when no badge. */
-function badgeKind(card) {
-  const badge = card.querySelector(".searcher-badge");
-  if (!badge) return null;
-  const cls = [...badge.classList].find((c) => c.startsWith("searcher-badge--"));
-  return cls ? cls.slice("searcher-badge--".length) : null;
+/** The provenance kind buildResultCard rendered, e.g. "hybrid"; null when it says nothing. */
+function provenanceKind(card) {
+  const line = card.querySelector(".provenance");
+  if (!line) return null;
+  const cls = [...line.classList].find((c) => c.startsWith("provenance--"));
+  return cls ? cls.slice("provenance--".length) : null;
 }
 
-describe("semanticlens searcher badge", () => {
+describe("semanticlens result provenance", () => {
   beforeEach(() => {
     resetDom();
   });
@@ -71,19 +71,19 @@ describe("semanticlens searcher badge", () => {
 
   it.each(CASES)("labels %s as %s", async (_name, searcher, expected) => {
     const { buildResultCard } = await loadSearch("semanticlens", {});
-    expect(badgeKind(buildResultCard(docWith(searcher), "q1", 0))).toBe(expected);
+    expect(provenanceKind(buildResultCard(docWith(searcher), "q1", 0))).toBe(expected);
   });
 
-  it("renders no badge when the deployment does not expose `searcher`", async () => {
+  it("says nothing when the deployment does not expose `searcher`", async () => {
     const { buildResultCard } = await loadSearch("semanticlens", {});
-    expect(badgeKind(buildResultCard(docWith(undefined), "q1", 0))).toBe(null);
+    expect(provenanceKind(buildResultCard(docWith(undefined), "q1", 0))).toBe(null);
   });
 
   it("shows the raw name on an unknown searcher rather than guessing", async () => {
     const { buildResultCard } = await loadSearch("semanticlens", {});
-    const badge = buildResultCard(docWith(["something_else"]), "q1", 0)
-      .querySelector(".searcher-badge");
-    expect(badge.textContent).toContain("something_else");
+    const line = buildResultCard(docWith(["something_else"]), "q1", 0)
+      .querySelector(".provenance");
+    expect(line.textContent).toContain("something_else");
   });
 });
 

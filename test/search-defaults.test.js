@@ -61,7 +61,9 @@ describe.each(DNONE_THEMES)("search defaults [%s]", (theme) => {
     mod.runFromUrl();
     await settle();
     expect(searchParams(get)["fields.label"]).toEqual(["lblB"]);
-    expect(searchParams(get).sort).toBe("score.desc");
+    expect(mod._state.sort).toBe("score.desc");
+    // semanticlens sends relevance order as no sort: any sort value turns its meaning search off.
+    expect(searchParams(get).sort).toBe(theme === "semanticlens" ? undefined : "score.desc");
   });
 
   it("adds no default label when the URL has an empty fields.label", async () => {
