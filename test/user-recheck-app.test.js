@@ -25,8 +25,10 @@ let modalShow;
 
 const hidden = (id) => document.getElementById(id).hasAttribute("hidden");
 const headerName = () => document.getElementById("user-name")?.textContent;
-// By keyword: the top page of some themes has searches of its own.
-const searches = (q) => app.get.mock.calls.filter(([path, params]) => path === "/search" && params?.q === q).length;
+// By keyword: the top page of some themes has searches of its own. A search for one hit is not the
+// result list but the folder tree of filesearch, which a new user loads again.
+const searches = (q) => app.get.mock.calls
+  .filter(([path, params]) => path === "/search" && params?.q === q && params.num !== 1).length;
 /** The header's search box; codesearch names it differently. */
 const headerQuery = () => (document.getElementById("query") || document.getElementById("query-input")).value;
 

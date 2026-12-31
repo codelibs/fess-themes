@@ -215,12 +215,41 @@ export function renderHomeFlash(message, level = "info") {
   el.appendChild(document.createTextNode(message));
 }
 
+// Counts the changes of the signed-in user (see dropUserData).
+let userChanges = 0;
+
+/**
+ * Take the previous user's data off the page, after a logout, a session that ended or another user
+ * taking over. The page is never reloaded and a view is only hidden, so what it holds would stay
+ * readable in the developer tools. The chat drops its own (chat.reset()), auth.js the user menu.
+ *
+ * @param {string} [keepViewId] - a view to leave as it is
+ */
+function dropUserData(keepViewId) {
+  userChanges++;
+  // The config held is the previous user's, and fetching the next one may fail: empty what names
+  // their labels and defaults before anything is built from it again.
+  const config = api.getConfig();
+  if (config) Object.assign(config, { label_options: [], default_label_values: [], default_sort: "" });
+  search.dropUserData();
+  // Each of these is built again when it is next shown.
+  for (const id of ["home-popular-words", "advance-view", "profile-view", "cache-view"]) {
+    if (id !== keepViewId) document.getElementById(id)?.replaceChildren();
+  }
+  // The label tiles of the top page.
+  document.getElementById("home-subjects-list")?.replaceChildren();
+  document.getElementById("home-subjects")?.classList.add("d-none");
+  // The "Advanced" links carried what was in the search boxes.
+  updateAdvanceLinks();
+}
+
 /**
  * Fetch popular words from /api/v2/popular-words and render them in #home-popular-words.
  * Delegates to the shared renderPopularWords renderer (parity-r3 A7): first 3 always
  * visible, index ≥ 3 carry d-sm-inline-block; no hard slice-to-5.
  */
 async function renderHomePopularWords() {
+  const askedAt = userChanges;
   const host = document.getElementById("home-popular-words");
   if (!host) return;
   // features.popular_word is false when the server disables popular words, and
@@ -228,6 +257,8 @@ async function renderHomePopularWords() {
   if (!api.getConfig()?.features?.popular_word) return;
   try {
     const data = await api.get("/popular-words");
+    // The words depend on the user's roles: drop an answer asked for before the user changed.
+    if (askedAt !== userChanges) return;
     const words = data?.popular_words || data?.words || [];
     search.renderPopularWords(words, host);
   } catch { /* popular words are optional — fail silently */ }
@@ -240,11 +271,14 @@ async function renderHomePopularWords() {
  * nothing when none are registered - an unconfigured instance must not show an empty heading.
  */
 async function renderHomeSubjects() {
+  const askedAt = userChanges;
   const host = document.getElementById("home-subjects");
   const list = document.getElementById("home-subjects-list");
   if (!host || !list) return;
   try {
     const env = await api.get("/labels");
+    // The labels are the ones offered to the user who asked: see renderHomePopularWords().
+    if (askedAt !== userChanges) return;
     while (list.firstChild) list.removeChild(list.firstChild);
     for (const l of env?.labels || []) {
       const value = l.value != null ? l.value : "";
@@ -594,6 +628,8 @@ function hasUnconsumedErrorMeta() {
  */
 function showLoginGate() {
   showView("");
+  // The tab title still names what was searched for.
+  setPageTitle();
   auth.promptLogin();
 }
 
@@ -653,7 +689,7 @@ async function refreshForUser(background = false, heldBack = false) {
   renderChatNavLink();
   // Nor is a route run for a session that is held back: its requests would end that session.
   if (heldBack || (background && wouldLeaveForSso())) {
-    // The header's search box still holds what the previous user searched for.
+    // No route runs to draw the search box and the options again: start them from the new config.
     search.resetSearchState();
     showLoginRequired();
     return;
@@ -834,6 +870,7 @@ async function main() {
       chat.reset();
       // JSP parity: the page size was remembered in the session that just ended.
       search.forgetNum();
+      dropUserData();
       // Leaving for the identity provider's logout: do not reload or re-gate this page, which
       // would start a second navigation and cancel single logout.
       if (ev.detail && ev.detail.redirecting) return;
@@ -852,9 +889,18 @@ async function main() {
     // endSession() (a changed password) ends the session without a logout or login event.
     document.addEventListener("fess:auth:ended", () => {
       chat.reset();
-      // /chat can be on screen by now, opened before the password change was answered: build it
-      // again for the guest. A site that requires login shows nothing until someone logs in.
-      if (router.currentPath() === "/chat" && !auth.isLoginGateClosed()) chat.attachStandalone();
+      // The profile view has just said how the password change went: it stays until it is left.
+      dropUserData(router.currentPath() === "/profile" ? "profile-view" : undefined);
+    });
+    // It has asked for the guest's config by now. Whatever view is on screen, one opened before the
+    // password change was answered included, was emptied above: build it for the guest.
+    document.addEventListener("fess:auth:ended-config", () => {
+      search.initSearchOptions();
+      const path = router.currentPath();
+      // The profile view stays, as said above. A site that requires login shows nothing until
+      // someone logs in.
+      if (path === "/profile" || (auth.isLoginGateClosed() && isLoginGatedPath(path))) return;
+      router.dispatch();
     });
     // A search answered auth_required: the session ended while the site requires login.
     document.addEventListener("fess:auth:required", async () => {

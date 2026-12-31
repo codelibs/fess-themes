@@ -1760,7 +1760,9 @@ export function forgetRecent() {
 /** Call before the route runs again after a login: a query left from the last logout stays out of the history. */
 export function skipCarriedQuery() {
   // Not when the guest has left those results: nothing runs now, and the flag would wait for a later search.
-  const onScreen = document.getElementById("results-view")?.hidden === false && state.q === carriedQ;
+  // The address is what runs again: the search state is empty after a change of user (dropUserData).
+  const q = new URLSearchParams(location.search).get("q") || "";
+  const onScreen = document.getElementById("results-view")?.hidden === false && q === carriedQ;
   unrecordedQ = onScreen ? carriedQ : null;
   carriedQ = null;
 }
@@ -1770,6 +1772,30 @@ export function forgetNum() {
   try {
     sessionStorage.removeItem(NUM_STORAGE_KEY);
   } catch { /* storage unavailable */ }
+}
+
+/**
+ * Take what the previous user searched for off the page and out of this module; app.js calls it when
+ * the signed-in user changes. The results view stays in the page while another view is shown, so
+ * hiding it is not enough. The next search draws it again from the address.
+ */
+export function dropUserData() {
+  cancelSearch(); // also closes the preview; an answer still on its way must not bring any of it back
+  // app.js has emptied the labels and defaults in the config, so this takes them out of the state
+  // and the label select too.
+  resetSearchState();
+  resetResultsView();
+  // Both folder trees list what that user could see.
+  ui.tree?.reset();
+  ui.homeTree?.reset();
+  // The recent searches on screen are that user's: draw the list of whoever is here now.
+  renderRecent();
+  // The query in the no-result line stays through a new search.
+  document.getElementById("empty-did-not-match")?.replaceChildren();
+  // The header box suggestions were asked for as that user: drop an answer still to come, and the list.
+  cancelPendingSuggest();
+  hideSuggest();
+  document.getElementById("suggest-dropdown")?.replaceChildren();
 }
 
 function ensureOsddLink() {

@@ -1674,6 +1674,25 @@ export function forgetNum() {
   } catch { /* storage unavailable */ }
 }
 
+/**
+ * Take what the previous user searched for off the page and out of this module; app.js calls it when
+ * the signed-in user changes. The results view stays in the page while another view is shown, so
+ * hiding it is not enough. The next search draws it again from the address.
+ */
+export function dropUserData() {
+  cancelSearch(); // an answer still on its way must not bring any of it back
+  // app.js has emptied the labels and defaults in the config, so this takes them out of the state
+  // and the label select too.
+  resetSearchState();
+  resetResultsView();
+  // The query in the no-result line stays through a new search.
+  document.getElementById("empty-did-not-match")?.replaceChildren();
+  // The header box suggestions were asked for as that user: drop an answer still to come, and the list.
+  cancelPendingSuggest();
+  hideSuggest();
+  document.getElementById("suggest-dropdown")?.replaceChildren();
+}
+
 function ensureOsddLink() {
   const cfg = api.getConfig();
   // JSP parity (osddLink): emit the link only when the server serves the OpenSearch

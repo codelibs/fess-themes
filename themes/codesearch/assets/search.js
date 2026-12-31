@@ -1378,6 +1378,18 @@ export function clearSearchState() {
   renderActiveChips();
 }
 
+/**
+ * Take what the previous user searched for off the page and out of this module; app.js calls it when
+ * the signed-in user changes. The results view stays in the page while another view is shown, so
+ * hiding it is not enough. The next search draws it again from the address.
+ */
+export function dropUserData() {
+  cancelSearch(); // an answer still on its way must not bring any of it back
+  clearSearchState();
+  // The hits, the count line, the chips and the repository rail of that user's search.
+  clearResultsView();
+}
+
 /** How long after a header search the same search submitted again counts as a double submit. */
 const REPEAT_SUBMIT_MS = 3000;
 let lastSubmitAt = 0;

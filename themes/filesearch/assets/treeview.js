@@ -263,6 +263,22 @@ export function createTreeView({ root, status, warning, source = defaultSource, 
   }
 
   return {
+    /** Drop every folder listed so far: they are the ones the previous user could see. */
+    reset() {
+      if (abort) abort.abort();
+      abort = null;
+      selected = null;
+      baseKey = null;
+      failed = null;
+      rootsLoaded = false;
+      focusId = "";
+      rootsSig = "";
+      baseStatus = "";
+      setRootScopes(tree, null);
+      clear(root);
+      setWarning(null);
+      if (status) clear(status);
+    },
     /**
      * A search is starting: counts made under another keyword or other filters are not its counts.
      * Take them off until sync() brings the new ones.
