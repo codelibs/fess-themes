@@ -1388,8 +1388,6 @@ export function dropUserData() {
   clearSearchState();
   // The hits, the count line, the chips and the repository rail of that user's search.
   clearResultsView();
-  // The labels offered to that user.
-  document.getElementById("labelSearchOption")?.replaceChildren();
 }
 
 /** How long after a header search the same search submitted again counts as a double submit. */

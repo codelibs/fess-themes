@@ -1781,20 +1781,21 @@ export function forgetNum() {
  */
 export function dropUserData() {
   cancelSearch(); // also closes the preview; an answer still on its way must not bring any of it back
+  // app.js has emptied the labels and defaults in the config, so this takes them out of the state
+  // and the label select too.
   resetSearchState();
-  // The default labels and sort resetSearchState() took from the config are the previous user's.
-  state.fields = {};
-  state.sort = "";
   resetResultsView();
   // Both folder trees list what that user could see.
   ui.tree?.reset();
   ui.homeTree?.reset();
   // The recent searches on screen are that user's: draw the list of whoever is here now.
   renderRecent();
-  // The labels offered to that user and the query in the no-result line.
-  for (const id of ["labelSearchOption", "empty-did-not-match"]) {
-    document.getElementById(id)?.replaceChildren();
-  }
+  // The query in the no-result line stays through a new search.
+  document.getElementById("empty-did-not-match")?.replaceChildren();
+  // The header box suggestions were asked for as that user: drop an answer still to come, and the list.
+  cancelPendingSuggest();
+  hideSuggest();
+  document.getElementById("suggest-dropdown")?.replaceChildren();
 }
 
 function ensureOsddLink() {

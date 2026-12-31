@@ -22,6 +22,9 @@ let config;
 /** Requests answered by the test instead of at once: path prefix -> the pending answers. */
 let held;
 let app;
+/** What alice's config and searches hold beyond the usual, where a case needs it. */
+let aliceDefaults;
+let noHits;
 /** api.init(): each user has a config of their own. */
 let fetchConfig;
 
@@ -48,6 +51,7 @@ function configOf() {
     facet_views: [],
     result_link_schemes: ["https", "smb"],
     theme_settings: {},
+    ...(alice ? aliceDefaults : {}),
   };
 }
 
@@ -89,6 +93,7 @@ function searchEnv() {
         facet("repository", "zzalice-repo")]
       : [],
     facet_query: [],
+    ...(noHits ? { data: [], record_count: 0 } : {}),
   };
 }
 
@@ -141,13 +146,18 @@ beforeEach(() => {
   resetDom();
   held = {};
   config = {};
+  aliceDefaults = {};
+  noHits = false;
   fetchConfig = vi.fn(async () => { Object.assign(config, configOf()); });
   sessionStorage.clear();
   localStorage.clear();
   window.scrollTo = () => {};
   Element.prototype.scrollIntoView = () => {};
   vi.stubGlobal("bootstrap", { Modal: { getOrCreateInstance: () => ({ show() {}, hide() {} }) } });
-  installFetch(async () => jsonResponse({ "page.title": "Fess", "page.search_title": "{0} - Fess" }));
+  // The two messages that put the query into the page.
+  installFetch(async () => jsonResponse({
+    "page.title": "Fess", "page.search_title": "{0} - Fess", "search.did_not_match": "Nothing for {0}",
+  }));
 });
 afterEach(() => {
   app?.detach();
@@ -372,6 +382,113 @@ describe.each(themes)("%s: the previous user's data once the signed-in user has 
       await go("/chat");
       expect(leftovers()).toEqual([]);
     });
+
+  // The header box only hides its list when it closes.
+  it.each([["is shown", false], ["answers late", true]])(
+    "does not keep the previous user's header suggestions when the list %s", async (_, late) => {
+      // A results page: going to any other page closes the list by itself.
+      await open("/search?q=report");
+      const suggest = late ? hold("/suggest-words") : null;
+      queryBox().value = "zz";
+      queryBox().dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 200)); // past the debounce
+      if (!late) expect(document.body.textContent).toContain("zzalice-suggest");
+
+      await returnToTab(null);
+      await suggest?.release();
+
+      expect(leftovers()).toEqual([]);
+      // codesearch closes its own list another way.
+      expect(byId("suggest-dropdown")?.classList.contains("d-none") ?? true).toBe(true);
+    });
+
+  it("does not draw the previous user's labels again after a logout whose config fetch fails", async () => {
+    await open("/search?q=report");
+    fetchConfig.mockImplementationOnce(async () => { throw new Error("offline"); });
+    fetchConfig.mockClear();
+
+    await returnToTab(null);
+    expect(fetchConfig).toHaveBeenCalled();
+    expect(leftovers()).toEqual([]);
+
+    await go("/search/advance");
+    await go("/chat");
+    await go("/");
+    expect(leftovers()).toEqual([]);
+  });
+
+  // The password change can be answered after the profile page was left: what is on screen then was
+  // emptied too, and has to be built for the guest.
+  it.each([
+    ["/search/advance", "advance-view", "public-label"],
+    ["/search?q=report", "results", "guest"],
+    ["/chat", "chat-view", "public-label"],
+    ["/help", "labelSearchOption", "public-label"],
+  ])("builds %s for the guest when a password change is answered there", async (url, id, expected) => {
+    await open(url);
+    // The instance app.js runs: the modules have not been reset since it was imported.
+    const auth = await import("../themes/" + theme + "/assets/auth.js");
+    session = null;
+    fetchConfig.mockImplementationOnce(async () => {
+      Object.assign(config, configOf(), { label_options: [{ value: "pub", name: "public-label" }] });
+    });
+
+    await auth.endSession();
+    await settle();
+    await settle();
+
+    // codesearch and helpdesk have no label list in the header.
+    if (id !== "labelSearchOption" || (theme !== "codesearch" && theme !== "helpdesk")) {
+      expect(byId(id).textContent).toContain(expected);
+    }
+    expect(leftovers()).toEqual([]);
+  });
+
+  it("builds nothing behind a login gate when the session ends", async () => {
+    await open("/chat");
+    const auth = await import("../themes/" + theme + "/assets/auth.js");
+    session = null;
+    fetchConfig.mockImplementationOnce(async () => { Object.assign(config, configOf(), { login_required: true }); });
+    config.login_required = true;
+
+    await auth.endSession();
+    await settle();
+
+    expect(byId("chat-view").innerHTML).toBe("");
+  });
+
+  // Nothing is fetched or drawn again here, as on a logout that leaves for the identity provider.
+  it("leaves nothing of the previous user's page or defaults when no new page follows", async () => {
+    aliceDefaults = { default_label_values: ["lbl"], default_sort: "last_modified.desc" };
+    noHits = true;
+    await open("/");
+    await go("/search?q=zzalice-query");
+    const line = byId("empty-did-not-match");
+    if (line) expect(line.textContent).toContain("zzalice");
+    await go("/"); // the top page takes her default labels and sort
+    app.post.mockImplementation(async (path) => (path === "/auth/logout" ? { redirect_url: "https://idp.example.com/out" } : {}));
+    session = null;
+
+    byId("logout-btn").click();
+    await settle();
+    await settle();
+
+    expect(app.redirect).toHaveBeenCalledWith("https://idp.example.com/out", { replace: true });
+    expect(leftovers()).toEqual([]);
+    const { _state } = await import("../themes/" + theme + "/assets/search.js");
+    expect(_state.fields ?? {}).toEqual({});
+    expect(_state.sort).toBe("");
+  });
+
+  it("does not leave the previous search in the title behind a login gate", async () => {
+    await open("/search?q=zzalice-query");
+    expect(document.title).toContain("zzalice-query");
+    fetchConfig.mockImplementationOnce(async () => { Object.assign(config, configOf(), { login_required: true }); });
+
+    await returnToTab(null);
+
+    expect(document.title).not.toContain("zzalice");
+  });
 
   it("is gone when somebody else signs in over a session that ended under the page", async () => {
     await useThePage();

@@ -1668,13 +1668,15 @@ export function dropUserData() {
   cancelSearch(); // an answer still on its way must not bring any of it back
   // The names of that user's labels.
   labelNames.clear();
+  // app.js has emptied the labels and defaults in the config: this takes them out of the state too.
   resetSearchState();
-  // The default labels and sort resetSearchState() took from the config are the previous user's.
-  state.fields = {};
-  state.sort = "";
   resetResultsView();
   // The query in the no-result line.
   document.getElementById("empty-did-not-match")?.replaceChildren();
+  // The header box suggestions were asked for as that user: drop an answer still to come, and the list.
+  cancelPendingSuggest();
+  hideSuggest();
+  document.getElementById("suggest-dropdown")?.replaceChildren();
 }
 
 function ensureOsddLink() {
