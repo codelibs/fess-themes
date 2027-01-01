@@ -2,6 +2,8 @@
 // A partial result with no hit (the search engine could not be reached) says nothing about whether
 // a document matches: the incomplete-search warning stands alone, and the empty state ("Your search
 // did not match any documents") is not shown. A complete result with no hit still shows it.
+// semanticlens says it in place of the results (#unavailable-state, with a retry) instead of the
+// warning; semanticlens.notices.test.js covers that state.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { loadSearchFlow } from "./helpers/loadSearch.js";
@@ -37,8 +39,13 @@ describe.each([...THEMES, "codesearch"])("%s: a partial result with no hit", (th
   it("does not say 'did not match'; the incomplete-search warning stays", async () => {
     await searchWith(makeSearchEnv([], { partial: true, shard_failed: true }));
     expect(hidden(theme, $("empty-state"))).toBe(true);
-    expect(hidden(theme, $("results-warning"))).toBe(false);
-    expect($("results-warning").textContent).toContain("labels.search_partially_failed");
+    if (theme === "semanticlens") {
+      expect(hidden(theme, $("unavailable-state"))).toBe(false);
+      expect(hidden(theme, $("results-warning"))).toBe(true);
+    } else {
+      expect(hidden(theme, $("results-warning"))).toBe(false);
+      expect($("results-warning").textContent).toContain("labels.search_partially_failed");
+    }
     // nor to a screen reader through the live region some themes keep for it
     expect($("results-meta").textContent).not.toContain("did_not_match");
   });

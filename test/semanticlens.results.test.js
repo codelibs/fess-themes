@@ -4,7 +4,7 @@
 //   1. A search the server rejects with HTTP 400 (a query the page accepts but the API
 //      does not, e.g. one that is too long) replaces the previous results with the error,
 //      the way a fresh load of the same URL looks. It used to leave the previous result
-//      cards, composition band, pager and status line on screen under the red banner.
+//      cards, sort notice, pager and status line on screen under the red banner.
 //   2. The "(0.06 seconds)" suffix of the status line reads `exec_time`, which the v2 API
 //      sends as a decimal STRING ("0.06"), not a number.
 //   3. The document title carries the query literally. String.prototype.replace() treats
@@ -46,7 +46,7 @@ async function loadEnglishFlow() {
   return flow;
 }
 
-/** Hits that carry provenance, so the composition band renders. */
+/** Hits found by meaning, so that a sorted search shows its notice. */
 const HYBRID_DOCS = SAMPLE_DOCS.map((d) => ({ ...d, searcher: ["default", "semantic_chunk"] }));
 
 beforeEach(() => {
@@ -67,13 +67,14 @@ describe("semanticlens: a search the server rejects with HTTP 400", () => {
     installDispatch(flow.get, { search: makeSearchEnv(HYBRID_DOCS) });
     mountBody(SEARCH_FIXTURE);
     flow.mod._state.q = "coffee";
+    flow.mod._state.sort = "last_modified.desc";
     await flow.mod.runSearch();
     await settle();
     const $ = (id) => document.getElementById(id);
     // The first search really did put everything on the page; otherwise the assertions
     // after the failure would pass on an empty page.
     expect($("results").children.length).toBe(2);
-    expect($("search-composition").classList.contains("d-none")).toBe(false);
+    expect($("sort-notice").classList.contains("d-none")).toBe(false);
     expect($("results-status").textContent).not.toBe("");
     expect($("subfooter").classList.contains("d-none")).toBe(false);
     expect($("pagination").children.length).toBeGreaterThan(0);
@@ -100,10 +101,10 @@ describe("semanticlens: a search the server rejects with HTTP 400", () => {
     expect($("results").children.length).toBe(0);
   });
 
-  it("hides and empties the composition band", async () => {
+  it("hides and empties the sort notice", async () => {
     const { $ } = await successThenBadRequest();
-    expect($("search-composition").classList.contains("d-none")).toBe(true);
-    expect($("search-composition").children.length).toBe(0);
+    expect($("sort-notice").classList.contains("d-none")).toBe(true);
+    expect($("sort-notice").children.length).toBe(0);
   });
 
   it("clears the status line", async () => {
@@ -146,7 +147,7 @@ describe("semanticlens: a search the server rejects with HTTP 400", () => {
     await flow.mod.runSearch();
     await settle();
     expect($("results").children.length).toBe(2);
-    expect($("search-composition").classList.contains("d-none")).toBe(false);
+    expect($("sort-notice").classList.contains("d-none")).toBe(false);
     expect($("search-error").classList.contains("d-none")).toBe(true);
   });
 });

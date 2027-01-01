@@ -2,9 +2,9 @@ apiVersion: fess.codelibs.org/v1
 kind: StaticTheme
 name: semanticlens
 displayName: "SemanticLens"
-version: "15.11.36"
+version: "15.11.37"
 author: "CodeLibs Project"
-description: "Theme for hybrid (keyword + semantic) search. Labels every result with the searcher that produced it — keyword, semantic, or hybrid — over /api/v2/*. Built for the docker-semanticsearch stack."
+description: "Theme for semantic search. A quiet search page that says each result was found by its words, by its meaning, or by both, and when sorting leaves only word matches. Built for the docker-semanticsearch stack."
 license: "Apache-2.0"
 homepage: "https://fess.codelibs.org/"
 minFessVersion: "15.11"

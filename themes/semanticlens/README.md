@@ -1,190 +1,124 @@
-# SemanticLens — Fess Theme (Hybrid Search)
+# SemanticLens — Fess Theme (Semantic Search)
 
-SemanticLens is a **self-contained** Fess theme derived from the NomadKit theme. It applies an *indigo-violet* brand palette and adds **per-result searcher badges** (keyword / semantic / hybrid) plus a **Search Composition band above results** — surfacing how each document was retrieved when the Fess deployment exposes the `searcher` provenance field.
+SemanticLens is a quiet, light search theme for deployments that search by meaning as well as by
+words. The home page says that a question can be typed as it is, each result says how it was found,
+and the page says so when a sort order leaves only word matches.
 
-Activate it by setting `theme.default=semanticlens` in the admin UI (`/admin/theme/`) or by binding it to a virtual host.
-
-## Purpose
-
-SemanticLens targets **hybrid keyword + semantic search** deployments such as the `docker-semanticsearch` stack. When rank-fusion is active and Fess is configured to expose the `searcher` field, each result is labelled:
-
-- **Keyword** — matched by BM25 / full-text search only (`default` searcher)
-- **Semantic** — matched by vector / kNN search only (`semantic_chunk` searcher)
-- **Hybrid** — matched by both searchers
-
-A Search Composition band above the results list is shown whenever at least one hit carries searcher data, making the mix of retrieval strategies immediately visible to users.
+Activate it by choosing `semanticlens` under *Default Theme* in the admin UI (`/admin/theme/`), or by
+binding it to a virtual host.
 
 ## Requirements
 
 - Fess 15.11+ (`theme.yml#minFessVersion`), with semantic search enabled:
   `content_chunker.enabled=true` in `system.properties` and `rank.fusion.mode=hybrid`
   in `fess_config.properties` (with Docker, `-Dfess.config.rank.fusion.mode=hybrid` in
-  `FESS_JAVA_OPTS`; the default `keyword` searches by keyword only, and a change needs a
-  restart). Fess 15.10 and earlier have no `rank.fusion.mode` and use
-  `content_chunker.search.enabled` in `system.properties` instead.
-- To show searcher badges, set in `fess_config.properties` (or via Java system properties):
+  `FESS_JAVA_OPTS`). The default, `keyword`, searches by words only, and a change needs a
+  restart. The `docker-semanticsearch` stack is set up this way.
+- To show how each result was found, set in `fess_config.properties`:
   ```
   query.additional.api.response.fields=searcher
   ```
-  Leave `rank.fusion.searchers` unset so every registered searcher participates.
-  The 15.7-era value `default,semantic` names the searcher the deprecated
-  `fess-webapp-semantic-search` plugin registered; on 15.8 it excludes the core
-  `semantic_chunk` searcher and silently disables semantic search.
+  Leave `rank.fusion.searchers` unset so every registered searcher takes part.
 
-The theme still reads the plugin's `semantic` searcher name, so badges remain correct
-against an older deployment, but 15.7 is no longer supported — see
-[Filters and semantic search](#filters-and-semantic-search).
+The home page's headline promises a search by meaning; use this theme only where one is configured.
 
-## Hybrid search experience
+## What the pages show
 
-### Per-result provenance
+### Home
 
-Each result card shows three layers of source information, all driven by the card's own `searcher` field — no aggregation:
+A short headline and subline, and one search box with the search-options button and the submit
+button inside it. The box shows a neutral prompt (`home.placeholder`). There are no example queries:
+which questions find something depends on what a deployment crawls. Popular words are not shown on
+the home page.
 
-- **Badge** (top-right of the title row) — a pill labelled Keyword, Semantic, or Hybrid with an icon, colored via `--sl-keyword/-semantic/-hybrid-subtle` + text vars.
-- **Left card spine** — a 3 px colored border (`border-left`) on the `li` root, keyed to the same color var family.
-- **Microcopy line** — a single `div.result-why` below the title reading "Matched by keyword / meaning / both keyword and meaning", sized at 0.78 rem.
+### Results
 
-When `searcher` is absent all three are silently omitted (graceful degradation; see below).
+When a hit carries the `searcher` field, a small dot and a label above its title say how it was
+found:
 
-### Search Composition band
+| Label | `searcher` |
+|---|---|
+| Matched words | `default` |
+| Close in meaning | `semantic_chunk` |
+| Words and meaning | both |
 
-A full-width frosted band (`#search-composition`, `role="note" aria-live="polite"`) sits above the result list. It shows:
+`semantic`, the name of the `fess-webapp-semantic-search` plugin of Fess 15.7 and earlier, is read
+like `semantic_chunk`. A name the theme does not know is shown as it is.
 
-- The server's `record_count` total and a "results" label.
-- A proportional 3-segment bar (`.comp-seg--hybrid/semantic/keyword`, widths set inline) reflecting the share of each kind on the current page.
-- A plain-language verdict: "A balanced blend" / "Mostly meaning-matched" / "Mostly keyword matches" — chosen by thresholding the page tally (semantic ≥ 60% → semantic, keyword ≥ 60% → keyword, else balanced).
-- A color legend (dots + labels, no numbers).
+When at least one hit on the page was found by meaning, the status line adds "Includes results found
+by meaning". Without the `searcher` field none of this appears, and the theme works as a general
+search theme.
 
-The band is hidden (`d-none`) when `searcher` is absent on all page results (non-hybrid deployments). The tally is read-only display data; it is never used to build filters.
+### Sorting
 
-### Count-free unified filter sidebar
+Fess adds any sort value to the query as `sort:…`, `score.desc` included, and leaves the vector
+search out of a query that has one. The theme therefore sends relevance order as **no sort at all**:
+`sort=score.desc` stays in the page URL and the search-options drawer (where it also overrides an
+administrator's default sort) but is not sent to `/api/v2/search`. Every other value, including a
+bare `score` (ascending in Fess), is sent, and the results then show "While sorting, only word
+matches are searched." with a **Sort by relevance** button — also when nothing was found.
 
-The sidebar always shows three option groups — **File type**, **Updated**, and **Size** — sourced from `GET /api/v2/ui/config` (`filetype_options` and `facet_views`). This makes the groups query-independent and always populated, whatever the response's facet buckets hold: with Fess-side fusion (`rank.fusion.mode=legacy`) the buckets come from the keyword searcher alone, so a semantic-only result has none; with engine-side fusion (`hybrid` or `fusion`) they describe the fused result set.
+The notice is not shown for a request that words alone answer in any order: a blank query, the
+documents of a collapsed group, or a location filter.
 
-Options are rendered as clickable `li.filter-opt` rows with a `.filter-chk` checkbox (filled when active) and a label. **No counts are shown on these rows** (only the label group, built from the response's `label` buckets, shows counts). Clicking toggles the clause in `state.facetQueries` and re-queries the server.
+The API reports no flag for semantic search, so the only thing the theme takes as a sign that a
+deployment has none is hits that carry no `searcher` field: while the latest hits carry none, the
+notice is not shown. Results that matched words only are no such sign, since another query may well
+be answered by meaning. It follows that a deployment that exposes `searcher` without searching by
+meaning shows the notice too, and that one that searches by meaning without exposing `searcher`
+never shows it.
 
-A **mode-aware caption** (`.facet-cap`) at the top of the sidebar states how the current page was matched and what a filter will do:
+### When the results cannot be shown
 
-- Semantic-dominant page (semantic ≥ 60%): violet-bordered "Most results are meaning-matched. Filters apply to both keyword and meaning matches."
-- Otherwise: teal-bordered "Filters apply to both keyword and meaning matches."
+A partial answer with no hit (the search engine or a searcher could not be reached, or the search
+timed out) says nothing about whether a document matches. The page says that the results cannot be
+shown and offers **Try again**. A partial answer with hits keeps them, under a warning.
 
-The caption is omitted when `searcher` is absent (standard deployments).
+## Which searches use meaning
 
-### Filters and semantic search
+Since Fess 15.9 the field conditions of a query — a sidebar option (`filetype:…`, a `timestamp` or
+`content_length` range), a label — are applied to the vector search as a filter and only the free
+text is embedded, so a filtered search keeps its meaning matches. The theme sends the query as
+typed.
 
-Fess 15.9 splits the assembled query before the semantic branch runs: field clauses — a sidebar option (`filetype:…`, a `timestamp` or `content_length` range), a label (`label:"…"`) — become a filter that is applied to the vector search as well as to the keyword search, and only the free text is embedded. A filtered search therefore keeps its meaning matches, restricted to the documents the filter allows, and the badges on the page show both kinds.
+Fess answers these searches by words only:
 
-The semantic branch is still skipped for a sort order (`sort:…`), a quoted phrase or a wildcard in the free text, and `allintitle:` / `allinurl:`. Fess 15.8 skipped it for every query that carried any search syntax, which made every filtered search keyword-only.
+- with a sort order (see [Sorting](#sorting));
+- a quoted phrase, a range, a boost or a negation in the free text;
+- `allintitle:` / `allinurl:`;
+- a wildcard with no letter or digit (a lone `?` or `*`) — a wildcard beside letters or digits, such
+  as `crawl*` or a question ending in `?`, is embedded as text;
+- free text OR-ed with a field condition, or a query with field conditions only;
+- a location filter, and the documents of a collapsed group;
+- pages past the fusion window (`rank.fusion.window_size`) of a search that Fess fuses itself, as
+  `rank.fusion.mode=legacy` always does. With engine-side fusion, a page past
+  `rank.fusion.pagination_depth` is refused with an error instead.
 
-Up to version 1.0.7 this theme collapsed a multi-word query into a single quoted phrase whenever a filter was active, to dodge an HTTP 400 in the 15.7 `fess-webapp-semantic-search` plugin (`[inner_hits] already contains an entry for key [content_vector]`). **That transform is gone.** The 400 does not exist in 15.8 core, and the quotes it added would themselves be search syntax — the workaround would silently make every filtered search keyword-only *and* narrow the BM25 branch to a phrase match. Queries are now sent verbatim, the same as every other theme.
+## Filter sidebar
 
-## Home / landing hero
-
-The `#home-view` opens with a full-bleed dark "semantic-space" hero band (`div.sl-hero`) that replaces the plain logo+search box from NomadKit. All other views (results, help, profile) are unchanged.
-
-### What the user sees
-
-- An animated **vector-constellation** (`#sl-hero-canvas`): ~30–70 nodes drift across the dark background and connect with proximity lines when they draw near. Nodes and lines cycle through the three source-of-match colors (`--sl-keyword` amber / `--sl-semantic` violet / `--sl-hybrid` teal).
-- Two soft **converging beams** (`.sl-beam--kw` amber from the left, `.sl-beam--se` violet from the right) that visually represent keyword and semantic signals meeting at the search box.
-- A **pulsing spectral lens mark** (`.sl-hero-lens`) centred above the headline.
-- A **headline** (`home.hero_title`), a **subline** (`home.hero_sub`), and a **hint** (`home.hero_hint`) in white/translucent text.
-- The real `#contentQuery` search input restyled as a **glowing pill** (`.sl-hero-pill`) with the submit button inside and an options ghost-button (`.sl-hero-options`) below.
-- Three **match-type cards** (`.sl-match--kw`, `.sl-match--se`, `.sl-match--hy`) that straddle the hero/light boundary, previewing the Keyword / Semantic / Hybrid badges users will see in results.
-- `#home-popular-words` is intentionally hidden in this design.
-
-### Typewriter placeholder
-
-`home-hero.js` animates the `placeholder` attribute of `#contentQuery`, cycling through four example queries (`home.example_1` … `home.example_4`). Behavior:
-
-- The cycle runs while the home view is active and the input is empty — **including while the empty box is focused**, so the effect is visible on load.
-- As soon as the user **types** (the box becomes non-empty), the typewriter stops and the placeholder is restored to the plain default.
-- When the input is cleared and blurred, the cycle resumes.
-- Under `prefers-reduced-motion` the first example is shown as a static placeholder; no animation runs.
-
-### Performance and accessibility
-
-- The `requestAnimationFrame` loop in `home-hero.js` is **paused** whenever the home view is hidden (`setActive(false)`, called by `showView()` in `app.js`) and also whenever the browser tab is backgrounded (`document.visibilitychange`). This keeps CPU and battery impact negligible when the user is on the results view.
-- The canvas and beam/lens elements carry `aria-hidden="true"`; they are purely decorative.
-- All motion (canvas drift, beam pulse, typewriter) is disabled or frozen under `(prefers-reduced-motion: reduce)` in both CSS and JS.
-- No inline scripts are used; `home-hero.js` is a standard ES module imported by `app.js`. The theme's CSP (`script-src 'self'`) is satisfied without changes.
-
-## Graceful degradation
-
-When the `searcher` field is absent (standard Fess deployments without hybrid search), **no badges are rendered and the Search Composition band, card spines, microcopy, and sidebar caption are all hidden**. SemanticLens functions as a valid general-purpose search theme with zero visual regressions.
-
-## SemanticLens palette
-
-| Token | Value | Usage |
-|---|---|---|
-| Brand primary | `#6D28D9` | Buttons, focus rings, active fills |
-| Brand hover | `#5B21B6` | Hover / darker accent |
-| Secondary | `#0369A1` | Links, secondary actions |
-| Page background | `#FAFBFF` | Body background |
-| Card surface | `#FFFFFF` | Result cards, panels |
-| Secondary surface | `#F4F6FB` | Sidebar, legend background |
-| Border | `#E2E8F0` | Card and panel borders |
-| Muted text | `#475569` | Secondary labels, descriptions |
-
-### Source-of-match colors (CSS vars)
-
-The redesigned badge system uses three semantic colors, each with a base, subtle background, and accessible text variant. The old hardcoded badge hex has been removed in favor of these vars.
-
-| CSS variable | Value | Subtle bg | Text | Meaning |
-|---|---|---|---|---|
-| `--sl-hybrid` | `#0D9488` | `#DCF5F1` | `#0B6B62` | Matched by both keyword and meaning — teal |
-| `--sl-semantic` | `#7C3AED` | `#F1E9FE` | `#5B21B6` | Matched by meaning/vector only — violet |
-| `--sl-keyword` | `#D97706` | `#FEF3E2` | `#9A5A05` | Matched by BM25/keyword only — amber |
-
-These vars drive the composition bar segments, result card left spines, badge backgrounds, sidebar caption borders, and filter active states.
+The sidebar always shows **File type**, **Updated** and **Size**, taken from
+`GET /api/v2/ui/config` (`filetype_options` and `facet_views`), so the groups do not depend on the
+query. Their rows are checkboxes without counts; checked rows of one group are alternatives and are
+joined with `OR`. The label group is built from the response's `label` facet and shows counts.
 
 ## Layout
 
 ```
 semanticlens/
 ├── theme.yml             # manifest (kind: StaticTheme, name: semanticlens)
-├── index.html            # SPA shell — semantic HTML5, no Bootstrap
-├── thumbnail.png         # shown in /admin/theme/ (512×320 screenshot of the redesign)
+├── index.html            # SPA shell
+├── thumbnail.png         # shown in /admin/theme/ (512×320 screenshot of the results page)
 ├── assets/
 │   ├── compat.js         # Bootstrap-JS-API shim
 │   ├── theme-init.js     # classic head script: hides the page until app.js has set it up
-│   ├── styles.css        # self-contained SemanticLens stylesheet
+│   ├── styles.css        # self-contained stylesheet (no Bootstrap)
 │   ├── app.js            # entry point
-│   ├── search.js         # search + searcher badge/composition/filter logic
-│   ├── home-hero.js      # semantic-space hero: constellation canvas + typewriter placeholder
-│   ├── logo.png          # home hero logo (the Fess logo)
-│   └── logo-head.png     # header brand logo (the Fess logo, white)
-├── i18n/
-│   ├── messages.en.json  # English (includes searcher.*, composition.*, sidebar.* keys)
-│   ├── messages.ja.json  # Japanese
-│   └── …                 # 14 more locales
-└── help/                 # help page assets
+│   ├── search.js         # search, provenance, sort notice, unavailable state, filters
+│   ├── logo.png          # header logo (the Fess logo, for a light background)
+│   └── logo-head.png     # the white Fess logo every theme carries; not used by this theme
+├── i18n/                 # 16 message bundles
+└── help/                 # 16 help bundles
 ```
-
-Key DOM landmarks added by the redesign:
-
-| Element | Description |
-|---|---|
-| `#search-composition` | Search Composition band — replaces the old `#searcher-legend` |
-| `.comp-seg--{hybrid,semantic,keyword}` | Proportional bar segments inside the band |
-| `li.result--{kind}` | Result `li` root — carries source class that drives the left spine color |
-| `div.result-why` | Per-card microcopy "Matched by …" line |
-| `.filter-opt` | Count-free clickable filter row in the sidebar |
-| `.filter-chk` | Checkbox indicator inside each filter row |
-| `.facet-cap` / `.cap--semantic` / `.cap--mixed` | Mode-aware sidebar caption |
-| `.sl-lensmark` | CSS lens-mark brand element in the header (gradient mark, no image) |
-| `.sl-hero` | Home hero container (full-bleed dark band, scoped to `#home-view`) |
-| `.sl-hero-bg` | Background layer holding the canvas and beam divs (`aria-hidden`) |
-| `#sl-hero-canvas` / `.sl-hero-canvas` | Constellation canvas (`aria-hidden`); `requestAnimationFrame` loop pauses when hidden or tab is backgrounded |
-| `.sl-beam--kw` / `.sl-beam--se` | Converging amber (keyword) and violet (semantic) beam divs |
-| `.sl-hero-lens` | Pulsing spectral lens mark (`aria-hidden`) |
-| `.sl-hero-title` / `.sl-hero-sub` / `.sl-hero-hint` | Hero headline, subline, and hint paragraphs (i18n keys `home.hero_title`, `home.hero_sub`, `home.hero_hint`) |
-| `.sl-hero-pill` | Glowing pill wrapper around the real `#contentQuery` search input and submit button |
-| `.sl-hero-options` | Ghost-button that opens the search-options drawer from the home view |
-| `.sl-match-cards` | Container for the three match-type preview cards below the hero |
-| `.sl-match--kw` / `.sl-match--se` / `.sl-match--hy` | Individual Keyword / Semantic / Hybrid match-type cards |
-
-> **Note:** `#searcher-legend` / `.searcher-legend` from the initial badge pass have been removed. `thumbnail.png` is a screenshot of the redesigned search view.
 
 ## Customise / repackage
 

@@ -12,7 +12,6 @@ import * as profile from "./profile.js";
 import * as help from "./help.js";
 import * as advance from "./advance.js";
 import * as cache from "./cache.js";
-import * as homeHero from "./home-hero.js";
 
 /** True when el is rendered, and can therefore take focus. Views hide content
  *  several ways — .d-none, the hidden attribute, .collapse, the responsive
@@ -60,15 +59,8 @@ function showView(id) {
   // every other view uses the visually-hidden page heading.
   const pageHeading = document.getElementById("page-heading");
   if (pageHeading) pageHeading.hidden = id === "home-view";
-  // JSP parity: home (index.jsp) shows an empty navbar-brand; other views show the logo.
-  setBrandVisible(id !== "home-view");
-  // Start the decorative hero canvas + placeholder typewriter only while the
-  // home view is on screen; pause (and stop the RAF loop) on every other view.
-  homeHero.setActive(id === "home-view");
-  // JSP parity (REFERENCE §HEADER): the shared header (header.jsp) is identical on
-  // every view including home — brand logo + search box are always shown. The only
-  // exception is the chat page, where setSearchFormVisible(false) hides the search
-  // box. So no per-view brand/advanced toggling is done here.
+  // The header's brand logo is on every view, the home page included. The search box is not:
+  // each route shows or hides it with setSearchFormVisible().
 }
 
 /**
@@ -101,21 +93,6 @@ function setSearchFormVisible(visible) {
     wrap.setAttribute("hidden", "");
     wrap.classList.remove("d-flex");
     wrap.classList.add("d-none");
-  }
-}
-
-/** Toggle the header brand logo. JSP parity: home (index.jsp) has an empty
- *  navbar-brand; all other views show the logo. d-inline-flex is !important so
- *  swap it with d-none rather than relying on the hidden attribute. */
-function setBrandVisible(visible) {
-  const brand = document.getElementById("brand-link");
-  if (!brand) return;
-  if (visible) {
-    brand.classList.remove("d-none");
-    brand.classList.add("d-inline-flex");
-  } else {
-    brand.classList.remove("d-inline-flex");
-    brand.classList.add("d-none");
   }
 }
 
@@ -296,7 +273,7 @@ function attachHomeView() {
   // on load, but the element may not have existed at that point).
   const input = document.getElementById("contentQuery");
   if (input && !input.placeholder) {
-    input.placeholder = t("search.placeholder");
+    input.placeholder = t("home.placeholder");
   }
   // Apply button text
   const btn = document.querySelector("#home-search-form [data-i18n='search.button']");
@@ -811,9 +788,6 @@ async function main() {
     }
     // ui_locale honours ?browser_lang= and the session, as the JSP pages did.
     await i18n.init(api.getConfig()?.ui_locale);
-    // Wire the home hero (canvas + placeholder typewriter) once i18n is ready so
-    // t() resolves its example strings. It stays idle until showView() activates it.
-    homeHero.init();
     // Render warning indicators after config is loaded.
     renderWarnings();
     // Render notification banners from config.notifications.

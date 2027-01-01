@@ -74,9 +74,12 @@ describe.each(BADGE_THEMES)("label names in the current filters [%s]", (theme) =
     mountBody(SEARCH_FIXTURE);
     flow.mod.runFromUrl();
     await settle();
-    const badges = document.getElementById("current-filters").textContent;
-    expect(badges).toContain("Fixture B pages");
-    expect(badges).not.toContain("fb");
+    // semanticlens has no current-filters badge row; its options bar shows the selection
+    if (theme !== "semanticlens") {
+      const badges = document.getElementById("current-filters").textContent;
+      expect(badges).toContain("Fixture B pages");
+      expect(badges).not.toContain("fb");
+    }
     // helpdesk has no options bar (its toolbar holds the count and the sort)
     if (theme === "helpdesk") return;
     const bar = document.getElementById("options-bar").textContent;
