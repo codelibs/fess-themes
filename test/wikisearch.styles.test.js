@@ -123,4 +123,7 @@ describe("the controls are 24px or more", () => {
     expect(rule(".wk-chip")).toMatch(/min-height:\s*(2[4-9]|[3-9]\d)px/);
     expect(css).toMatch(/#result \.url-copy-btn \{[^}]*min-width:\s*24px;[^}]*min-height:\s*24px/);
   });
+  it("popular words above the results and of the empty state (an inline-block, which the .d-none of a hidden word still beats)", () => {
+    expect(css).toMatch(/#results-popular-words a, #popular-words a \{[^}]*display:\s*inline-block;[^}]*min-height:\s*24px/);
+  });
 });
