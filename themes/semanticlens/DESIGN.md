@@ -62,8 +62,9 @@ what counts is the hit in front of the user.
 
 The sidebar keeps count-free checkbox groups for File type, Updated and Size (stable whatever the
 query) and the label group with its counts, both in the same quiet style. The search-options drawer
-and the small-screen header menu are light, like the rest of the page. The current sort, page size,
-language and labels are shown by the options bar, and active filters by the chips above the results.
+and the small-screen header menu are light, like the rest of the page. The drawer can cover the gear
+that opened it, so it has a close button of its own. The current sort, page size, language and labels
+are shown by the options bar, and active filters by the chips above the results.
 
 ## Responsive and accessibility
 
