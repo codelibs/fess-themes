@@ -31,6 +31,11 @@ BASE_URL=<repository tree URL> ./scripts/stage-maven.sh [<theme> ...]
                                             # dist/upload for the job to copy into
                                             # place; the upload target lives only in
                                             # the job, never in this repository
+
+BASE_URL=<repository tree URL> ./scripts/prune-maven.sh <line> [<theme> ...]
+                                            # before a Fess release: keep only the latest
+                                            # published version of each theme on <line>
+                                            # (e.g. 15.11); see "Pruning before a release"
 ```
 
 `zip` is required; `yq` is used if present, else the `^version:` grep fallback (below).
@@ -151,6 +156,30 @@ replaced**: nothing here can tell a name missing from a run from a name that was
 and `stage-maven.sh` can be called with a subset of themes. Retiring a theme is a
 deliberate edit of the published file. For the same reason, a repository that answers
 anything but 200 or 404 aborts the run instead of being read as "nothing is published".
+
+### Pruning before a release
+
+The versions published on a Fess line before that line is released are development
+builds. Run this **once, right before the Fess release**, after the last merge for it has
+been published, to keep only the latest version of each theme on that line:
+
+```bash
+BASE_URL=<repository tree URL> ./scripts/prune-maven.sh 15.11
+```
+
+The script only reads the repository. It writes the rewritten `maven-metadata.xml` files
+under `dist/prune/` and the version directories to remove to `dist/prune/delete.txt`, both
+relative to the repository tree root. Apply them by hand, and publish nothing between the
+run and the metadata copy:
+
+1. Back up the directories listed in `delete.txt`; deleting them cannot be undone.
+2. Copy the files under `dist/prune/org/` into the tree first, so that no listed version
+   is ever missing.
+3. Delete the directories listed in `delete.txt`.
+
+Without theme names it covers every theme in the published `theme-index.txt`. Versions of
+other lines are kept. Do not run it on a line that is already released: its patches are
+releases.
 
 ## Shared core files
 
