@@ -303,12 +303,32 @@ function hasGeoFilter() {
 }
 
 /**
- * False for a request that word matches answer in any order: no words to search for, the documents
- * of a collapsed group, or a location filter. Fess builds an advanced search from as.*, not from q.
+ * True when one of the advanced-search conditions that are a search on their own is set (JSP parity:
+ * SearchRequestParams.hasConditionQuery); as.occt only narrows one.
+ */
+function hasConditionQuery() {
+  return ["q", "epq", "oq", "nq", "timestamp", "sitesearch", "filetype"]
+    .some(name => (state.as[name] || []).length > 0);
+}
+
+/**
+ * True when Fess has words to embed. With a condition it builds the query from as.* and ignores q.
+ * It embeds the words of as.q and as.oq, but leaves the meaning search out of a query with a phrase
+ * (as.epq), an excluded word (as.nq) or a title-only or URL-only search (as.occt).
+ */
+function hasWordsToEmbed() {
+  if (!hasConditionQuery()) return state.q.trim() !== "";
+  const has = name => (state.as[name] || []).some(v => v.trim() !== "");
+  const narrowedToField = (state.as.occt || []).some(v => v === "allintitle" || v === "allinurl");
+  return (has("q") || has("oq")) && !has("epq") && !has("nq") && !narrowedToField;
+}
+
+/**
+ * False for a request that word matches answer in any order: no words to embed, the documents of a
+ * collapsed group, or a location filter.
  */
 function couldSearchByMeaning() {
-  const hasWords = state.q.trim() !== "" || (state.as.q || []).some(v => v.trim() !== "");
-  return hasWords && !state.collapseGroup && !hasGeoFilter();
+  return hasWordsToEmbed() && !state.collapseGroup && !hasGeoFilter();
 }
 
 /**
@@ -1628,11 +1648,7 @@ export function runFromUrl() {
   const hasFields = Object.keys(state.fields).length > 0;
   const hasGeo = hasGeoFilter();
   const hasExQ = exQClauses().length > 0;
-  // JSP parity (SearchRequestParams.hasConditionQuery): these advanced-search conditions
-  // are a search on their own; as.occt only narrows one.
-  const hasConditions = ["q", "epq", "oq", "nq", "timestamp", "sitesearch", "filetype"]
-    .some(name => (state.as[name] || []).length > 0);
-  if (!state.q && !hasFields && !hasGeo && !hasExQ && !hasConditions) {
+  if (!state.q && !hasFields && !hasGeo && !hasExQ && !hasConditionQuery()) {
     // A blank query with no conditions (e.g. a sort/num/lang-only URL such as
     // /search?num=10) is not a search. JSP parity: SearchAction.doSearch() redirects
     // such requests to the top page via redirectToRoot(), so mirror that here. Without

@@ -823,7 +823,7 @@ body.modal-open { overflow: hidden; }
 #active-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
 .active-chips-label { white-space: nowrap; color: var(--bs-tertiary-color); font-size: .8rem; }
 .active-chip { display: inline-flex; align-items: center; gap: .35rem; background: var(--df-primary-subtle); color: var(--df-primary); font-size: .8rem; font-weight: 500; padding: .25rem .6rem; border-radius: var(--df-radius-pill); }
-.active-chip-remove { width: .65em; height: .65em; margin: 0; padding: 0; }
+.active-chip-remove { width: 24px; height: 24px; margin: -4px 0; padding: 0; }
 
 /* ---- Help view ---- */
 .help-section { margin-bottom: 2rem; }
