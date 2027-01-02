@@ -51,8 +51,9 @@ search theme.
 
 ### Sorting
 
-Fess adds any sort value to the query as `sort:…`, `score.desc` included, and leaves the vector
-search out of a query that has one. The theme therefore sends relevance order as **no sort at all**:
+Fess adds a sort value to the query as `sort:…` and leaves the vector search out of a query that
+has one, except `score.desc`, which asks for relevance order. The theme sends relevance order as
+**no sort at all**:
 `sort=score.desc` stays in the page URL and the search-options drawer (where it also overrides an
 administrator's default sort) but is not sent to `/api/v2/search`. Every other value, including a
 bare `score` (ascending in Fess), is sent, and the results then show "While sorting, only word
@@ -85,7 +86,7 @@ typed.
 
 Fess answers these searches by words only:
 
-- with a sort order (see [Sorting](#sorting));
+- with a sort order other than `score.desc` (see [Sorting](#sorting));
 - a quoted phrase, a range, a boost or a negation in the free text;
 - `allintitle:` / `allinurl:`;
 - a wildcard with no letter or digit (a lone `?` or `*`) — a wildcard beside letters or digits, such

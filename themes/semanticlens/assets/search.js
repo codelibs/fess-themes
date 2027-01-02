@@ -271,8 +271,8 @@ function buildProvenance(d) {
 }
 
 // --- Sorting and meaning search ----------------------------------------------
-// Fess appends any sort value to the query as `sort:<value>`, "score.desc" included, and leaves
-// the vector search out of a query that carries one (QueryStringBuilder, StructuredQuerySplitter).
+// Fess appends a sort value to the query as `sort:<value>` and leaves the vector search out of a
+// query that carries one, except "score.desc" (QueryStringBuilder, StructuredQuerySplitter).
 // Relevance order is what a request with no sort gives, so "score.desc" is not sent: it stays in
 // the URL and the drawer, where it also overrides an administrator's default sort.
 
