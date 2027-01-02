@@ -441,8 +441,8 @@ function attachBackToTop() {
 }
 
 /**
- * The search-options drawer is a panel over the page, so Escape closes it and the focus goes
- * back to the control that opened it. Opening it moves the focus into it: the drawer sits ahead
+ * The search-options drawer is a panel over the page, so its close button and Escape close it and
+ * the focus goes back to the control that opened it. The panel can cover that control. Opening it moves the focus into it: the drawer sits ahead
  * of <main> in the document, so Tab from the options bar would never reach it.
  */
 function attachOptionsDrawer() {
@@ -450,6 +450,11 @@ function attachOptionsDrawer() {
   const Collapse = window.bootstrap && window.bootstrap.Collapse;
   if (!drawer || !Collapse) return;
   let opener = null;
+  const closeAndReturn = () => {
+    Collapse.getOrCreateInstance(drawer, { toggle: false }).hide();
+    if (opener && opener.isConnected) opener.focus();
+  };
+  document.getElementById("searchOptionsCloseButton")?.addEventListener("click", closeAndReturn);
   document.addEventListener("click", ev => {
     const toggle = ev.target.closest('[data-bs-target="#searchOptions"], a[href="#searchOptions"]');
     if (!toggle) return;
@@ -459,8 +464,7 @@ function attachOptionsDrawer() {
   });
   document.addEventListener("keydown", ev => {
     if (ev.key !== "Escape" || ev.defaultPrevented || !drawer.classList.contains("show")) return;
-    Collapse.getOrCreateInstance(drawer, { toggle: false }).hide();
-    if (opener && opener.isConnected) opener.focus();
+    closeAndReturn();
   });
 }
 
