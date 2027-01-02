@@ -319,4 +319,5 @@ main() {
   fi
 }
 
-main "$@"
+# Skipped when sourced: prune-maven.sh reuses the functions above.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi
