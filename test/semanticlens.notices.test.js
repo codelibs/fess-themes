@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SemanticLens: what the page says about the meaning search.
 //
-//   1. Fess leaves the vector search out of a query with any sort value, "score.desc" included. The
+//   1. Fess leaves the vector search out of a query with a sort value other than "score.desc". The
 //      theme sends relevance order as no sort, says so above the results of any other order (also
 //      with no hit) and offers the way back. It does not say so where hits report no searcher, nor
 //      for a request that word matches alone answer in any order.
