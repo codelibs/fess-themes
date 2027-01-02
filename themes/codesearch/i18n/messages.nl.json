@@ -257,7 +257,7 @@
   "labels.chat_retrying": "Opnieuw proberen… ({attempt}/{max}, volgende poging over {seconds}s)",
   "labels.chat_waiting_queue": "Wachten in wachtrij…",
   "labels.chat_fallback_model": "Overschakelen naar alternatief model…",
-  "labels.chat_warning_token_exhausted": "Tokenbudget uitgeput; antwoord afgekapt.",
+  "labels.chat_warning_token_exhausted": "De redeneertokens van het model zijn op; er wordt een alternatieve methode gebruikt. De nauwkeurigheid van de resultaten kan lager zijn.",
   "labels.chat_warning_generic": "Het antwoord is mogelijk onvolledig.",
   "labels.chat_input_placeholder": "Stel een vraag…",
   "labels.chat_send": "Verzenden",
