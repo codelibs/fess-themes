@@ -535,6 +535,8 @@ textarea.form-control { min-height: 2.5rem; }
 
 /* ---- Lists ---- */
 .list-unstyled { list-style: none; padding-left: 0; margin: 0; }
+/* The result list is a grid column: keep the gutter .list-unstyled removes. */
+#result > #results { padding-left: .75rem; }
 .list-inline { list-style: none; padding-left: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .list-inline-item { display: inline-flex; align-items: center; }
 .list-group { display: flex; flex-direction: column; padding-left: 0; margin: 0; list-style: none; border-radius: var(--df-radius); }
