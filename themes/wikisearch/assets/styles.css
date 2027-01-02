@@ -1117,6 +1117,8 @@ footer[role="contentinfo"] {
 .wk-toolbar .badge, .active-chip { font-family: var(--wk-font-body); }
 .wk-toolbar .badge { min-height: 24px; font-size: .78rem; font-weight: 600; padding: 0 .6em; }
 .wk-recent-title { min-height: 24px; }
+/* The popular words above the results and of the empty state, 24px high (WCAG 2.5.8). */
+#results-popular-words a, #popular-words a { display: inline-block; min-height: 24px; line-height: 24px; }
 .active-chip { font-weight: 600; }
 #active-chips { margin-bottom: .75rem; }
 

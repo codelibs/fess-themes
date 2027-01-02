@@ -188,4 +188,8 @@ describe("docsearch: stylesheet contract", () => {
       expect(css.indexOf("@media print {\n  :root")).toBeGreaterThan(css.indexOf('[data-theme="dark"] {'));
     });
   });
+
+  it("popular words above the results and of the empty state are 24px high (an inline-block, which the .d-none of a hidden word still beats)", () => {
+    expect(css).toMatch(/#results-popular-words a, #popular-words a \{[^}]*display:\s*inline-block;[^}]*min-height:\s*24px/);
+  });
 });
