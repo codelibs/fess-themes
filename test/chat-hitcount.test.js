@@ -76,8 +76,16 @@ describe.each(themes)("%s: the hit count of the chat's search phase", (theme) =>
   });
 
   it.each([["it", 1, "1 documento trovato"], ["it", 3, "3 documenti trovati"], ["nl", 1, "1 document gevonden"],
-    ["pl", 1, "1 dokument znaleziono"], ["ru", 1, "Найден 1 документ"]])("%s: %i reads %s", async (locale, n, expected) => {
+    ["pl", 1, "1 dokument znaleziono"], ["ru", 1, "Найден 1 документ"], ["de", 1, "1 Dokument gefunden"],
+    ["de", 2, "2 Dokumente gefunden"], ["es", 1, "1 documento encontrado"], ["es", 2, "2 documentos encontrados"],
+    ["fr", 1, "1 document trouvé"], ["fr", 2, "2 documents trouvés"], ["pt-BR", 1, "1 documento encontrado"],
+    ["pt-BR", 2, "2 documentos encontrados"], ["zh-CN", 2, "找到 2 个文档"]])("%s: %i reads %s", async (locale, n, expected) => {
     expect(await hitCountText(locale, n)).toContain(expected);
+  });
+
+  // docsearch, filesearch and the other themes word the Korean message differently
+  it("counts documents in Korean", async () => {
+    expect(await hitCountText("ko", 2)).toContain("문서");
   });
 
   it.each(["ja", "zh-TW", "id", "tr", "hi"])("%s: has no plural distinction, so 1 and 2 use the same message", async (locale) => {
