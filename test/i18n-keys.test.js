@@ -26,6 +26,17 @@ describe.each(themes)("%s: shared i18n wording", (theme) => {
     }
   });
 
+  it("translates the advanced search label heading and the chat model fallback", () => {
+    const read = (loc) => JSON.parse(readFileSync(join(i18nDir, `messages.${loc}.json`), "utf8"));
+    const fallback = read("en")["labels.chat_fallback_model"];
+    for (const loc of ["de", "es", "fr", "ko", "pt-BR", "zh-CN"]) {
+      const messages = read(loc);
+      expect(messages["labels.chat_fallback_model"], loc).not.toBe(fallback);
+      // the heading over the label checkboxes is the word the label facet uses
+      expect(messages["labels.advance_search_label"], loc).toBe(messages["labels.facet_label_title"]);
+    }
+  });
+
   it("the English bundle uses the JSP wording", () => {
     const en = JSON.parse(readFileSync(join(i18nDir, "messages.en.json"), "utf8"));
     expect(en["result.click_count"]).toBe("{n} views");
