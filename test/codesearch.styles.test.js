@@ -84,6 +84,9 @@ describe("codesearch: the popular words of the home page wrap", () => {
     expect(rule).not.toBeNull();
     expect(rule[1]).toMatch(/display:\s*inline-block/);
   });
+  it("makes each popular word a 24px box (WCAG 2.5.8)", () => {
+    expect(declarations(".home .home-popular .popular-word")).toMatch(/min-height:\s*24px/);
+  });
 });
 
 describe("codesearch: the cached copy", () => {
