@@ -210,7 +210,7 @@
   "labels.advance_search_sort": "Sort order",
   "labels.advance_search_sort_default": "-  排序  -",
   "labels.advance_search_lang_multi": "Language (multi-select)",
-  "labels.advance_search_label": "Label",
+  "labels.advance_search_label": "标签",
   "labels.advance_search_occt": "搜索范围",
   "labels.advance_search_occt_default": "整个页面",
   "labels.advance_search_occt_title": "页面标题",
