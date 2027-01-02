@@ -1097,6 +1097,8 @@ footer[role="contentinfo"] {
 #result .sc-record .site { margin-top: .4rem; font-size: .8rem; }
 #result .sc-record .site cite { color: var(--sc-zinc-600); font-style: normal; }
 #result .sc-record .url-copy-btn { min-width: 24px; min-height: 24px; }
+/* The popular words above the results and of the empty state, 24px high (WCAG 2.5.8). */
+#results-popular-words a, #popular-words a { display: inline-block; min-height: 24px; line-height: 24px; }
 .sc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-top: .55rem; font-size: .85rem; }
 .sc-action, #result .sc-record .btn.sc-action {
   display: inline-flex; align-items: center; gap: .35rem; min-height: 28px; padding: .1rem .65rem;

@@ -87,6 +87,12 @@ describe("scholarly: the size of what can be pressed", () => {
     expect(px(rule(".active-chip .active-chip-remove")["min-width"])).toBeGreaterThanOrEqual(24);
     expect(px(rule(".active-chip .active-chip-remove")["min-height"])).toBeGreaterThanOrEqual(24);
   });
+  it("makes the popular words above the results a 24px box (an inline-block, which the .d-none of a hidden word still beats)", () => {
+    for (const selector of ["#results-popular-words a", "#popular-words a"]) {
+      expect(rule(selector).display, selector).toBe("inline-block");
+      expect(px(rule(selector)["min-height"]), selector).toBeGreaterThanOrEqual(24);
+    }
+  });
   it("gives the format radio of the citation panel at least 24px of height", () => {
     expect(px(rule(".sc-cite-format")["min-height"])).toBeGreaterThanOrEqual(24);
   });
