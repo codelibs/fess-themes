@@ -122,6 +122,12 @@ describe("semanticlens sort and meaning search", () => {
     ["a blank query", { q: "  ", fields: { label: ["it"] } }],
     ["a collapse group", { collapseGroup: "abc" }],
     ["a location filter", { geo: { lat: "35.6", lon: "139.6", distance: "1km" } }],
+    // Fess embeds no word of these advanced-search conditions, and ignores q beside them.
+    ["a phrase condition", { q: "", as: { q: ["password"], epq: ["reset password"] } }],
+    ["an excluded-word condition", { q: "", as: { oq: ["password"], nq: ["windows"] } }],
+    ["a title-only condition", { q: "", as: { q: ["password"], occt: ["allintitle"] } }],
+    ["a URL-only condition", { q: "", as: { q: ["password"], occt: ["allinurl"] } }],
+    ["a query beside a file type condition", { as: { filetype: ["pdf"] } }],
   ])("is not shown for %s", async (_name, state) => {
     const flow = await boot();
     await search(flow, { sort: "last_modified.desc", ...state }, WORDS);
@@ -132,6 +138,8 @@ describe("semanticlens sort and meaning search", () => {
   it.each([
     ["an incomplete location filter", { geo: { lat: "", lon: "", distance: "1km" } }],
     ["words given as advanced-search conditions", { q: "", as: { q: ["password"] } }],
+    ["any-of words given as a condition", { q: "", as: { oq: ["password account"] } }],
+    ["words narrowed by a file type condition", { q: "", as: { oq: ["password"], filetype: ["pdf"] } }],
   ])("is shown with %s", async (_name, state) => {
     const flow = await boot();
     await search(flow, { sort: "last_modified.desc", ...state }, WORDS);
