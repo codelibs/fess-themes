@@ -59,7 +59,9 @@ bare `score` (ascending in Fess), is sent, and the results then show "While sort
 matches are searched." with a **Sort by relevance** button — also when nothing was found.
 
 The notice is not shown for a request that words alone answer in any order: a blank query, the
-documents of a collapsed group, or a location filter.
+documents of a collapsed group, or a location filter. An advanced-search URL (`as.*`) shows it only
+when Fess has words to embed: `as.q` or `as.oq`, without a phrase (`as.epq`), an excluded word
+(`as.nq`) or a title-only or URL-only search (`as.occt`), and `q` is ignored beside those conditions.
 
 The API reports no flag for semantic search, so the only thing the theme takes as a sign that a
 deployment has none is hits that carry no `searcher` field: while the latest hits carry none, the
