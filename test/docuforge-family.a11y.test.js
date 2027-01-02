@@ -6,8 +6,8 @@
 //    for the tiles), so a visitor who moves by headings could not find the list. index.html carries a visually hidden
 //    h2 "Search results" (search.results, in the 16 bundles).
 //  - the controls that were smaller than 24 x 24 CSS px (WCAG 2.5.8): the badges of the options bar, the popular words
-//    above the results, the copy button of a result, the checkboxes of the advanced search, and in filesearch the brand
-//    link, the breadcrumb buttons and the file names (in mosaic the brand link below 576px).
+//    above the results and on the home page, the copy button of a result, the checkboxes of the advanced search, and in
+//    filesearch the brand link, the breadcrumb buttons and the file names (in mosaic the brand link below 576px).
 //  - rawblock: the focus ring of the page is black, and the header and the options drawer are black: the search box showed no
 //    focus (its black border grew from 3px to 5px on black), and the brand, the buttons and the nav links drew a black ring on black.
 //
@@ -22,6 +22,8 @@ const FAMILY = ["docuforge", "filesearch", "mosaic", "nomadkit", "rawblock", "se
 const WITH_RESULTS_HEADING = FAMILY.filter((t) => t !== "filesearch"); // filesearch labels its results region and grid, and its h2s are the panes
 const WITH_COPY_BUTTON = ["docuforge", "mosaic", "nomadkit", "rawblock", "semanticlens", "voicebox"]; // mosaic: in its list view
 const WITH_OPTIONS_BAR = FAMILY.filter((t) => t !== "filesearch");
+// mosaic, semanticlens and storefront do not show the words on their home page, and filesearch has its own case below
+const WITH_HOME_WORDS = ["docuforge", "nomadkit", "rawblock", "voicebox"];
 
 const sheet = (theme) => readFileSync(modulePath(theme, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -84,6 +86,17 @@ describe.each(FAMILY)("%s: the controls are 24 x 24 CSS px or larger", (theme) =
       expect(px(declared(css, "#results-popular-words a", "min-height"))).toBeGreaterThanOrEqual(24);
       expect(declared(css, "#popular-words a", "display")).toBe("inline-block");
       expect(px(declared(css, "#popular-words a", "min-height"))).toBeGreaterThanOrEqual(24);
+    });
+  }
+
+  if (WITH_HOME_WORDS.includes(theme)) {
+    it("makes the popular words of the home page a 24px box", () => {
+      expect(declared(css, "#home-popular-words a", "display")).toBe("inline-block");
+      expect(px(declared(css, "#home-popular-words a", "min-height"))).toBeGreaterThanOrEqual(24);
+    });
+
+    it("keeps room for the focus ring of those words inside the paragraph, which .text-truncate clips", () => {
+      expect(px(declared(css, "#home-popular-words", "padding-block"))).toBeGreaterThanOrEqual(5);
     });
   }
 
